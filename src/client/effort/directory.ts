@@ -65,13 +65,17 @@ export interface ModelDirectoryLike {
   }
   /** 确保宿主目录已加载。 */
   load(): Promise<unknown>
-  /** 提交 provider/model/reasoningEffort 选择。 */
+  /**
+   * 提交 provider/model/reasoningEffort 选择。
+   * 0.2.3 的 RemoteResult 失败分支是 RemoteFailure 联合类型，部分错误码
+   * 不带 message，因此这里按可选字段建模，展示时回退到 code。
+   */
   select(selection: DirectorySelection): Promise<void | {
     ok: true
     value?: unknown
   } | {
     ok: false
-    error: { code: string; message: string }
+    error: { code: string; message?: string }
   }>
 }
 
@@ -106,7 +110,7 @@ export interface SessionsLike {
 /** 兼容旧版 rejection 与 0.2.1 的 RemoteResult，且接住同步抛错。 */
 export async function selectEffort(directory: ModelDirectoryLike, selection: DirectorySelection): Promise<void> {
   const result = await directory.select(selection)
-  if (result?.ok === false) throw new Error(`${result.error.code}: ${result.error.message}`)
+  if (result?.ok === false) throw new Error(`${result.error.code}: ${result.error.message ?? 'unknown error'}`)
 }
 
 /** Wait for a real catalog refresh without submitting against an unknown model. */

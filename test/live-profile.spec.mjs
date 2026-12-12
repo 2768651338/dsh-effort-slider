@@ -4,7 +4,6 @@ import { spawn, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
@@ -12,7 +11,7 @@ import { parse, stringify } from 'yaml'
 import { workRoot as testWorkspace, processTemp } from './workspace.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const dshVersion = process.env.DSH_TEST_VERSION ?? '0.2.1-rc.5'
+const dshVersion = process.env.DSH_TEST_VERSION ?? '0.2.3-alpha.4'
 assert.match(dshVersion, /^\d+\.\d+\.\d+(?:-[\w.]+)?$/)
 const workRoot = join(testWorkspace, 'live-dsh', dshVersion)
 await mkdir(workRoot, { recursive: true })
@@ -28,7 +27,11 @@ for (const key of Object.keys(env)) {
 }
 
 function command(executable, args, options = {}) {
-  const result = spawnSync(executable, args, { cwd: root, env, encoding: 'utf8', timeout: 600000, ...options })
+  const base = { cwd: root, env, encoding: 'utf8', timeout: 600000, ...options }
+  let result = spawnSync(executable, args, base)
+  // 受限沙箱（如 DSH workspace-write）拒绝 Node 子进程默认的 pipe stdio，
+  // spawnSync 会直接以 EPERM 失败；改用继承 stdio 重跑，退出码仍可断言。
+  if (result.error?.code === 'EPERM') result = spawnSync(executable, args, { ...base, stdio: 'inherit' })
   if (result.error) throw result.error
   assert.equal(result.status, 0, `${executable} failed: ${result.stderr || result.stdout}`)
 }
@@ -54,7 +57,11 @@ if (process.env.DSH_TEST_COINSTALL === '1') {
 }
 command(process.execPath, [runtimeBin, 'plugin', '--profile', 'web', 'add', `file:${archive}`])
 const profilePath = join(env.DSH_HOME, 'profiles', 'web', 'cordis.patch.yml')
-await writeFile(profilePath, stringify([
+// 合并既有用户 patch 层：`dsh plugin add` 会先写一个空数组，0.2.3 的 HMR
+// 还要求保留 boot 注入的 include 结构，直接覆盖会让 profile reload 失效。
+const previousPatch = existsSync(profilePath) ? (parse(await readFile(profilePath, 'utf8')) ?? []) : []
+assert.ok(Array.isArray(previousPatch), 'profile patch must be a YAML array')
+await writeFile(profilePath, stringify([...previousPatch,
   // DSH's first-use workspace needs a Documents directory. Configure its real
   // deployment override so headless Linux and desktop hosts stay isolated.
   { id: 'workspace-controller', config: { documentsDirectory } },
@@ -67,13 +74,37 @@ await writeFile(profilePath, stringify([
   { insert: [{ id: 'release-live-logging', name: pathToFileURL(join(root, 'test', 'runtime-logging', 'index.mjs')).href }] },
 ]), 'utf8')
 
-const server = spawn(process.execPath, [runtimeBin, '--profile', 'web', '--no-open', '--host', '127.0.0.1', '--port', '0'],
-  { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
+// 受限沙箱（如 DSH workspace-write）会拒绝子进程的 pipe stdio：改用 cmd 把
+// 服务输出重定向到文件再轮询 URL，启动断言与日志回放保持不变。
+const shellServer = process.env.DSH_TEST_SHELL_SERVER === '1'
+const serverLogFile = join(runRoot, 'server-shell.log')
 const serverLog = []
-server.stderr.on('data', (chunk) => {
-  serverLog.push(chunk.toString())
-  if (process.env.DSH_LIVE_DEBUG === '1') process.stderr.write(chunk)
-})
+let server
+if (shellServer) {
+  // cmd /c 对“引号开头的整段命令”解析不可靠，落一个批处理再执行。
+  const helper = join(runRoot, 'server.cmd')
+  await writeFile(helper, [
+    '@echo off',
+    `"${process.execPath}" "${runtimeBin}" --profile web --no-open --host 127.0.0.1 --port 0 > "${serverLogFile}" 2>&1`,
+    '',
+  ].join('\r\n'), 'utf8')
+  server = spawn('cmd.exe', ['/d', '/s', '/c', helper], { cwd: root, env, stdio: 'inherit', windowsHide: true })
+} else {
+  server = spawn(process.execPath, [runtimeBin, '--profile', 'web', '--no-open', '--host', '127.0.0.1', '--port', '0'],
+    { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
+  server.stderr.on('data', (chunk) => {
+    serverLog.push(chunk.toString())
+    if (process.env.DSH_LIVE_DEBUG === '1') process.stderr.write(chunk)
+  })
+}
+const readServerLog = async () => {
+  if (!shellServer) return serverLog.join('')
+  try {
+    return await readFile(serverLogFile, 'utf8')
+  } catch {
+    return ''
+  }
+}
 let browser
 let page
 const pageErrors = []
@@ -92,17 +123,27 @@ const defaultOf = (value) => value.find((entry) => entry.id === 'agent-default-m
 
 try {
   const url = await new Promise((resolveUrl, reject) => {
-    const timer = setTimeout(() => reject(new Error(`DSH startup timed out: ${serverLog.join('')}`)), 120000)
-    const lines = createInterface({ input: server.stdout })
-    server.once('error', (error) => { clearTimeout(timer); reject(error) })
-    server.once('exit', (code) => { clearTimeout(timer); reject(new Error(`DSH exited ${code}: ${serverLog.join('')}`)) })
-    lines.on('line', (line) => {
-      if (!line.startsWith('dsh web: ')) return
-      const parsed = new URL(line.slice('dsh web: '.length))
-      assert.equal(parsed.hostname, '127.0.0.1')
-      clearTimeout(timer)
-      resolveUrl(parsed.href)
-    })
+    const started = Date.now()
+    const timer = setInterval(async () => {
+      const text = await readServerLog()
+      const hit = text.split(/\r?\n/).find((line) => line.startsWith('dsh web: '))
+      if (hit !== undefined) {
+        clearInterval(timer)
+        const parsed = new URL(hit.slice('dsh web: '.length).trim())
+        assert.equal(parsed.hostname, '127.0.0.1')
+        resolveUrl(parsed.href)
+        return
+      }
+      if (server.exitCode !== null) {
+        clearInterval(timer)
+        reject(new Error(`DSH exited ${server.exitCode}: ${text.slice(-12000)}`))
+        return
+      }
+      if (Date.now() - started > 120000) {
+        clearInterval(timer)
+        reject(new Error(`DSH startup timed out: ${text.slice(-12000)}`))
+      }
+    }, 200)
   })
   const supplied = await waitProfile((value) => piAiOf(value).models[0].reasoningEfforts?.max === 'max', 'Host provisioning did not persist')
   assert.equal(piAiOf(supplied).models[0].compat.thinkingFormat, 'deepseek')
@@ -229,7 +270,7 @@ try {
     console.error(accessibility)
   }
   console.error('Uncaught browser errors:', pageErrors)
-  console.error(serverLog.join('').slice(-12000))
+  console.error((await readServerLog()).slice(-12000))
   throw error
 } finally {
   await browser?.close()
@@ -239,5 +280,11 @@ try {
     await Promise.race([stopped, delay(5000)])
     if (server.exitCode === null) server.kill('SIGKILL')
   }
-  await writeFile(join(runRoot, 'server.log'), serverLog.join(''), 'utf8')
+  try {
+    const persisted = shellServer ? await readFile(serverLogFile, 'utf8') : serverLog.join('')
+    await writeFile(join(runRoot, 'server.log'), persisted, 'utf8')
+  } catch (error) {
+    // 诊断文件写失败不能掩盖真正的断言失败。
+    console.warn('failed to persist server log:', error.message)
+  }
 }

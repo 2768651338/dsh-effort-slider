@@ -28,11 +28,17 @@ async function buildCheckout(directory) {
     await cp(join(root, entry), join(directory, entry), { recursive: true })
   }
   await symlink(join(root, 'node_modules'), join(directory, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir')
-  const result = spawnSync(process.execPath, [tsdownCli, '--config', './tsdown.config.ts'], {
+  const options = {
     cwd: directory,
     encoding: 'utf8',
     env: { ...process.env, TEMP: processTemp, TMP: processTemp, TMPDIR: processTemp },
-  })
+  }
+  let result = spawnSync(process.execPath, [tsdownCli, '--config', './tsdown.config.ts'], options)
+  // 受限沙箱（DSH workspace-write）下，Node 子进程默认的 pipe stdio 会因命名管道
+  // 被拒而返回 EPERM；改为继承 stdio 重跑一次，状态码仍然是真实构建结果。
+  if (result.error?.code === 'EPERM') {
+    result = spawnSync(process.execPath, [tsdownCli, '--config', './tsdown.config.ts'], { ...options, stdio: 'inherit' })
+  }
   assert(result.status === 0, `build succeeds in ${basename(directory)}`)
   if (result.status !== 0) console.error(result.stderr || result.stdout)
   if (result.status !== 0) return null

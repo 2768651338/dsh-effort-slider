@@ -8,3 +8,9 @@ INSTALL.md
 /docs/lang/.mimosa/
 /output/
 /.playwright-cli/
+# 本机验证/工具临时产物（运行时安装、日志、pnpm 本地 store）
+/.dsh-tmp/
+/.dsh-code-index/
+/.pnpm-store/
+/pnpm-v.txt
+/node_modules.stale-*/

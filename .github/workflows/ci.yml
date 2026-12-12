@@ -15,6 +15,8 @@ jobs:
             coinstall: '0'
           - dsh: '0.2.1-rc.5'
             coinstall: '1'
+          - dsh: '0.2.3-alpha.4'
+            coinstall: '0'
     env:
       DSH_TEST_VERSION: ${{ matrix.dsh }}
       DSH_TEST_COINSTALL: ${{ matrix.coinstall }}

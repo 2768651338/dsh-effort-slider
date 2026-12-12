@@ -105,7 +105,7 @@ has no wire effect there:
 
 | Item | Value |
 | --- | --- |
-| DSH version | **0.2.1-rc.4 / 0.2.1-rc.5**; development types pinned to rc.5, real web profiles on Windows |
+| DSH version | **0.2.1-rc.4 / 0.2.1-rc.5 / 0.2.3-alpha.4**; development types pinned to 0.2.3-alpha.4, real web profiles on Windows |
 | Broken on | DSH ≤ 0.1.5 — v0.4.0 targets the `SettingsForms` settings service introduced in 0.2.0 (use v0.3.0 for DSH 0.1.5; v0.2.5 and earlier also import `@deepseek-ai/dsh-client-runtime`, which was removed after 0.1.1-rc.2) |
 | Install mechanism | `dsh plugin --profile web add` (bundle patch + dual half) |
 | Depends on | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) and `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
@@ -223,11 +223,11 @@ test/                      host.spec.mjs unit tests + host-apply.spec.mjs + clie
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js (host half) + lib/client.js (browser half)
-pnpm typecheck   # tsc --noEmit against @deepseek-ai/* 0.2.1-rc.5
+ pnpm typecheck   # tsc --noEmit against @deepseek-ai/* 0.2.3-alpha.4
 pnpm test        # package identity, reproducible builds, and pure provisioning logic
 pnpm exec playwright install chromium # once, when Chromium is not installed (Windows uses Edge)
-pnpm test:live   # pack and install this release in real DSH 0.2.1-rc.5, then operate its UI
-# Set DSH_TEST_VERSION=0.2.1-rc.4 to validate the desktop log's runtime version.
+ pnpm test:live   # pack and install this release in real DSH 0.2.3-alpha.4, then operate its UI
+ # Set DSH_TEST_VERSION=0.2.1-rc.5 (or 0.2.1-rc.4) to validate the legacy runtimes.
 ```
 
 `test/` layers, cheapest first:

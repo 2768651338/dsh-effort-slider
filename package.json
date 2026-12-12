@@ -25,7 +25,7 @@
   },
   "license": "BSD-3-Clause",
   "engines": {
-    "dsh": ">=0.2.1-rc.2 <0.2.2"
+    "dsh": ">=0.2.1-rc.2 <0.2.2 || >=0.2.3-alpha.4 <0.3.0"
   },
   "files": [
     "lib",
@@ -38,20 +38,20 @@
     "watch": "tsdown --config ./tsdown.config.ts --watch",
     "prepack": "pnpm build && node test/package-config.spec.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node test/package-config.spec.mjs && node test/build-determinism.mjs && node test/host.spec.mjs",
+    "test": "node test/package-config.spec.mjs && node test/build-determinism.mjs && node test/host.spec.mjs && node test/client.smoke.mjs",
     "test:live": "node test/live-profile.spec.mjs"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "^4.0.5",
+    "@deepseek-ai/cordis": "^4.2.0-alpha.3",
     "@deepseek-ai/cordis-plugin-group": "1.0.5",
     "@deepseek-ai/cordis-plugin-include": "1.0.10",
     "@deepseek-ai/cordis-plugin-loader": "1.0.6",
-    "@deepseek-ai/dsh-api-session-controller": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-client-store": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-client-ui-model-selection": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-llm": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-settings": "0.2.1-rc.5",
-    "@deepseek-ai/schemastery": "^3.18.5",
+    "@deepseek-ai/dsh-api-session-controller": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-client-store": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-client-ui-model-selection": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-settings": "0.2.3-alpha.4",
+    "@deepseek-ai/schemastery": "^3.20.0-alpha.3",
     "@types/node": "^24.13.4",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",

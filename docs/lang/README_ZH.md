@@ -115,7 +115,7 @@
 
 | 项目 | 值 |
 | --- | --- |
-| DSH 版本 | **0.2.1-rc.4 / 0.2.1-rc.5**；开发类型固定 rc.5，Windows 真实 web profile |
+| DSH 版本 | **0.2.1-rc.4 / 0.2.1-rc.5 / 0.2.3-alpha.4**；开发类型固定 0.2.3-alpha.4，Windows 真实 web profile |
 | 不再支持 | DSH ≤ 0.1.5 —— v0.4.0 面向 0.2.0 引入的 `SettingsForms` settings 服务（DSH 0.1.5 请使用 v0.3.0；v0.2.5 及更早还导入了 `@deepseek-ai/dsh-client-runtime`，该包在 0.1.1-rc.2 之后已被移除） |
 | 安装机制 | `dsh plugin --profile web add`（bundle patch + 双半区） |
 | 依赖 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）与 `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）；宿主：`ctx.llm`、`ctx.settings`（`SettingsForms`） |
@@ -233,10 +233,10 @@ test/                      host.spec.mjs 宿主单测 + host-apply.spec.mjs + cl
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js（宿主半区）+ lib/client.js（浏览器半区）
-pnpm typecheck   # tsc --noEmit，对 @deepseek-ai/* 0.2.1-rc.5 校验
+pnpm typecheck   # tsc --noEmit，对 @deepseek-ai/* 0.2.3-alpha.4 校验
 pnpm test        # 包名一致性、跨目录构建一致性、供给纯逻辑
 pnpm exec playwright install chromium # 未安装 Chromium 时执行一次；Windows 默认使用 Edge
-pnpm test:live   # 在真实 DSH 0.2.1-rc.5 安装 npm 打包产物并操作界面
+pnpm test:live   # 在真实 DSH 0.2.3-alpha.4 安装 npm 打包产物并操作界面
 # 设置 DSH_TEST_VERSION=0.2.1-rc.4 可验收日志中的桌面运行时版本。
 ```
 
