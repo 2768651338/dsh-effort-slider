@@ -15,7 +15,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.5.2-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.6.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -36,6 +36,8 @@
 
 ---
 
+> 🆕 **v0.6.0** — Портировано на DSH **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`). В DSH 0.3.0 меню моделей начало считать `pointerdown` внутри панели внешним кликом и размонтировало панель во время перетаскивания. Хост-часть теперь изолирует `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click` панели; закрытие по внешнему клику и Esc сохранено. Проверено в Edge на Windows на изолированном реальном профиле `dsh web` 0.3.0-rc.1. DSH 0.2.x остаётся на v0.5.2.
+>
 > 🔧 **v0.5.2** — DSH **0.2.1-rc.4 / rc.5**. Исправлен устаревший артефакт npm 0.5.1 с повторной регистрацией фабрики: `prepack` пересобирает пакет и проверяет фактический ID клиента. Перетаскивание продолжается при обновлении каталога; записи выполняются последовательно, сохраняя только последнее ожидающее значение.
 >
 > 🔧 **v0.5.1** — Поддержка DSH **0.2.1-rc.2**: volatile-настройки, проверка ревизии, `RemoteResult`, имена моделей и фокус. `pnpm test:live` проверяет настоящее приложение DSH в браузере.
@@ -104,8 +106,8 @@
 
 | Пункт | Значение |
 | --- | --- |
-| Версия DSH | **0.2.1-rc.4 / 0.2.1-rc.5**, веб-профиль Windows; типы для разработки закреплены на rc.5 |
-| Не работает на | DSH ≤ 0.1.5 — v0.4.0 нацелена на сервис settings `SettingsForms`, появившийся в 0.2.0 (для DSH 0.1.5 используйте v0.3.0; v0.2.5 и ранее также импортируют `@deepseek-ai/dsh-client-runtime`, удалённый после 0.1.1-rc.2) |
+| Версия DSH | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); типы для разработки закреплены на 0.3.0-rc.1; реальный изолированный профиль `dsh web` проверен на Windows |
+| Не работает на | DSH ≤ 0.1.5 — v0.4.0 нацелена на сервис settings `SettingsForms`, появившийся в 0.2.0 (для DSH 0.1.5 используйте v0.3.0; v0.2.5 и ранее также импортируют `@deepseek-ai/dsh-client-runtime`, удалённый после 0.1.1-rc.2). **v0.6.0 не поддерживает DSH 0.2.x — оставайтесь на v0.5.2.** |
 | Механизм установки | `dsh plugin --profile web add` (патч бандла + две половины) |
 | Зависимости | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) и `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); хост: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Модульные запросы клиента | никаких сверх базовой платформы (`react`, `react-dom/client`, `react/jsx-runtime`) — все импорты DSH типовые и стираются при сборке |
@@ -114,7 +116,7 @@
 
 ```sh
 # Установка из npm (пакет, добавленный в каталог deepseek1024.com)
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.6.0
 
 # Или установка с GitHub (собранные артефакты lib/ закоммичены, локальная сборка не нужна)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
@@ -217,7 +219,7 @@ test/                      юнит-тесты host.spec.mjs + host-apply.spec.m
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js (хост-половина) + lib/client.js (браузерная половина)
-pnpm typecheck   # tsc --noEmit (@deepseek-ai/* 0.2.1-rc.5)
+pnpm typecheck   # tsc --noEmit (@deepseek-ai/* 0.3.0-rc.1)
 pnpm test        # имя пакета, воспроизводимая сборка и чистая логика
 pnpm test:live   # настоящее DSH и браузер (нужен Chromium; Windows использует Edge)
 ```
@@ -229,9 +231,9 @@ pnpm test:live   # настоящее DSH и браузер (нужен Chromium
 | `host.spec.mjs` | Чистая логика: сетевой диалект → маппинг, генерация патчей предоставления, идемпотентность |
 | `package-config.spec.mjs` | Проверка имени пакета в настоящем YAML bundle |
 | `build-determinism.mjs` | Побайтовое сравнение сборок из двух каталогов |
-| `live-profile.spec.mjs` | Установка npm-пакета в DSH rc.4 / rc.5, проверка мыши, клавиатуры, сохранения и живых обновлений |
+| `live-profile.spec.mjs` | Установка npm-пакета в реальный DSH 0.3.0-rc.1, выбранный `DSH_TEST_VERSION`, проверка мыши, клавиатуры, сохранения и живых обновлений |
 
-CI запускает обе команды. Среда, профиль и снимки сохраняются в `output/`; запросы генерации не отправляются. Старые тесты с подменами не входят в проверку релиза.
+CI запускает typecheck, юнит-тесты, проверку свежести сборки и задачу проверки на реальном DSH. Среда, профиль и снимки сохраняются в `output/`; запросы генерации не отправляются. Старые тесты с подменами не входят в проверку релиза.
 
 **Вклад.** Fork → изменить → `pnpm build` → запустить `pnpm test` → открыть PR в `main`. Мелкие правки (документация, тесты) приветствуются без предварительного обсуждения; в issues указывайте версию DSH и точный текст ошибки.
 

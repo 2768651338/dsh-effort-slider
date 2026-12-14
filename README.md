@@ -7,7 +7,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.5.2-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.6.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -30,6 +30,8 @@ Click the **Effort** row (second row of the official model menu) instead of the 
 
 ---
 
+> 🆕 **v0.6.0** — Ported to **DSH 0.3.0-rc.1** (`engines.dsh`: `>=0.3.0-rc.1 <0.4.0-0`). DSH 0.3.0's model menu began treating a `pointerdown` inside the panel as an outside click, unmounting the panel mid-drag. The host now isolates the panel's `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click`; outside-click and Escape still close it. Validated on Windows Edge against an isolated real `dsh web` 0.3.0-rc.1 profile. DSH 0.2.x stays on v0.5.2.
+>
 > 🔧 **v0.5.2** — Update the DSH development baseline to **0.2.1-rc.5** and validate packed releases on **rc.4 / rc.5**. Fix the stale npm 0.5.1 client artifact that still registered `dsh-effort-slider`, causing duplicate factory registration and a desktop startup reload loop. Packing now rebuilds the client and checks the actual JavaScript registration against the manifest, so a stale unscoped bundle cannot ship again. Mouse dragging now survives catalog refreshes triggered by live effort writes; requests are serialized with only the latest pending level retained, and the current model is checked again before saving.
 >
 > 🔧 **v0.5.1** — DSH **0.2.1-rc.2** compatibility: volatile settings with live updates, revision-checked provisioning, resolved `RemoteResult` failures, nested model-label slots, menu focus/blur integration, and safe handling of unavailable models and Session changes. The source build configuration uses the scoped package name; the stale npm artifact is corrected in v0.5.2. Live provisioning queues settings writes outside the active HMR transaction; CSS names and source maps stay stable across checkout paths. Includes real DSH browser validation.
@@ -105,8 +107,8 @@ has no wire effect there:
 
 | Item | Value |
 | --- | --- |
-| DSH version | **0.2.1-rc.4 / 0.2.1-rc.5 / 0.2.3-alpha.4**; development types pinned to 0.2.3-alpha.4, real web profiles on Windows |
-| Broken on | DSH ≤ 0.1.5 — v0.4.0 targets the `SettingsForms` settings service introduced in 0.2.0 (use v0.3.0 for DSH 0.1.5; v0.2.5 and earlier also import `@deepseek-ai/dsh-client-runtime`, which was removed after 0.1.1-rc.2) |
+| DSH version | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); development types pinned to 0.3.0-rc.1; real isolated `dsh web` profile tested on Windows Edge |
+| Broken on | DSH ≤ 0.1.5 — v0.4.0 targets the `SettingsForms` settings service introduced in 0.2.0 (use v0.3.0 for DSH 0.1.5; v0.2.5 and earlier also import `@deepseek-ai/dsh-client-runtime`, which was removed after 0.1.1-rc.2). **DSH 0.2.x is not supported by v0.6.0 — stay on v0.5.2.** |
 | Install mechanism | `dsh plugin --profile web add` (bundle patch + dual half) |
 | Depends on | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) and `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Client module requests | none beyond the platform baseline (`react`, `react-dom/client`, `react/jsx-runtime`) — all DSH imports are type-only and erased |
@@ -115,7 +117,7 @@ has no wire effect there:
 
 ```sh
 # Install from npm (the package listed on deepseek1024.com)
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.6.0
 
 # Or install from GitHub (the committed lib/ artifacts need no local build)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
@@ -223,11 +225,11 @@ test/                      host.spec.mjs unit tests + host-apply.spec.mjs + clie
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js (host half) + lib/client.js (browser half)
- pnpm typecheck   # tsc --noEmit against @deepseek-ai/* 0.2.3-alpha.4
+pnpm typecheck   # tsc --noEmit against @deepseek-ai/* 0.3.0-rc.1
 pnpm test        # package identity, reproducible builds, and pure provisioning logic
 pnpm exec playwright install chromium # once, when Chromium is not installed (Windows uses Edge)
- pnpm test:live   # pack and install this release in real DSH 0.2.3-alpha.4, then operate its UI
- # Set DSH_TEST_VERSION=0.2.1-rc.5 (or 0.2.1-rc.4) to validate the legacy runtimes.
+pnpm test:live   # pack and install this release in a real DSH 0.3.0-rc.1 host, then operate its UI
+ # v0.5.2 is the last release for DSH 0.2.x; check out that tag to validate legacy hosts.
 ```
 
 `test/` layers, cheapest first:
@@ -237,11 +239,11 @@ pnpm exec playwright install chromium # once, when Chromium is not installed (Wi
 | `package-config.spec.mjs` | Parse the bundle YAML and shipped JavaScript with YAML/TypeScript; require one factory with the scoped distribution package identity and a prepack build gate |
 | `build-determinism.mjs` | Build unchanged sources in two workspace directories and compare all three artifacts byte for byte |
 | `host.spec.mjs` | Pure logic: dialect → wire mapping, provisioning patch generation, idempotency |
-| `live-profile.spec.mjs` | Launch published DSH rc.4 / rc.5, install the actual npm-packed tarball with its CLI, and operate the real UI in Edge/Chromium: scoped client boot, mouse/keyboard OFF/MAX persistence, outside click/Escape, reload, a narrow viewport, and live dialect updates. Set `DSH_TEST_COINSTALL=1` to install the separate unscoped slider alongside this package |
+| `live-profile.spec.mjs` | Launch a published DSH 0.3.0-rc.1 host selected by `DSH_TEST_VERSION`, install the actual npm-packed tarball with its CLI, and operate the real UI in Edge/Chromium: scoped client boot, mouse/keyboard OFF/MAX persistence, outside click/Escape, reload, a narrow viewport, and live dialect updates. Set `DSH_TEST_COINSTALL=1` to install the separate unscoped slider alongside this package |
 
-CI runs both test commands for rc.4 and rc.5. On Windows, test runtimes, profiles, screenshots and reports go under `E:\Codex\Workspace\dsh-effort-slider-20261101`, with process temporary files under `E:\Codex\Temp`; other platforms use ignored `output/`. Set `DSH_TEST_WORKSPACE` to override the evidence directory. Live checks cover configuration, the model directory and Session selection without sending a model generation request. Historical fixture tests are excluded from the release checks. `npm pack` and publishing run `prepack`, rebuilding and checking the shipped artifact.
+CI runs typecheck, unit tests, the build-freshness gate and the live DSH validation job. On Windows, test runtimes, profiles, screenshots and reports go under `E:\Codex\Workspace\dsh-effort-slider-20261101`, with process temporary files under `E:\Codex\Temp`; other platforms use ignored `output/`. Set `DSH_TEST_WORKSPACE` to override the evidence directory. Live checks cover configuration, the model directory and Session selection without sending a model generation request. Historical fixture tests are excluded from the release checks. `npm pack` and publishing run `prepack`, rebuilding and checking the shipped artifact.
 
-The hot-update bridge feature-detects DSH 0.2.1's internal HMR transaction context before enqueueing work. Settings writes still use the revision-checked public API and its exclusive queue. The live test defaults to rc.5; CI also pins rc.4 so changes to that internal context are caught when updating the supported version.
+The hot-update bridge feature-detects DSH 0.2.1's internal HMR transaction context before enqueueing work. Settings writes still use the revision-checked public API and its exclusive queue. The live test reads the host version from `DSH_TEST_VERSION`; this release was validated against 0.3.0-rc.1.
 
 **Contributing.** Fork → change → `pnpm build` → run `pnpm test` → open a PR against `main`. Small fixes (docs, tests) are welcome without prior discussion; report issues with the DSH version and the exact error.
 

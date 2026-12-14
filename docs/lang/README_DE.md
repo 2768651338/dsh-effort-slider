@@ -15,7 +15,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.5.2-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.6.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -36,6 +36,8 @@ Klicke auf die **Effort**-Zeile (zweite Zeile des offiziellen Modellmenüs) stat
 
 ---
 
+> 🆕 **v0.6.0** — Portiert auf DSH **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`). Das Modellmenü von DSH 0.3.0 wertete ein `pointerdown` im Panel als Außenklick und hing das Panel mitten im Ziehen ab. Die Host-Hälfte isoliert nun `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click` des Panels; Außenklick und Escape schließen weiterhin. Geprüft in Edge unter Windows gegen ein isoliertes echtes `dsh web`-Profil 0.3.0-rc.1. DSH 0.2.x bleibt bei v0.5.2.
+>
 > 🔧 **v0.5.2** — DSH **0.2.1-rc.4 / rc.5**. Behebt das veraltete npm-0.5.1-Artefakt mit doppelter Factory-Registrierung: `prepack` baut neu und prüft die tatsächliche Client-ID. Mausziehen bleibt bei Katalogaktualisierungen aktiv; Schreibzugriffe laufen nacheinander und behalten nur den neuesten wartenden Wert.
 >
 > 🔧 **v0.5.1** — Kompatibel mit DSH **0.2.1-rc.2**: volatile Einstellungen, Revisionsprüfung, `RemoteResult`, Modellnamen und Menüfokus. `pnpm test:live` prüft die echte DSH-Anwendung im Browser.
@@ -104,8 +106,8 @@ Dialekt hat dort also keine Draht-Wirkung:
 
 | Punkt | Wert |
 | --- | --- |
-| DSH-Version | **0.2.1-rc.4 / 0.2.1-rc.5**, Web-Profil unter Windows; Entwicklungstypen auf rc.5 festgelegt |
-| Kaputt auf | DSH ≤ 0.1.5 — v0.4.0 zielt auf den in 0.2.0 eingeführten `SettingsForms`-Settings-Dienst (für DSH 0.1.5 v0.3.0 verwenden; v0.2.5 und früher importieren zusätzlich `@deepseek-ai/dsh-client-runtime`, das nach 0.1.1-rc.2 entfernt wurde) |
+| DSH-Version | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); Entwicklungstypen auf 0.3.0-rc.1 festgelegt; echtes isoliertes `dsh web`-Profil unter Windows geprüft |
+| Kaputt auf | DSH ≤ 0.1.5 — v0.4.0 zielt auf den in 0.2.0 eingeführten `SettingsForms`-Settings-Dienst (für DSH 0.1.5 v0.3.0 verwenden; v0.2.5 und früher importieren zusätzlich `@deepseek-ai/dsh-client-runtime`, das nach 0.1.1-rc.2 entfernt wurde). **v0.6.0 unterstützt DSH 0.2.x nicht — bleibt bei v0.5.2.** |
 | Installationsmechanismus | `dsh plugin --profile web add` (Bundle-Patch + doppelte Hälfte) |
 | Abhängigkeiten | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) und `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); Host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Client-Modulanfragen | keine über die Plattformbasis hinaus (`react`, `react-dom/client`, `react/jsx-runtime`) — alle DSH-Imports sind reine Typimports und werden beim Bundling entfernt |
@@ -114,7 +116,7 @@ Dialekt hat dort also keine Draht-Wirkung:
 
 ```sh
 # Von npm installieren (das auf deepseek1024.com gelistete Paket)
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.6.0
 
 # Oder von GitHub installieren (die committeten lib/-Artefakte brauchen keinen lokalen Build)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
@@ -217,7 +219,7 @@ test/                      host.spec.mjs Unit-Tests + host-apply.spec.mjs + clie
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js (Host-Hälfte) + lib/client.js (Browser-Hälfte)
-pnpm typecheck   # tsc --noEmit (@deepseek-ai/* 0.2.1-rc.5)
+pnpm typecheck   # tsc --noEmit (@deepseek-ai/* 0.3.0-rc.1)
 pnpm test        # Paketname, reproduzierbarer Build und reine Provisioning-Logik
 pnpm test:live   # Echte DSH-Anwendung und Browser (Chromium installieren; Windows nutzt Edge)
 ```
@@ -229,9 +231,9 @@ pnpm test:live   # Echte DSH-Anwendung und Browser (Chromium installieren; Windo
 | `host.spec.mjs` | Reine Logik: Dialekt → Wire-Mapping, Provisioning-Patch-Erzeugung, Idempotenz |
 | `package-config.spec.mjs` | Paketidentität aus dem echten YAML-Bundle prüfen |
 | `build-determinism.mjs` | Artefakte aus zwei Verzeichnissen byteweise vergleichen |
-| `live-profile.spec.mjs` | DSH rc.4 / rc.5 mit dem npm-Paket installieren; echte Maus-/Tastatureingaben, Speicherung und Live-Updates prüfen |
+| `live-profile.spec.mjs` | Ein per `DSH_TEST_VERSION` gewähltes echtes DSH 0.3.0-rc.1 mit dem npm-Paket installieren; echte Maus-/Tastatureingaben, Speicherung und Live-Updates prüfen |
 
-CI führt beide Befehle aus. Laufzeit, Profil und Screenshots liegen unter `output/`; es werden keine Modellanfragen gesendet. Historische Fixture-Tests gehören nicht zur Release-Prüfung.
+CI führt typecheck, Unit-Tests, das Build-Freshness-Gate und die Live-DSH-Prüfung aus. Laufzeit, Profil und Screenshots liegen unter `output/`; es werden keine Modellanfragen gesendet. Historische Fixture-Tests gehören nicht zur Release-Prüfung.
 
 **Beitragen.** Fork → ändern → `pnpm build` → `pnpm test` ausführen → PR gegen `main` öffnen. Kleine Fixes (Doku, Tests) sind ohne vorherige Absprache willkommen; Issues mit DSH-Version und exakter Fehlermeldung melden.
 

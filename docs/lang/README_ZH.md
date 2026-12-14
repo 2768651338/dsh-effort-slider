@@ -15,7 +15,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.5.2-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.6.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -40,6 +40,8 @@
 
 ---
 
+> 🆕 **v0.6.0** — 适配 DSH **0.3.0-rc.1**（`engines.dsh` 收紧为 `>=0.3.0-rc.1 <0.4.0-0`）。DSH 0.3.0 的模型菜单开始把面板内的 `pointerdown` 判定为外部点击，导致拖动途中面板被卸载；宿主现隔离面板的 `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click`，外部点击与 Esc 关闭行为不变。已在 Windows Edge、隔离的真实 `dsh web` 0.3.0-rc.1 环境实测。DSH 0.2.x 停留在 v0.5.2。
+>
 > 🔧 **v0.5.2** — 开发依赖升级至 DSH **0.2.1-rc.5**，发布包在 **rc.4 / rc.5** 上验收。修复 npm 0.5.1 携带旧客户端产物、仍以 `dsh-effort-slider` 注册，导致重复工厂注册和桌面启动重载循环的问题。打包时强制重新构建，并解析实际 JavaScript 核对工厂 ID 与带 scope 的包名，阻止旧产物再次发布。修复实时档位写入触发目录刷新、中途禁用滑块而打断鼠标拖动的问题；写入串行执行，仅保留最新待写档位，并在提交前再次核对当前模型。
 >
 > 🔧 **v0.5.1** — 适配 DSH **0.2.1-rc.2**：配置改为 volatile 字段；供给写入携带修订号；正确处理 `RemoteResult` 失败；修复档位着色、菜单焦点和旧会话面板。源码构建配置已使用带 scope 的包名，npm 旧产物在 v0.5.2 修正；热更新时通过 DSH 设置队列在当前 HMR 事务之后写入。保留跨目录构建一致性修复，并新增完整 DSH 程序的真实浏览器验收。
@@ -115,8 +117,8 @@
 
 | 项目 | 值 |
 | --- | --- |
-| DSH 版本 | **0.2.1-rc.4 / 0.2.1-rc.5 / 0.2.3-alpha.4**；开发类型固定 0.2.3-alpha.4，Windows 真实 web profile |
-| 不再支持 | DSH ≤ 0.1.5 —— v0.4.0 面向 0.2.0 引入的 `SettingsForms` settings 服务（DSH 0.1.5 请使用 v0.3.0；v0.2.5 及更早还导入了 `@deepseek-ai/dsh-client-runtime`，该包在 0.1.1-rc.2 之后已被移除） |
+| DSH 版本 | **0.3.0-rc.1**（`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`）；开发类型固定 0.3.0-rc.1，Windows 上以隔离的真实 `dsh web` profile 验收 |
+| 不再支持 | DSH ≤ 0.1.5 —— v0.4.0 面向 0.2.0 引入的 `SettingsForms` settings 服务（DSH 0.1.5 请使用 v0.3.0；v0.2.5 及更早还导入了 `@deepseek-ai/dsh-client-runtime`，该包在 0.1.1-rc.2 之后已被移除）。**v0.6.0 不支持 DSH 0.2.x，请停留在 v0.5.2。** |
 | 安装机制 | `dsh plugin --profile web add`（bundle patch + 双半区） |
 | 依赖 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）与 `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）；宿主：`ctx.llm`、`ctx.settings`（`SettingsForms`） |
 | 客户端模块请求 | 除平台基座（`react` / `react-dom/client` / `react/jsx-runtime`）外无任何请求 —— 所有 DSH import 都是纯类型、打包时被擦除 |
@@ -125,7 +127,7 @@
 
 ```sh
 # npm 安装（deepseek1024.com 目录收录的包）
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.6.0
 
 # 或从 GitHub 安装（lib/ 构建产物已提交，无需本地构建）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
@@ -233,11 +235,11 @@ test/                      host.spec.mjs 宿主单测 + host-apply.spec.mjs + cl
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js（宿主半区）+ lib/client.js（浏览器半区）
-pnpm typecheck   # tsc --noEmit，对 @deepseek-ai/* 0.2.3-alpha.4 校验
+pnpm typecheck   # tsc --noEmit，对 @deepseek-ai/* 0.3.0-rc.1 校验
 pnpm test        # 包名一致性、跨目录构建一致性、供给纯逻辑
 pnpm exec playwright install chromium # 未安装 Chromium 时执行一次；Windows 默认使用 Edge
-pnpm test:live   # 在真实 DSH 0.2.3-alpha.4 安装 npm 打包产物并操作界面
-# 设置 DSH_TEST_VERSION=0.2.1-rc.4 可验收日志中的桌面运行时版本。
+pnpm test:live   # 在真实 DSH 0.3.0-rc.1 安装 npm 打包产物并操作界面
+# 通过 DSH_TEST_VERSION 指定宿主版本；v0.5.2 是 0.2.x 的最后一个版本。
 ```
 
 `test/` 验证层次：
@@ -247,11 +249,11 @@ pnpm test:live   # 在真实 DSH 0.2.3-alpha.4 安装 npm 打包产物并操作�
 | `package-config.spec.mjs` | 使用 YAML / TypeScript 解析 bundle 和实际 JavaScript，核对唯一工厂、带 scope 的分发包名与 prepack 构建校验 |
 | `build-determinism.mjs` | 在两个测试工作目录构建原样源码，逐字节对比三份产物 |
 | `host.spec.mjs` | 纯逻辑：方言 → 线级映射、供给补丁生成、幂等 |
-| `live-profile.spec.mjs` | 启动官方 DSH rc.4 / rc.5、通过 CLI 安装实际 npm 打包产物，在 Edge/Chromium 中验证带 scope 的客户端启动、鼠标/键盘 OFF/MAX 落盘、外部点击/Esc 关闭、刷新恢复、窄屏布局和即时方言更新；设置 `DSH_TEST_COINSTALL=1` 可同时安装另一个无 scope 的滑块包 |
+| `live-profile.spec.mjs` | 启动由 `DSH_TEST_VERSION` 指定的官方 DSH 0.3.0-rc.1、通过 CLI 安装实际 npm 打包产物，在 Edge/Chromium 中验证带 scope 的客户端启动、鼠标/键盘 OFF/MAX 落盘、拖动期间面板不被外部点击误关、外部点击/Esc 关闭、刷新恢复、窄屏布局和即时方言更新；设置 `DSH_TEST_COINSTALL=1` 可同时安装另一个无 scope 的滑块包 |
 
-CI 在 rc.4 / rc.5 上运行两条测试命令。Windows 测试运行时、独立 profile、截图和报告保存在 `E:\Codex\Workspace\dsh-effort-slider-20261101`，进程临时目录为 `E:\Codex\Temp`；其它平台使用被忽略的 `output/`。可通过 `DSH_TEST_WORKSPACE` 指定测试工作目录。真实验收覆盖配置、模型目录和会话选择，不发送模型生成请求；历史替身测试不纳入发布验证。`npm pack` 和发布都会执行 `prepack`，重新构建并校验实际产物。
+CI 运行 typecheck、单元测试、构建新鲜度门禁和真实 DSH 验收任务。Windows 测试运行时、独立 profile、截图和报告保存在 `E:\Codex\Workspace\dsh-effort-slider-20261101`，进程临时目录为 `E:\Codex\Temp`；其它平台使用被忽略的 `output/`。可通过 `DSH_TEST_WORKSPACE` 指定测试工作目录。真实验收覆盖配置、模型目录和会话选择，不发送模型生成请求；历史替身测试不纳入发布验证。`npm pack` 和发布都会执行 `prepack`，重新构建并校验实际产物。
 
-热更新桥接会检测 DSH 0.2.1 内部的 HMR 事务上下文，在排队前退出该异步上下文；实际写入仍使用带修订号校验的公开设置 API 及其独占队列。真实测试默认 rc.5，CI 同时固定 rc.4，升级支持版本时一并验证这项内部契约。
+热更新桥接会检测 DSH 0.2.1 内部的 HMR 事务上下文，在排队前退出该异步上下文；实际写入仍使用带修订号校验的公开设置 API 及其独占队列。真实测试通过 `DSH_TEST_VERSION` 读取宿主版本；v0.6.0 在 0.3.0-rc.1 上验证了拖动隔离与外部点击关闭，0.2.x 宿主保持 v0.5.2 的实现。
 
 **贡献.** Fork → 修改 → `pnpm build` → 跑 `pnpm test` → 向 `main` 开 PR。小修复（文档、测试）无需事先讨论；报告问题时附 DSH 版本与具体报错。
 
