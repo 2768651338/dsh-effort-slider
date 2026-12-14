@@ -11,7 +11,7 @@ import { parse, stringify } from 'yaml'
 import { workRoot as testWorkspace, processTemp } from './workspace.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const dshVersion = process.env.DSH_TEST_VERSION ?? '0.2.3-alpha.4'
+const dshVersion = process.env.DSH_TEST_VERSION ?? '0.3.0-rc.1'
 assert.match(dshVersion, /^\d+\.\d+\.\d+(?:-[\w.]+)?$/)
 const workRoot = join(testWorkspace, 'live-dsh', dshVersion)
 await mkdir(workRoot, { recursive: true })
@@ -92,6 +92,11 @@ if (shellServer) {
 } else {
   server = spawn(process.execPath, [runtimeBin, '--profile', 'web', '--no-open', '--host', '127.0.0.1', '--port', '0'],
     { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
+  // 0.2.x 的 URL 横幅走 stderr；0.3.0 改走 stdout，两边都得收，否则永远等不到 `dsh web: …`。
+  server.stdout.on('data', (chunk) => {
+    serverLog.push(chunk.toString())
+    if (process.env.DSH_LIVE_DEBUG === '1') process.stdout.write(chunk)
+  })
   server.stderr.on('data', (chunk) => {
     serverLog.push(chunk.toString())
     if (process.env.DSH_LIVE_DEBUG === '1') process.stderr.write(chunk)
@@ -153,7 +158,17 @@ try {
   page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN' })
   page.on('pageerror', (error) => pageErrors.push(error.message))
   await page.goto(url, { waitUntil: 'domcontentloaded' })
-  await page.getByRole('dialog').getByRole('button', { name: /^(继续|Continue)$/ }).click({ timeout: 60000 })
+  // 0.2.x 弹的是预览版说明（「继续」）；0.3.0 在没有凭据的隔离 profile 上弹的是
+  // 登录引导（「开始使用」，只能「关闭」）。两种都得先关掉，主界面才可交互。
+  const gate = page.getByRole('dialog').first()
+  await gate.waitFor({ state: 'visible', timeout: 60000 })
+  const previewContinue = gate.getByRole('button', { name: /^(继续|Continue)$/ })
+  if (await previewContinue.count() > 0) {
+    await previewContinue.first().click({ timeout: 60000 })
+  } else {
+    await gate.getByRole('button', { name: /^(关闭|Close)$/ }).first().click({ timeout: 60000 })
+  }
+  await gate.waitFor({ state: 'detached', timeout: 60000 })
   const modelTrigger = page.getByRole('button', { name: /(?:选择模型，当前|Select model, current) DeepSeek Chat/ })
   await modelTrigger.click({ timeout: 60000 })
   assert.ok((await stat(join(documentsDirectory, 'deepseek-harness', 'default-workspace'))).isDirectory(),

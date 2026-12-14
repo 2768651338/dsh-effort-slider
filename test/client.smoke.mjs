@@ -255,6 +255,22 @@ document.body.dispatchEvent(new window.MouseEvent('click', { bubbles: true, canc
 await new Promise((resolve) => setTimeout(resolve, 30))
 assert(host.querySelector('[data-effort-panel="true"]') === null, 'panel hides on outside click')
 
+// ---- 0.3.0：官方菜单按 pointerdown 判「点在外面」，面板内的按压不能漏到 document ----
+row.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+await new Promise((resolve) => setTimeout(resolve, 120))
+assert(host.querySelector('[data-effort-panel="true"]') !== null, 'panel reopen for the outside-pointerdown guard')
+{
+  const seen = []
+  const spy = (event) => seen.push(event.type)
+  document.addEventListener('pointerdown', spy)
+  const inside = host.querySelector('[data-effort-panel="true"] input[type="range"]')
+  inside?.dispatchEvent(new window.Event('pointerdown', { bubbles: true, cancelable: true }))
+  assert(seen.length === 0, 'pointerdown inside the panel never reaches document (0.3.0 menu would close)')
+  document.body.dispatchEvent(new window.Event('pointerdown', { bubbles: true, cancelable: true }))
+  document.removeEventListener('pointerdown', spy)
+  assert(seen.length === 1, 'pointerdown outside the panel still reaches document')
+}
+
 // ---- P2-2：锚点行被官方卸载后再滚动 → 面板跟随关闭，而不是悬在原地 ----
 const tmpRow = document.createElement('button')
 tmpRow.setAttribute('role', 'menuitem')

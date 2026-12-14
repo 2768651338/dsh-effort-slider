@@ -194,6 +194,14 @@ export function apply(ctx: ClientContext): void {
   host.dataset.effortSliderHost = ''
   host.style.cssText = 'position: fixed; z-index: 10000; top: 0; left: 0; width: 0; height: 0; pointer-events: none;'
   body.appendChild(host)
+  // 0.3.0 起官方模型菜单把「按在菜单内容之外」的 pointerdown 当作关闭手势，
+  // 而本面板挂在 body 下的固定锚点里，并不在菜单 DOM 子树内，于是滑块一按下，
+  // 菜单就自己关掉、面板被连带卸载（0.2.x 没有这套判定，故此前无障碍）。
+  // 在锚点容器上把指针/点击事件拦在冒泡链末尾：菜单看不到这次「外部按压」，
+  // 面板内部的 React 监听（同一节点的 bubble 阶段）仍按原顺序执行。
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click'] as const) {
+    host.addEventListener(type, (event) => event.stopPropagation(), false)
+  }
   let root: Root | null = null
   // 当前面板的锚点行（跟随定位与「再次点击收起」的判定用）。
   let anchorRef: HTMLElement | null = null
