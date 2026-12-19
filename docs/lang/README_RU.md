@@ -30,7 +30,7 @@
 
 | Строка меню | Триггер модельного места | Панель Effort |
 | --- | --- | --- |
-| <img src="../../assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="Строка Effort в меню моделей раскрашена" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="Триггер модельного места раскрашен" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Панель со слайдером Effort" width="240"> |
+| <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Строка Effort в меню моделей раскрашена" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Триггер модельного места раскрашен" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Панель со слайдером Effort" width="240"> |
 
 </div>
 

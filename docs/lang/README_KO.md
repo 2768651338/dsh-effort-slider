@@ -30,7 +30,7 @@
 
 | 메뉴 행 | 모델 시트 트리거 | Effort 패널 |
 | --- | --- | --- |
-| <img src="../../assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="모델 메뉴 Effort 행 색칠" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="모델 시트 트리거 색칠" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Effort 슬라이더 패널" width="240"> |
+| <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="모델 메뉴 Effort 행 색칠" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="모델 시트 트리거 색칠" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Effort 슬라이더 패널" width="240"> |
 
 </div>
 

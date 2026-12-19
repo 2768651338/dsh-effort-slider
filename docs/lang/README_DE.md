@@ -30,7 +30,7 @@ Klicke auf die **Effort**-Zeile (zweite Zeile des offiziellen Modellmenüs), um 
 
 | Menüzeile | Modell-Seat-Trigger | Effort-Panel |
 | --- | --- | --- |
-| <img src="../../assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="Effort-Zeile im Modellmenü farbig" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="Modell-Seat-Trigger farbig" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Effort-Schieberegler-Panel" width="240"> |
+| <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Effort-Zeile im Modellmenü farbig" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Modell-Seat-Trigger farbig" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Effort-Schieberegler-Panel" width="240"> |
 
 </div>
 

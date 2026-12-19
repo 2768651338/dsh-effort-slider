@@ -30,7 +30,7 @@
 
 | 菜单行着色 | 模型座位按钮 | Effort 面板 |
 | --- | --- | --- |
-| <img src="../../assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="模型菜单「推理等级」行着色" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="模型座位入口按钮着色" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Effort 滑块面板" width="240"> |
+| <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="模型菜单「推理等级」行着色" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="模型座位入口按钮着色" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Effort 滑块面板" width="240"> |
 
 
 

@@ -26,7 +26,7 @@ Click the **Effort** row (second row of the official model menu) to open the plu
 
 | Menu row | Model-seat trigger | Effort panel |
 | --- | --- | --- |
-| <img src="assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="Effort menu row colored" width="240"> | <img src="assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="Model-seat trigger colored" width="240"> | <img src="assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Effort slider panel" width="240"> |
+| <img src="assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Effort menu row colored" width="240"> | <img src="assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Model-seat trigger colored" width="240"> | <img src="assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Effort slider panel" width="240"> |
 
 ---
 
