@@ -236,7 +236,7 @@ pnpm build       # tsdown → lib/index.js (host half) + lib/client.js (browser 
 pnpm typecheck   # tsc --noEmit against @deepseek-ai/* 0.3.0-rc.1
 pnpm test        # package identity, reproducible builds, and pure provisioning logic
 pnpm exec playwright install chromium # once, when Chromium is not installed (Windows uses Edge)
-pnpm test:live   # pack and install this release in a real DSH 0.3.0-rc.1 host, then operate its UI
+pnpm test:live   # pack and install this release in a real DSH host, then operate its UI
  # v0.5.2 is the last release for DSH 0.2.x; check out that tag to validate legacy hosts.
 ```
 
@@ -247,11 +247,11 @@ pnpm test:live   # pack and install this release in a real DSH 0.3.0-rc.1 host, 
 | `package-config.spec.mjs` | Parse the bundle YAML and shipped JavaScript with YAML/TypeScript; require one factory with the scoped distribution package identity and a prepack build gate |
 | `build-determinism.mjs` | Build unchanged sources in two workspace directories and compare all three artifacts byte for byte |
 | `host.spec.mjs` | Pure logic: dialect → wire mapping, provisioning patch generation, idempotency |
-| `live-profile.spec.mjs` | Launch a published DSH 0.3.0-rc.1 host selected by `DSH_TEST_VERSION`, install the actual npm-packed tarball with its CLI, and operate the real UI in Edge/Chromium: scoped client boot, mouse/keyboard OFF/MAX persistence, outside click/Escape, reload, a narrow viewport, and live dialect updates. Set `DSH_TEST_COINSTALL=1` to install the separate unscoped slider alongside this package |
+| `live-profile.spec.mjs` | Launch the published DSH version selected by `DSH_TEST_VERSION` (default `0.3.0-rc.1`), install the actual npm-packed tarball with its CLI, and operate the real UI in Edge/Chromium: scoped client boot, mouse/keyboard OFF/MAX persistence, outside click/Escape, reload, a narrow viewport, and live dialect updates. CI covers DSH `0.3.0-rc.1` and `0.3.0-rc.3`; the separately distributed unscoped slider uses the same Host entry id and must be disabled before using this package. Do not run both active in one profile. |
 
-CI runs typecheck, unit tests, the build-freshness gate and the live DSH validation job. On Windows, test runtimes, profiles, screenshots and reports go under `E:\Codex\Workspace\dsh-effort-slider-20261101`, with process temporary files under `E:\Codex\Temp`; other platforms use ignored `output/`. Set `DSH_TEST_WORKSPACE` to override the evidence directory. Live checks cover configuration, the model directory and Session selection without sending a model generation request. Historical fixture tests are excluded from the release checks. `npm pack` and publishing run `prepack`, rebuilding and checking the shipped artifact.
+CI runs typecheck, unit tests, the build-freshness gate and live DSH validation for `0.3.0-rc.1` and `0.3.0-rc.3`. Both matrix profiles validate the supported setup with this scoped package active; they do not co-install the legacy bundle because its shared Host entry id makes simultaneous Settings writes ambiguous. On Windows, test runtimes, profiles, screenshots and reports go under `E:\Codex\Workspace\dsh-effort-slider-20261101`, with process temporary files under `E:\Codex\Temp`; other platforms use ignored `output/`. Set `DSH_TEST_WORKSPACE` to override the evidence directory. Live checks cover configuration, the model directory and Session selection without sending a model generation request. Historical fixture tests are excluded from the release checks. `npm pack` and publishing run `prepack`, rebuilding and checking the shipped artifact.
 
-The hot-update bridge feature-detects DSH 0.2.1's internal HMR transaction context before enqueueing work. Settings writes still use the revision-checked public API and its exclusive queue. The live test reads the host version from `DSH_TEST_VERSION`; this release was validated against 0.3.0-rc.1.
+The hot-update bridge feature-detects DSH 0.2.1's internal HMR transaction context before enqueueing work. Settings writes still use the revision-checked public API and its exclusive queue. The live test reads the host version from `DSH_TEST_VERSION`; CI validates `0.3.0-rc.1` and `0.3.0-rc.3`.
 
 **Contributing.** Fork → change → `pnpm build` → run `pnpm test` → open a PR against `main`. Small fixes (docs, tests) are welcome without prior discussion; report issues with the DSH version and the exact error.
 

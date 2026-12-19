@@ -14,7 +14,10 @@ jobs:
           - dsh: '0.3.0-rc.1'
             coinstall: '0'
           - dsh: '0.3.0-rc.3'
-            coinstall: '1'
+            # The separately distributed legacy bundle reuses the same Host
+            # entry id. README instructs users to disable it before using this
+            # package; testing both active makes ConfigForms writes ambiguous.
+            coinstall: '0'
     env:
       DSH_TEST_VERSION: ${{ matrix.dsh }}
       DSH_TEST_COINSTALL: ${{ matrix.coinstall }}
