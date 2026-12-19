@@ -1,5 +1,6 @@
-# dsh-effort-slider：仿 Claude Code 推理等级滑块（独立插件）。
-# 点击模型菜单「推理等级」弹出 Effort 滑块面板（无极拖动 + 松手吸附 + WebGL 火焰）。
+# dsh-effort-slider：可配置的 DSH 推理强度控制插件（独立插件）。
+# Configurable DeepSeek Harness reasoning-effort control with Fire, Matrix, Ripple, and Native styles.
+# 支持第三方模型推理等级供给、wire dialect 配置与可选 debugReport 诊断。
 - insert:
     - id: ui-effort-slider
       name: '@txc2768651338/dsh-effort-slider'

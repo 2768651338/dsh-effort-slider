@@ -11,7 +11,7 @@
 
 # dsh-effort-slider
 
-> **DeepSeek Harness를 위한 Claude Code 스타일 추론 에포트 슬라이더** — 모델 메뉴의 **Effort**를 클릭하고, 단계 없이 드래그하고, 손을 떼면 스냅되며, WebGL 불꽃이 따라옵니다. 서드파티 모델/프로바이더에서도 추론 에포트 제어가 실제로 작동합니다.
+> **DeepSeek Harness용 구성 가능한 추론 에포트 제어 기능** — `fire`, `claude`(Matrix), `ripple`, `native` 네 가지 스타일을 선택하고 새로고침 뒤에도 유지하며, 서드파티 모델에도 실제 wire 수준 에포트 제어를 제공합니다.
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
@@ -22,7 +22,7 @@
 
 <br>
 
-공식 모델 메뉴 두 번째 줄의 **Effort** 행을 클릭하면 내장 단계 목록 대신 **Effort 슬라이더 패널**이 뜹니다 — OFF/MAX 눈금, Low/Medium/High/Ultracode 상태가 실시간 표시되고, 패널을 닫은 후에도 에포트 값은 메뉴 행과 모델 시트 트리거 버튼 위에 단계 색으로 남습니다.
+공식 모델 메뉴 두 번째 줄의 **Effort** 행을 클릭해 플러그인 패널을 엽니다. DSH 설정에서 스타일을 고르고 OFF부터 MAX까지 드래그한 뒤 놓으면 지원되는 단계에 맞춰집니다. `fire`는 WebGL 불꽃, `claude`는 Matrix 슬라이더, `ripple`은 단계별 효과와 최고 단계 에너지 매트릭스, `native`는 DSH 기본 선택기를 사용합니다. 호스트는 사용자 지정 모델에 필요한 메타데이터와 wire 다이얼렉트도 보완할 수 있으며, `debugReport`로 선택적 진단을 확인할 수 있습니다.
 
 [기능](#기능) · [호환성](#호환성) · [설치 / 제거](#설치--제거) · [빠른 시작](#빠른-시작) · [설정](#설정) · [권한과 데이터](#권한과-데이터) · [동작 방식](#동작-방식) · [문제 해결](#문제-해결) · [개발](#개발)
 

@@ -11,7 +11,7 @@
 
 # dsh-effort-slider
 
-> **Um deslizador de nível de raciocínio estilo Claude Code para DeepSeek Harness** — clique em **Effort** no menu de modelos, arraste sem degraus, solte e ajusta, com um rastro de fogo em WebGL; qualquer modelo/provedor de terceiros ganha controle de esforço de raciocínio real e funcional.
+> **Um controle configurável de esforço de raciocínio para DeepSeek Harness** — escolha os estilos `fire`, `claude` (Matrix), `ripple` ou `native`, mantenha a escolha após recarregar e ofereça aos modelos de terceiros um controle real de esforço no nível do protocolo.
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
@@ -22,7 +22,7 @@
 
 <br>
 
-Clique na linha **Effort** (segunda linha do menu de modelos oficial) em vez da lista de níveis embutida: um **painel deslizante de Effort** se abre — marcas OFF/MAX, status Low/Medium/High/Ultracode em tempo real e, após fechar o painel, o valor de esforço permanece colorido na linha do menu e no botão-gatilho do assento de modelo.
+Clique na linha **Effort** (segunda linha do menu oficial) para abrir o painel do plugin. Escolha o estilo nas configurações do DSH, arraste entre OFF e MAX e solte para ajustar ao nível suportado. `fire` mostra a chama WebGL, `claude` oferece o slider Matrix, `ripple` acrescenta efeitos por nível e uma matriz de energia no máximo, e `native` devolve a linha ao seletor nativo do DSH. O host também pode fornecer metadados e dialetos de protocolo para modelos personalizados, com diagnósticos opcionais por meio de `debugReport`.
 
 [Funcionalidades](#funcionalidades) · [Compatibilidade](#compatibilidade) · [Instalação / Desinstalação](#instalação--desinstalação) · [Início rápido](#início-rápido) · [Configuração](#configuração) · [Permissões e dados](#permissões-e-dados) · [Como funciona](#como-funciona) · [Solução de problemas](#solução-de-problemas) · [Desenvolvimento](#desenvolvimento)
 

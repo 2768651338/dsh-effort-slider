@@ -11,7 +11,7 @@
 
 # dsh-effort-slider
 
-> **Ein Reasoning-Effort-Schieberegler im Claude-Code-Stil für DeepSeek Harness** — klicke im Modellmenü auf **Effort**, ziehe stufenlos, lass los und er rastet ein, mit einer WebGL-Feuerschweif; jedes Drittanbieter-Modell bzw. jeder Anbieter bekommt eine echte, funktionierende Thinking-Effort-Steuerung.
+> **Eine konfigurierbare Reasoning-Effort-Steuerung für DeepSeek Harness** — wähle die Stile `fire`, `claude` (Matrix), `ripple` oder `native`, behalte die Auswahl über Reloads hinweg und gib Drittanbieter-Modellen echte Effort-Steuerung auf Wire-Ebene.
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
@@ -22,7 +22,7 @@
 
 <br>
 
-Klicke auf die **Effort**-Zeile (zweite Zeile des offiziellen Modellmenüs) statt auf die eingebaute Stufenliste: ein **Effort-Schieberegler-Panel** poppt auf — OFF/MAX-Skalenmarken, Low/Medium/High/Ultracode-Status live, und nach dem Schließen bleibt der Effort-Wert auf der Menüzeile und auf dem Trigger-Button des Modell-Seats farbig.
+Klicke auf die **Effort**-Zeile (zweite Zeile des offiziellen Modellmenüs), um das Plugin-Panel zu öffnen. Wähle den Stil in den DSH-Einstellungen, ziehe zwischen OFF und MAX und lasse los, damit der Wert auf eine unterstützte Stufe einrastet. `fire` zeigt die WebGL-Flamme, `claude` den Matrix-Schieberegler, `ripple` stufenspezifische Effekte und eine Energiematrix auf der höchsten Stufe, während `native` die Zeile an DSH zurückgibt. Für benutzerdefinierte Modelle kann der Host außerdem Metadaten und Wire-Dialekte bereitstellen; `debugReport` liefert optionale Diagnosen.
 
 [Funktionen](#funktionen) · [Kompatibilität](#kompatibilität) · [Installation / Deinstallation](#installation--deinstallation) · [Schnellstart](#schnellstart) · [Konfiguration](#konfiguration) · [Berechtigungen & Daten](#berechtigungen--daten) · [Funktionsweise](#funktionsweise) · [Fehlerbehebung](#fehlerbehebung) · [Entwicklung](#entwicklung)
 

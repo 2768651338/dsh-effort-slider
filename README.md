@@ -3,7 +3,7 @@
 
 # dsh-effort-slider
 
-> **A Claude Code–style reasoning-effort slider for DeepSeek Harness** — click **Effort** in the model menu, drag without steps, snap on release, with a WebGL fire trail; any third-party model/provider gets real, working thinking-effort control.
+> **A configurable reasoning-effort control for DeepSeek Harness** — choose among the `fire`, `claude` (Matrix), `ripple`, and `native` slider styles, keep the selected style across reloads, and give third-party models real wire-level effort control.
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
@@ -18,9 +18,9 @@
 
 </div>
 
-Click the **Effort** row (second row of the official model menu) instead of the built-in level list: an **Effort slider panel** pops up — OFF/MAX scale ticks, Low/Medium/High/Ultracode status shown live, and after the panel closes the effort value stays color-coded on the menu row and on the model-seat trigger button.
+Click the **Effort** row (second row of the official model menu) to open the plugin panel. Choose the visual style in DSH settings, drag between OFF and MAX, and let the control snap to a supported level on release. `fire` provides the WebGL flame treatment, `claude` provides the Matrix slider, `ripple` adds tier-specific bursts and an apex energy matrix, and `native` hands the row back to DSH. The host can provision effort metadata and wire dialects for custom third-party models, with optional `debugReport` diagnostics.
 
-[Features](#features) · [Compatibility](#compatibility) · [Install / Uninstall](#install--uninstall) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Permissions & Data](#permissions--data) · [How It Works](#how-it-works) · [Troubleshooting](#troubleshooting) · [Development](#development)
+[Features](#features) · [Compatibility](#compatibility) · [Install / Uninstall](#install--uninstall) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Permissions & Data](#permissions--data) · [How It Works](#how-it-works) · [Troubleshooting](#troubleshooting) · [Development](#development) · [Project Documentation](#project-documentation)
 
 **Demo screenshots** (menu-row coloring / model-seat trigger / Effort panel — effort level is color-coded):
 
@@ -254,6 +254,10 @@ CI runs typecheck, unit tests, the build-freshness gate and live DSH validation 
 The hot-update bridge feature-detects DSH 0.2.1's internal HMR transaction context before enqueueing work. Settings writes still use the revision-checked public API and its exclusive queue. The live test reads the host version from `DSH_TEST_VERSION`; CI validates `0.3.0-rc.1` and `0.3.0-rc.3`.
 
 **Contributing.** Fork → change → `pnpm build` → run `pnpm test` → open a PR against `main`. Small fixes (docs, tests) are welcome without prior discussion; report issues with the DSH version and the exact error.
+
+## Project Documentation
+
+The project documentation rules live in [`AGENTS.md`](AGENTS.md). Every user-visible feature, configuration change, compatibility change, and fix must be reflected in this README and the Chinese README in the same change set. Each GitHub Release must include matching `## English` and `## 中文` sections, with versions, commands, validation results, and known limits checked against repository evidence.
 
 ## License & Security
 

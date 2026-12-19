@@ -11,7 +11,7 @@
 
 # dsh-effort-slider
 
-> **DeepSeek Harness 向け Claude Code 風の推論エフォートスライダー** — モデルメニューの **Effort** をクリック、段階なしでドラッグ、指を離すとスナップ、WebGL の炎が追従。サードパーティーのモデル/プロバイダーでも思考エフォート制御が実際に機能します。
+> **DeepSeek Harness 向けの設定可能な推論エフォート制御** — `fire`、`claude`（Matrix）、`ripple`、`native` の 4 スタイルを選べ、リロード後も選択を保持し、サードパーティーのモデルにも wire レベルのエフォート制御を提供します。
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
@@ -22,7 +22,7 @@
 
 <br>
 
-公式モデルメニューの 2 行目にある **Effort** 行をクリックすると、内蔵のレベルリストの代わりに **Effort スライダーパネル**がポップアップします — OFF/MAX の目盛り、Low/Medium/High/Ultracode の状態をリアルタイム表示。パネルを閉じた後も、エフォート値はメニュー行とモデルシートのトリガーボタンの上にレベル色のまま残ります。
+公式モデルメニューの 2 行目にある **Effort** 行をクリックしてプラグインパネルを開きます。DSH 設定でスタイルを選び、OFF から MAX までドラッグして、指を離すと対応するレベルにスナップします。`fire` は WebGL の炎、`claude` は Matrix スライダー、`ripple` はレベル別エフェクトと最高レベルのエネルギーマトリックス、`native` は DSH 標準の選択 UI を使用します。カスタムモデル向けのメタデータと wire ダイアレクトもホスト側で補完でき、`debugReport` で診断を有効にできます。
 
 [機能](#機能) · [互換性](#互換性) · [インストール / アンインストール](#インストール--アンインストール) · [クイックスタート](#クイックスタート) · [設定](#設定) · [権限とデータ](#権限とデータ) · [動作の仕組み](#動作の仕組み) · [トラブルシューティング](#トラブルシューティング) · [開発](#開発)
 

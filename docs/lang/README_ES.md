@@ -11,7 +11,7 @@
 
 # dsh-effort-slider
 
-> **Un deslizador de nivel de razonamiento estilo Claude Code para DeepSeek Harness** — haz clic en **Effort** en el menú de modelos, arrastra sin escalones, suelta y se ajusta, con una estela de fuego WebGL; cualquier modelo/proveedor de terceros obtiene un control real y funcional del esfuerzo de razonamiento.
+> **Un control configurable del esfuerzo de razonamiento para DeepSeek Harness** — elige los estilos `fire`, `claude` (Matrix), `ripple` o `native`, conserva el estilo entre recargas y proporciona control real del esfuerzo a modelos de terceros a nivel de protocolo.
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
@@ -22,7 +22,7 @@
 
 <br>
 
-Haz clic en la fila **Effort** (segunda fila del menú de modelos oficial) en lugar de la lista de niveles integrada: se despliega un **panel deslizante de Effort** — marcas OFF/MAX, estado Low/Medium/High/Ultracode en vivo y, tras cerrar el panel, el valor de esfuerzo permanece coloreado en la fila del menú y en el botón disparador del asiento de modelos.
+Haz clic en la fila **Effort** (segunda fila del menú oficial) para abrir el panel del plugin. Selecciona el estilo en la configuración de DSH, arrastra entre OFF y MAX y suelta para ajustar el nivel. `fire` muestra la llama WebGL, `claude` ofrece el deslizador Matrix, `ripple` añade efectos por nivel y una matriz de energía en el máximo, y `native` devuelve la fila al selector nativo de DSH. El host también puede completar metadatos y dialectos de protocolo para modelos personalizados, con diagnósticos opcionales mediante `debugReport`.
 
 [Características](#características) · [Compatibilidad](#compatibilidad) · [Instalación / Desinstalación](#instalación--desinstalación) · [Inicio rápido](#inicio-rápido) · [Configuración](#configuración) · [Permisos y datos](#permisos-y-datos) · [Cómo funciona](#cómo-funciona) · [Solución de problemas](#solución-de-problemas) · [Desarrollo](#desarrollo)
 

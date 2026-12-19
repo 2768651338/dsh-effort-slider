@@ -1,6 +1,6 @@
 {
   "name": "@txc2768651338/dsh-effort-slider",
-  "description": "DeepSeek Harness reasoning-effort slider with persistent fire, native, Matrix, and Ripple styles, tier-specific selection effects, and universal third-party model effort provisioning.",
+  "description": "可配置的 DSH 推理强度控制插件 / Configurable DeepSeek Harness reasoning-effort control with Fire, Matrix, Ripple, Native styles, wire-dialect provisioning, and third-party model support.",
   "version": "0.7.0",
   "type": "module",
   "packageManager": "pnpm@10.34.5",

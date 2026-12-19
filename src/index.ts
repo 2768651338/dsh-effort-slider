@@ -1,5 +1,6 @@
 /**
- * dsh-effort-slider 宿主半区 —— 通用思考强度供给器。
+ * dsh-effort-slider host module — configurable reasoning-effort control and
+ * provider for custom third-party models.
  *
  * 让任何自定义的第三方模型/提供商都能使用思考强度（并产生线上实际作用）：
  * 1. 线级供给（pi-ai）：为 llm-pi-ai 配置里缺少 reasoningEfforts 的自定义模型

@@ -1,5 +1,5 @@
 /**
- * dsh-effort-slider 浏览器半区 —— 仿 Claude Code 推理等级滑块。
+ * dsh-effort-slider client module — configurable DSH reasoning-effort control.
  * 点击官方模型菜单里的「推理等级」行时，拦截官方档位列表，
  * 改为弹出 Effort 滑块面板（只写 reasoningEffort，不动模型选择）。
  * 所有写入由 ctx.effect 的 disposer 在卸载时回收。
