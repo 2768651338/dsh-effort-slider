@@ -26,11 +26,15 @@ Klicke auf die **Effort**-Zeile (zweite Zeile des offiziellen Modellmenüs), um 
 
 [Funktionen](#funktionen) · [Kompatibilität](#kompatibilität) · [Installation / Deinstallation](#installation--deinstallation) · [Schnellstart](#schnellstart) · [Konfiguration](#konfiguration) · [Berechtigungen & Daten](#berechtigungen--daten) · [Funktionsweise](#funktionsweise) · [Fehlerbehebung](#fehlerbehebung) · [Entwicklung](#entwicklung)
 
-**Demo-Screenshots** (Menüzeilen-Färbung / Modell-Seat-Trigger / Effort-Panel — Stufe farbig):
+**Demo-Screenshots** — die vier Effort-Slider-Stile, alle bei MAX:
 
-| Menüzeile | Modell-Seat-Trigger | Effort-Panel |
-| --- | --- | --- |
-| <img src="../../assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="Effort-Zeile im Modellmenü farbig" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="Modell-Seat-Trigger farbig" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Effort-Schieberegler-Panel" width="240"> |
+| `fire` — WebGL-Flamme | `claude` — Matrix-Regler |
+| --- | --- |
+| <img src="../../assets/screenshots/slider-fire.png" alt="fire-Stil: WebGL-Flamme bei MAX" width="360"> | <img src="../../assets/screenshots/slider-claude.png" alt="claude-Stil: Matrix-Regler bei MAX" width="360"> |
+
+| `ripple` — Korallfarbene Matrix | `native` — DSH-Standardmenü |
+| --- | --- |
+| <img src="../../assets/screenshots/slider-ripple.png" alt="ripple-Stil: korallfarbene Matrix bei MAX" width="360"> | <img src="../../assets/screenshots/slider-native.png" alt="native-Stil: DSH-Standardmenü für Effort" width="360"> |
 
 </div>
 

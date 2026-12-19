@@ -22,11 +22,15 @@ Click the **Effort** row (second row of the official model menu) to open the plu
 
 [Features](#features) · [Compatibility](#compatibility) · [Install / Uninstall](#install--uninstall) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Permissions & Data](#permissions--data) · [How It Works](#how-it-works) · [Troubleshooting](#troubleshooting) · [Development](#development) · [Project Documentation](#project-documentation)
 
-**Demo screenshots** (menu-row coloring / model-seat trigger / Effort panel — effort level is color-coded):
+**Demo screenshots** — the four effort-slider styles, all shown at max:
 
-| Menu row | Model-seat trigger | Effort panel |
-| --- | --- | --- |
-| <img src="assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="Effort menu row colored" width="240"> | <img src="assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="Model-seat trigger colored" width="240"> | <img src="assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Effort slider panel" width="240"> |
+| `fire` — WebGL flame | `claude` — Matrix slider |
+| --- | --- |
+| <img src="assets/screenshots/slider-fire.png" alt="fire style: WebGL flame at max effort" width="360"> | <img src="assets/screenshots/slider-claude.png" alt="claude style: Matrix slider at max effort" width="360"> |
+
+| `ripple` — Coral matrix | `native` — DSH native menu |
+| --- | --- |
+| <img src="assets/screenshots/slider-ripple.png" alt="ripple style: coral matrix at max effort" width="360"> | <img src="assets/screenshots/slider-native.png" alt="native style: DSH native effort menu" width="360"> |
 
 ---
 

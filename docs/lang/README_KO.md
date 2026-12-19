@@ -26,11 +26,15 @@
 
 [기능](#기능) · [호환성](#호환성) · [설치 / 제거](#설치--제거) · [빠른 시작](#빠른-시작) · [설정](#설정) · [권한과 데이터](#권한과-데이터) · [동작 방식](#동작-방식) · [문제 해결](#문제-해결) · [개발](#개발)
 
-**데모 스크린샷**（메뉴 행 색칠 / 모델 시트 트리거 / Effort 패널 — 단계에 따라 색칠）:
+**데모 스크린샷** — 네 가지 Effort 슬라이더 스타일(모두 MAX):
 
-| 메뉴 행 | 모델 시트 트리거 | Effort 패널 |
-| --- | --- | --- |
-| <img src="../../assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="모델 메뉴 Effort 행 색칠" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="모델 시트 트리거 색칠" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Effort 슬라이더 패널" width="240"> |
+| `fire` — WebGL 불꽃 | `claude` — Matrix 슬라이더 |
+| --- | --- |
+| <img src="../../assets/screenshots/slider-fire.png" alt="fire 스타일: MAX의 WebGL 불꽃" width="360"> | <img src="../../assets/screenshots/slider-claude.png" alt="claude 스타일: MAX의 Matrix 슬라이더" width="360"> |
+
+| `ripple` — 코랄 매트릭스 | `native` — DSH 기본 메뉴 |
+| --- | --- |
+| <img src="../../assets/screenshots/slider-ripple.png" alt="ripple 스타일: MAX의 코랄 매트릭스" width="360"> | <img src="../../assets/screenshots/slider-native.png" alt="native 스타일: DSH 기본 Effort 메뉴" width="360"> |
 
 </div>
 

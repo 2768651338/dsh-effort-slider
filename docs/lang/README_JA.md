@@ -26,11 +26,15 @@
 
 [機能](#機能) · [互換性](#互換性) · [インストール / アンインストール](#インストール--アンインストール) · [クイックスタート](#クイックスタート) · [設定](#設定) · [権限とデータ](#権限とデータ) · [動作の仕組み](#動作の仕組み) · [トラブルシューティング](#トラブルシューティング) · [開発](#開発)
 
-**デモスクリーンショット**（メニュー行の着色 / モデルシートトリガー / Effort パネル — レベルに応じて着色）：
+**デモスクリーンショット** — 4 つの Effort スライダースタイル（すべて MAX）：
 
-| メニュー行 | モデルシートトリガー | Effort パネル |
-| --- | --- | --- |
-| <img src="../../assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="モデルメニューの Effort 行の着色" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="モデルシートトリガーの着色" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Effort スライダーパネル" width="240"> |
+| `fire` — WebGL の炎 | `claude` — Matrix スライダー |
+| --- | --- |
+| <img src="../../assets/screenshots/slider-fire.png" alt="fire スタイル：MAX の WebGL の炎" width="360"> | <img src="../../assets/screenshots/slider-claude.png" alt="claude スタイル：MAX の Matrix スライダー" width="360"> |
+
+| `ripple` — コーラルのマトリックス | `native` — DSH ネイティブメニュー |
+| --- | --- |
+| <img src="../../assets/screenshots/slider-ripple.png" alt="ripple スタイル：MAX のコーラルマトリックス" width="360"> | <img src="../../assets/screenshots/slider-native.png" alt="native スタイル：DSH 標準の Effort メニュー" width="360"> |
 
 </div>
 

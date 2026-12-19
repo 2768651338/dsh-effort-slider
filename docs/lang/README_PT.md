@@ -26,11 +26,15 @@ Clique na linha **Effort** (segunda linha do menu oficial) para abrir o painel d
 
 [Funcionalidades](#funcionalidades) · [Compatibilidade](#compatibilidade) · [Instalação / Desinstalação](#instalação--desinstalação) · [Início rápido](#início-rápido) · [Configuração](#configuração) · [Permissões e dados](#permissões-e-dados) · [Como funciona](#como-funciona) · [Solução de problemas](#solução-de-problemas) · [Desenvolvimento](#desenvolvimento)
 
-**Capturas de demonstração** (coloração da linha do menu / gatilho do assento de modelo / painel de Effort — nível colorido):
+**Capturas de demonstração** — os quatro estilos do controle de Effort, todos em MAX:
 
-| Linha do menu | Gatilho do assento | Painel de Effort |
-| --- | --- | --- |
-| <img src="../../assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="Linha Effort do menu de modelos colorida" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="Gatilho do assento de modelo colorido" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Painel deslizante de Effort" width="240"> |
+| `fire` — Chama WebGL | `claude` — Slider Matrix |
+| --- | --- |
+| <img src="../../assets/screenshots/slider-fire.png" alt="Estilo fire: chama WebGL em MAX" width="360"> | <img src="../../assets/screenshots/slider-claude.png" alt="Estilo claude: slider Matrix em MAX" width="360"> |
+
+| `ripple` — Matriz coral | `native` — Menu nativo do DSH |
+| --- | --- |
+| <img src="../../assets/screenshots/slider-ripple.png" alt="Estilo ripple: matriz coral em MAX" width="360"> | <img src="../../assets/screenshots/slider-native.png" alt="Estilo native: menu nativo de Effort do DSH" width="360"> |
 
 </div>
 

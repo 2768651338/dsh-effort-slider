@@ -26,11 +26,15 @@
 
 [功能](#功能) · [兼容性](#兼容性) · [安装 / 卸载](#安装--卸载) · [快速开始](#快速开始) · [配置](#配置) · [权限与数据](#权限与数据) · [工作原理](#工作原理) · [常见问题](#常见问题) · [开发](#开发) · [项目文档](#项目文档)<br>
 
-**演示截图**（模型菜单「推理等级」行 / 模型座位入口按钮 / Effort 滑块面板，档位随等级着色）：
+**演示截图**——四种滑块样式（均取最高档）：
 
-| 菜单行着色 | 模型座位按钮 | Effort 面板 |
-| --- | --- | --- |
-| <img src="../../assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="模型菜单「推理等级」行着色" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="模型座位入口按钮着色" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Effort 滑块面板" width="240"> |
+| `fire` — WebGL 火焰 | `claude` — 矩阵滑块 |
+| --- | --- |
+| <img src="../../assets/screenshots/slider-fire.png" alt="fire 样式：最高档的 WebGL 火焰效果" width="360"> | <img src="../../assets/screenshots/slider-claude.png" alt="claude 样式：最高档的矩阵滑块" width="360"> |
+
+| `ripple` — 珊瑚色能量矩阵 | `native` — DSH 原生档位菜单 |
+| --- | --- |
+| <img src="../../assets/screenshots/slider-ripple.png" alt="ripple 样式：最高档的珊瑚色能量矩阵" width="360"> | <img src="../../assets/screenshots/slider-native.png" alt="native 样式：DSH 原生推理等级菜单" width="360"> |
 
 
 
