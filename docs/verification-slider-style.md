@@ -349,8 +349,18 @@ DSH_TEST_TEMP=<legacy-isolated-workspace>\process-temp
 - Release tarball `txc2768651338-dsh-effort-slider-0.7.0.tgz`：79,245 bytes，SHA-256 `A70210F15AB484A6E54740AB0BD90A0587182DCC9A8764C0213C2946D2858AF7`。包内含预期 8 个文件；manifest 为 `@txc2768651338/dsh-effort-slider@0.7.0`，入口脚本 `node --check` 通过。tarball 与校验文件保存在隔离任务目录，不进入 Git 源码提交。
 - 审计与真实宿主 E2E 的原始日志保留在隔离任务目录，结论及退出码记于此；本记录不会把 Node `DEP0190` 与本机缺失附加 CA 文件的警告误报为测试失败。
 
-### 15.5 远端发布回执（待追加）
+### 15.5 发布前门禁快照（历史）
 
 - 当前远端 `main` 与发布前本地 `b00eb170e7e355fc19a89ac5ba6ac5b103498fb5` 一致；尚未提交本候选。GitHub 已读回的 Latest Release 为 `v0.6.0`，远端 tags 列表中没有 `v0.7.0`。
 - npm 仍读回最新版本 `0.6.0`；`npm whoami --registry=https://registry.npmjs.org` 返回 E401，`@txc2768651338/dsh-effort-slider@0.7.0` 读回 E404。须由包账号持有人恢复登录后，单独执行 `npm publish --ignore-scripts --access public` 并回传回执；此步骤成功前不得宣称 npm 已发布。
 - 提交 SHA、GitHub `main` 远端读回、`v0.7.0` Release/tag 状态与附件 ID/字节数/摘要，以及 npm 最终 registry 读回将在发布后继续追加。若无法获得 npm 凭据，需保留已完成的 GitHub 阶段，并将 registry 发布标为未完成。
+
+### 15.6 发布执行、追补 CI 与当前状态（2026-12-19）
+
+本节取代 §15.5 的发布前待追加快照；§15.5 保留为创建远端 Release 前的事实记录。
+
+- **GitHub 已发布**：提交 `58560bdbe92bf8c505694ed4aa6d9089b89bba27` 已推送到 `main` 并打为 `v0.7.0`。远端读回该 tag 指向同一提交；GitHub Release `v0.7.0` 为已发布、非草稿、非预发布（`https://github.com/2768651338/dsh-effort-slider/releases/tag/v0.7.0`），发布时间为 `2026-12-19T12:03:08Z`。Release 附件为包 `txc2768651338-dsh-effort-slider-0.7.0.tgz`（资产 ID `RA_kwDOT54uWM41_X13`，79,245 bytes，SHA-256 `a70210f15ab484a6e54740ab0bd90a0587182dcc9a8764c0213c2946d2858af7`）与 `SHA256SUMS.txt`（资产 ID `RA_kwDOT54uWM41_X14`，108 bytes，摘要 `d2c8893a0d52c8dc65873f8e6a00bfc580e8d9b437c54a1136fe4b43698dba25`）。这两个附件保留创建时内容，没有覆盖已发布资产或移动 tag。
+- **Gating 追补**：首发提交的 CI run `50484905477` 未全绿；失败位于 rc.3 的 legacy 共装矩阵，两个插件共用 Host entry id `ui-effort-slider`，同时启用会令 ConfigForms 写入归属有歧义。产品源码未因该失败改写；后续提交 `579ec3c2b1299a7b47c4d13144ab8377fc01055b` 将 CI 矩阵统一为受支持的 scoped 单插件安装（`coinstall=0`），并更正 README 中对共装和宿主支持范围的描述。该提交后远端 `main` 读回为上述 SHA。已发布 tag 仍指向初始发布提交；后续只改 CI、文档说明与验证记录，不改变运行时源码或包版本。
+- **追补 CI 已通过**：`579ec3c` 对应的 GitHub Actions run `50501679252`（`https://github.com/2768651338/dsh-effort-slider/actions/runs/50501679252`）终态 `completed / success`。Linux 宿主矩阵 `verify (0.3.0-rc.1, 0)` 与 `verify (0.3.0-rc.3, 0)` 均通过 typecheck、自动测试、构建、真实 DSH Web 插件安装及验证步骤。原始日志分别包含 `ALL LIVE DSH 0.3.0-rc.1 PROFILE CHECKS PASSED` 与 `ALL LIVE DSH 0.3.0-rc.3 PROFILE CHECKS PASSED`；两个证据 artifact 为 `live-dsh-evidence-0.3.0-rc.1`（ID `17315312044`，609,063 bytes）和 `live-dsh-evidence-0.3.0-rc.3`（ID `17315495821`，610,948 bytes），均未过期。日志的 Node 20 弃用提示来自 action runtime，不是验证失败。
+- **本机追补复核与限制**：2026-12-19 22:56 在工作区再次运行 `pnpm test`、`pnpm typecheck` 均退出码 `0`，SMOKE 日志含 `ALL SMOKE CHECKS PASSED`。§15.4 的本机 Windows rc.1 真实浏览器回归仍有效。为独立重跑本机 rc.3，先尝试 `pnpm test:live`，测试安装子进程在 600,000 ms 超时（`spawnSync cmd.exe ETIMEDOUT`，未进入宿主 UI）；随后两次任务自有的 rc.3 预安装都在落盘 42,571 个文件、477,453,059 bytes 后停滞。已终止身份核对为本任务的进程，没有把这两次安装停滞记成产品失败或本机 rc.3 通过；rc.3 真实浏览器通过的证据来自上述官方 CI。Windows 局部安装停滞的日志保留于发布任务目录，不混入公共源码提交。
+- **npm 发布仍被凭据阻塞**：`npm whoami --registry=https://registry.npmjs.org` 返回 `E401 Unauthorized`，目标版本 `0.7.0` 在公共 registry 仍为 `E404`，当前可见 latest 为 `0.6.0`。因此不能声称 npm 已发布。最终修订候选归档已用 `--ignore-scripts` 重新打包并保存到隔离任务目录 `E:\dsh\Workspace\dsh-effort-slider-release-retest-20261219\release-candidate`：79,347 bytes，SHA-256 `39330334ff9e392ced9c8e57d6a5f1fe916e82eaeaf14879926f11713e392da2`，8 个预期文件，解包入口脚本语法检查通过；包含更正后的 README，GitHub/docs-only 追补不会改变其内容。恢复 npm 登录后可从包账号持有人环境发布该修订归档（`npm publish --ignore-scripts --access public <归档路径> --registry=https://registry.npmjs.org`），再读回 `0.7.0` 的 `version`、`dist.integrity`、`dist.tarball` 并核对归档字节与内容。
