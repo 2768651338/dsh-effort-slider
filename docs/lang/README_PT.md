@@ -30,7 +30,7 @@ Clique na linha **Effort** (segunda linha do menu oficial) para abrir o painel d
 
 | Linha do menu | Gatilho do assento | Painel de Effort |
 | --- | --- | --- |
-| <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Linha Effort do menu de modelos colorida" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Gatilho do assento de modelo colorido" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Painel deslizante de Effort" width="240"> |
+| <img src="../../assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="Linha Effort do menu de modelos colorida" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="Gatilho do assento de modelo colorido" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Painel deslizante de Effort" width="240"> |
 
 </div>
 

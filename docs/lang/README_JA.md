@@ -30,7 +30,7 @@
 
 | メニュー行 | モデルシートトリガー | Effort パネル |
 | --- | --- | --- |
-| <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="モデルメニューの Effort 行の着色" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="モデルシートトリガーの着色" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Effort スライダーパネル" width="240"> |
+| <img src="../../assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="モデルメニューの Effort 行の着色" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="モデルシートトリガーの着色" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Effort スライダーパネル" width="240"> |
 
 </div>
 

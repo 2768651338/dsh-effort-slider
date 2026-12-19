@@ -30,7 +30,7 @@ Haz clic en la fila **Effort** (segunda fila del menú oficial) para abrir el pa
 
 | Fila del menú | Disparador del asiento | Panel de Effort |
 | --- | --- | --- |
-| <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Fila Effort del menú de modelos coloreada" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Disparador del asiento de modelos coloreado" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-12-20 0044.png" alt="Panel deslizante de Effort" width="240"> |
+| <img src="../../assets/screenshots/屏幕截图 2026-08-16 190943.png" alt="Fila Effort del menú de modelos coloreada" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190950.png" alt="Disparador del asiento de modelos coloreado" width="240"> | <img src="../../assets/screenshots/屏幕截图 2026-08-16 190903.png" alt="Panel deslizante de Effort" width="240"> |
 
 </div>
 
