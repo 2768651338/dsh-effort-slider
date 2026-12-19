@@ -1,11 +1,11 @@
-<!-- Deutsche Version. English: [README](../../README.md) -->
+<!-- Deutsche Version. Chinesisch (Original): [README](../../README.md) -->
 <div align="center">
 
-[**English**](../../README.md) · [中文](README_ZH.md) · [Español](README_ES.md) · [日本語](README_JA.md) · **Deutsch** · [Русский](README_RU.md) · [Português](README_PT.md) · [한국어](README_KO.md)
+[中文](../../README.md) · [**English**](README_EN.md) · [Español](README_ES.md) · [日本語](README_JA.md) · **Deutsch** · [Русский](README_RU.md) · [Português](README_PT.md) · [한국어](README_KO.md)
 
 </div>
 
-> ※ Dieses Dokument ist eine Übersetzung des [englischen Originals](../../README.md); bei Abweichungen gilt die englische Fassung. Korrekturen per Issue / PR sind willkommen.
+> ※ Dieses Dokument ist eine Übersetzung des [chinesischen Originals](../../README.md); bei Abweichungen gilt die chinesische Fassung. Korrekturen per Issue / PR sind willkommen.
 
 <div align="center">
 

@@ -1,11 +1,11 @@
-<!-- 한국어판. English: [README](../../README.md) -->
+<!-- 한국어판. 중국어(원문): [README](../../README.md) -->
 <div align="center">
 
-[**English**](../../README.md) · [中文](README_ZH.md) · [Español](README_ES.md) · [日本語](README_JA.md) · [Deutsch](README_DE.md) · [Русский](README_RU.md) · [Português](README_PT.md) · **한국어**
+[中文](../../README.md) · [**English**](README_EN.md) · [Español](README_ES.md) · [日本語](README_JA.md) · [Deutsch](README_DE.md) · [Русский](README_RU.md) · [Português](README_PT.md) · **한국어**
 
 </div>
 
-> ※ 이 문서는 [영어판](../../README.md)의 번역본입니다. 내용이 다르면 영어판이 기준입니다. 오역·오래된 내용은 Issue / PR로 수정을 환영합니다.
+> ※ 이 문서는 [중국어판](../../README.md)의 번역본입니다. 내용이 다르면 중국어판이 기준입니다. 오역·오래된 내용은 Issue / PR로 수정을 환영합니다.
 
 <div align="center">
 
