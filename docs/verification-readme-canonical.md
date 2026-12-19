@@ -11,10 +11,12 @@
 - `docs/lang/README_DE.md`、`README_ES.md`、`README_JA.md`、`README_KO.md`、`README_PT.md`、`README_RU.md` 的语言导航与分歧声明改为以中文主版本为准。
 - `docs/lang/README_ZH.md` 保留为指向根目录中文主版本的兼容跳转页。
 - `AGENTS.md` 更新为：中文 `README.md` 为主版本，英文 `docs/lang/README_EN.md` 同步更新，Release 同时包含 `## 中文` 和 `## English` 说明。
+- 为保持 README 精简，8 个完整语言 README 同步移除版本更新日志长段；历史版本详情统一通过版本徽章与 GitHub Releases 查看。
 
 ## 验证结果
 
 - 本地 README 链接与截图路径检查：9 个 README 文件、123 个本地引用全部解析到现有文件。
+- README 版本日志块检查：8 个完整 README 中旧的 `v0.6.0` / `v0.7.0` 版本日志段均已移除。
 - `git diff --check`：通过。
 - `pnpm test`：通过（package-config、build-determinism、host、host-apply、client smoke 五项均 PASSED；jsdom 的 WebGL 不可用告警为预期输出）。
 - `pnpm typecheck`：通过。

@@ -40,38 +40,6 @@ Haz clic en la fila **Effort** (segunda fila del menú oficial) para abrir el pa
 
 ---
 
-> 🆕 **v0.7.0** — Añade un estilo Ripple independiente con una matriz reactiva y controles de esfuerzo dedicados; conserva Matrix, native y fire. El panel Ripple usa una superficie carbón, matriz coral y control cálido, sin alterar los estilos existentes.
->
-> 🆕 **v0.6.0** — Portado a DSH **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`). El menú de modelos de DSH 0.3.0 empezó a tratar el `pointerdown` dentro del panel como un clic externo y desmontaba el panel durante el arrastre. La parte host ahora aísla `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click` del panel; el clic externo y Escape siguen cerrando. Validado en Edge sobre Windows con un perfil real aislado de `dsh web` 0.3.0-rc.1. DSH 0.2.x permanece en la v0.5.2.
->
-> 🔧 **v0.5.2** — DSH **0.2.1-rc.4 / rc.5**. Corrige el artefacto obsoleto de npm 0.5.1 que duplicaba el registro de fábrica: `prepack` recompila y comprueba el ID real del cliente. El arrastre continúa durante las recargas del catálogo; las escrituras se serializan conservando solo el último valor pendiente.
->
-> 🔧 **v0.5.1** — Compatibilidad con DSH **0.2.1-rc.2**: configuración volatile, escrituras con revisión, errores `RemoteResult`, etiquetas y foco. `pnpm test:live` valida la aplicación DSH real en el navegador.
->
-> 🆕 **v0.5.0** — Lote de correcciones de la evaluación. Fiabilidad: el panel separa cargando / error de carga / no compatible en tres estados con botón de reintento; las escrituras fallidas del deslizador muestran un estado rojo transitorio en lugar de fallar en silencio; las ediciones concurrentes del usuario se detectan (la entrada se relee antes de `mutate`, las rondas en conflicto ceden el paso); todas las rutas de fallo del aprovisionamiento del host registran ahora una advertencia, y una fila Effort nunca reconocida genera un diagnóstico único. UX del panel: se reancla con scroll/resize, se cierra con Esc / clic fuera / desmontaje del ancla, y pulsar de nuevo la fila Effort la alterna; los puntos y etiquetas de la escala se alinean con los puntos reales de ajuste; el deslizador lleva `aria-label` / `aria-valuetext`; los textos de la UI son bilingües (zh/en, según `<html lang>`). Nueva opción `debugReport`: detalle de aprovisionamiento por ruta/modelo más un trazador opcional de solo lectura `llm/stream` que registra ruta/modelo/effort por petición; una ayuda `?` en la cabecera del panel apunta a `enabled` / dialecto / `debugReport`. Además: CI con GitHub Actions (typecheck + tests + build + puerta de frescura de artefactos), el fuego WebGL ya no arde a 60 fps cuando es invisible, y el paquete npm pasa a llamarse `@txc2768651338/dsh-effort-slider` (el antiguo nombre sin scope `dsh-effort-slider` se retira).
->
-> 🆕 **v0.4.0** — Portado a DSH **0.2.0**: DSH sustituyó su servicio de settings por `SettingsForms` (los ajustes son ahora configuraciones de profile entry; `installSection` / `settings.get` / `settings/updated` desaparecieron). La parte host ahora localiza la profile entry de pi-ai (`llm-pi-ai`), la lee vía `settings.describe()`, escribe vía `settings.mutate()` y escucha `settings/document-updated`. La parte cliente deriva la sesión actual de `retainedBy.mainView` (`SessionListState.current` fue eliminado). Las opciones del plugin (`enabled` / `defaultDialect` / `routes`) viven en la configuración de la entry del plugin, editables en la página de ajustes de DSH. DSH ≤ 0.1.5 ya no es compatible (usa ahí la v0.3.0).
->
-> 🆕 **v0.3.0** — Portado a DSH 0.1.5: el `Context` del cliente viene ahora de `@deepseek-ai/cordis`, el estado por sesión se lee/escribe vía `ctx.modelDirectories` y la sección de ajustes se instala vía `settings.installSection()`; el envoltorio de metadatos de adaptadores fue eliminado (ver «Ajuste universal de esfuerzo»). DSH ≤ 0.1.1 ya no es compatible.
->
-> 🔧 **v0.2.5** — Corregido el fallo silencioso del aprovisionamiento universal con arrays `models` explícitos (las operaciones path de dsh-settings no pueden atravesar nodos de array — ahora el array se reemplaza como un todo).
->
-> 🔧 **v0.2.4** — Corregido el aprovisionamiento universal que nunca aterrizaba cuando la sección de ajustes pi-ai se registra tarde (ahora reintenta hasta que la sección está lista).
->
-> 🆕 **v0.2.3** — El botón disparador del asiento de modelos también colorea el nombre del esfuerzo según el nivel, persistente tras cerrar el menú.
->
-> 🔧 **v0.2.2** — Corregido el coloreado de la fila del menú que se rompía al remontarse todo el árbol del menú (repintado completo con estrangulación; color inferido del texto del esfuerzo).
->
-> 🆕 **v0.2.1** — Tras cerrar el panel, el valor de esfuerzo en la fila Effort del menú de modelos conserva el color del nivel.
->
-> ✨ **v0.2.0** — Cualquier modelo/proveedor personalizado de terceros obtiene un control de esfuerzo de razonamiento que funciona de verdad (aplicado en caliente).
->
-> 🎛️ **v0.1.0** — Lanzamiento inicial: intercepta el menú Effort oficial y muestra un panel deslizante de Effort estilo Claude Code.
->
-> Notas completas de cada versión: [Releases](https://github.com/2768651338/dsh-effort-slider/releases)
-
----
-
 ## Características
 
 | Característica | Descripción |

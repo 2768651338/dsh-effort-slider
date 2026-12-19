@@ -40,38 +40,6 @@
 
 ---
 
-> 🆕 **v0.7.0** — 독립 Ripple 스타일과 반응형 매트릭스, 전용 Effort 조절 기능을 추가했습니다. Matrix / native / fire 스타일은 유지되며, Ripple 패널에는 차콜 배경·코럴 매트릭스·따뜻한 색조의 노브를 적용했습니다.
->
-> 🆕 **v0.6.0** — DSH **0.3.0-rc.1** 대응 (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`). DSH 0.3.0의 모델 메뉴가 패널 내부의 `pointerdown`을 외부 클릭으로 처리해 드래그 도중 패널이 언마운트되던 문제를 수정했습니다. 호스트 측이 패널의 `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click`을 격리하며, 외부 클릭과 Esc 닫기는 그대로 동작합니다. Windows Edge와 격리된 실제 `dsh web` 0.3.0-rc.1 환경에서 검증했습니다. DSH 0.2.x는 v0.5.2에 머뭅니다.
->
-> 🔧 **v0.5.2** — DSH **0.2.1-rc.4 / rc.5** 지원. npm 0.5.1의 오래된 결과물로 인한 중복 팩터리 등록을 수정하고, `prepack`에서 다시 빌드한 뒤 실제 클라이언트 ID를 검사합니다. 카탈로그 새로고침 중에도 드래그를 유지하며, 쓰기는 최신 대기 값만 남겨 순서대로 실행합니다.
->
-> 🔧 **v0.5.1** — DSH **0.2.1-rc.2** 호환: volatile 설정, 리비전 검사, `RemoteResult`, 모델 이름 및 포커스 수정. `pnpm test:live`로 실제 DSH와 브라우저에서 검증.
->
-> 🆕 **v0.5.0** — 평가 수정 배치. 신뢰성: 패널이 로드 중 / 로드 실패 / 미지원을 세 상태로 분리하고 재시도 버튼을 제공; 슬라이더 쓰기 실패 시 헤더 상태가 잠시 빨갛게 표시되어 조용히 실패하지 않음; 공급 중 사용자 설정 동시 편집을 감지(`mutate` 전에 항목을 재판독, 충돌 라운드는 양보); 호스트 공급의 모든 실패 경로가 경고를 기록하고, 인식되지 않은 Effort 행은 1회성 진단을 출력. 패널 UX: 스크롤/리사이즈에 따라 재배치되고, Esc / 외부 클릭 / 앵커 언마운트 시 닫히며, Effort 행을 다시 누르면 토글; 눈금 점과 레이블이 실제 스냅 위치에 정렬; 슬라이더에 `aria-label` / `aria-valuetext` 제공, UI 문구는 이중 언어(zh/en, `<html lang>` 따름). 새 옵션 `debugReport`: 라우트/모델별 공급 상세와 선택적 읽기 전용 `llm/stream` 트레이서가 요청별로 route/model/effort를 기록; 패널 헤더의 `?` 도움말은 `enabled` / 다이얼렉트 / `debugReport` 점검 절차를 안내. 그 외: GitHub Actions CI(typecheck + 테스트 + 빌드 + 산출물 신선도 게이트) 추가; 패널이 열려 있어도 보이지 않는 WebGL 불꽃은 60fps로 헛돌지 않음; npm 패키지명이 `@txc2768651338/dsh-effort-slider`로 변경(구 스코프 없는 이름 `dsh-effort-slider` 폐지).
->
-> 🆕 **v0.4.0** — DSH **0.2.0** 대응: DSH가 settings 서비스를 `SettingsForms`로 대체했습니다（설정은 이제 profile entry 설정이며, `installSection` / `settings.get` / `settings/updated`는 삭제됨）. 호스트 측은 pi-ai의 profile entry（`llm-pi-ai`）를 찾아 `settings.describe()`로 읽고 `settings.mutate()`로 쓰며, `settings/document-updated`를 구독합니다. 클라이언트 측은 `retainedBy.mainView`에서 현재 세션을 도출합니다（`SessionListState.current`는 삭제됨）. 플러그인 옵션（`enabled` / `defaultDialect` / `routes`）는 플러그인의 entry 설정에 있으며 DSH 설정 페이지에서 편집할 수 있습니다. DSH ≤ 0.1.5는 미지원（해당 버전에서는 v0.3.0 사용）.
->
-> 🆕 **v0.3.0** — DSH 0.1.5 대응: 클라이언트 `Context`는 `@deepseek-ai/cordis`에서 가져오고, 세션 상태는 `ctx.modelDirectories`로 읽고 쓰며, 설정 섹션은 `settings.installSection()`으로 설치합니다. 더 이상 불가능해진 어댑터 메타데이터 래퍼는 삭제（아래 「범용 에포트 프로비저닝」 참조). DSH ≤ 0.1.1은 미지원.
->
-> 🔧 **v0.2.5** — 명시적 `models` 배열에서 범용 프로비저닝이 조용히 실패하던 문제 수정（dsh-settings path 연산은 배열 노드를 순회할 수 없음 → 배열째 교체 방식으로 변경）.
->
-> 🔧 **v0.2.4** — pi-ai 설정 섹션의 늦은 등록으로 범용 프로비저닝이 반영되지 않던 문제 수정（준비될 때까지 재시도하는 방식으로 변경）.
->
-> 🆕 **v0.2.3** — 모델 시트 트리거 버튼도 에포트 이름을 단계 색으로 표시하며, 메뉴를 닫은 후에도 유지.
->
-> 🔧 **v0.2.2** — 메뉴 전체 리마운트 시 메뉴 행 색칠이 깨지던 문제 수정（전체 스캔 스로틀 리페인트, 에포트 텍스트에서 색 추론）.
->
-> 🆕 **v0.2.1** — 패널을 닫은 후 모델 메뉴의 Effort 행 단계 값이 단계 색을 유지.
->
-> ✨ **v0.2.0** — 커스텀 서드파티 모델/프로바이더에서도 추론 에포트 제어가 실제 작동（핫 적용）.
->
-> 🎛️ **v0.1.0** — 초기 릴리스: 공식 Effort 메뉴를 인터셉트해 Claude Code 스타일 Effort 슬라이더 패널 표시.
->
-> 버전별 상세: [Releases](https://github.com/2768651338/dsh-effort-slider/releases)
-
----
-
 ## 기능
 
 | 기능 | 설명 |

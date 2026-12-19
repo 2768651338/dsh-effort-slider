@@ -36,38 +36,6 @@ Click the **Effort** row (second row of the official model menu) to open the plu
 
 ---
 
-> 🆕 **v0.6.0** — Ported to **DSH 0.3.0-rc.1** (`engines.dsh`: `>=0.3.0-rc.1 <0.4.0-0`). DSH 0.3.0's model menu began treating a `pointerdown` inside the panel as an outside click, unmounting the panel mid-drag. The host now isolates the panel's `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click`; outside-click and Escape still close it. Validated on Windows Edge against an isolated real `dsh web` 0.3.0-rc.1 profile. DSH 0.2.x stays on v0.5.2.
->
-> 🌊 **v0.7.0** — Adds an independent **Ripple matrix** slider style with tier-specific confirmation bursts and a maximum-level energy matrix; keeps the existing `fire`, `claude` and `native` styles unchanged. The Ripple palette is tuned for coral matrix dots and a warm-white knob in both light and dark themes. Adds persistent slider-style settings and includes upstream license notices in the npm archive.
->
-> 🔧 **v0.5.2** — Update the DSH development baseline to **0.2.1-rc.5** and validate packed releases on **rc.4 / rc.5**. Fix the stale npm 0.5.1 client artifact that still registered `dsh-effort-slider`, causing duplicate factory registration and a desktop startup reload loop. Packing now rebuilds the client and checks the actual JavaScript registration against the manifest, so a stale unscoped bundle cannot ship again. Mouse dragging now survives catalog refreshes triggered by live effort writes; requests are serialized with only the latest pending level retained, and the current model is checked again before saving.
->
-> 🔧 **v0.5.1** — DSH **0.2.1-rc.2** compatibility: volatile settings with live updates, revision-checked provisioning, resolved `RemoteResult` failures, nested model-label slots, menu focus/blur integration, and safe handling of unavailable models and Session changes. The source build configuration uses the scoped package name; the stale npm artifact is corrected in v0.5.2. Live provisioning queues settings writes outside the active HMR transaction; CSS names and source maps stay stable across checkout paths. Includes real DSH browser validation.
->
-> 🆕 **v0.5.0** — Evaluation-fix batch. Reliability: the panel splits loading / load-failed / unsupported into three states with a retry button; failed slider writes surface a transient red status instead of failing silently; user config edits made mid-provision are detected (the entry is re-read before `mutate`, conflicting rounds defer); every host provisioning failure path now logs a warning, and an unrecognized Effort row produces a one-time diagnostic. Panel UX: re-anchors on scroll/resize, closes on Esc / outside click / anchor unmount, and clicking the Effort row toggles it; tick dots and labels align with the real snap points; the slider carries `aria-label` / `aria-valuetext`; UI text is bilingual (zh/en, follows `<html lang>`). New `debugReport` option: per-route/per-model provisioning detail plus an optional read-only `llm/stream` tracer logging route/model/effort per request; a `?` help hint in the panel header points at `enabled` / dialect / `debugReport`. Also: GitHub Actions CI (typecheck + tests + build + stale-artifact gate), the WebGL fire no longer burns at 60 fps while invisible, and the npm package is renamed to `@txc2768651338/dsh-effort-slider` (the old unscoped `dsh-effort-slider` name is retired).
->
-> 🆕 **v0.4.0** — Ported to DSH **0.2.0**: DSH replaced its settings service with `SettingsForms` (settings are now profile entry configs; `installSection` / `settings.get` / `settings/updated` are gone). The host half now locates the pi-ai profile entry (`llm-pi-ai`), reads it via `settings.describe()`, writes via `settings.mutate()`, and listens to `settings/document-updated`. The client half derives the current session from `retainedBy.mainView` (`SessionListState.current` was removed). Plugin options (`enabled` / `defaultDialect` / `routes`) live in the plugin's entry config, editable in the DSH settings page. DSH ≤ 0.1.5 is no longer supported (use v0.3.0 there).
->
-> 🆕 **v0.3.0** — Ported to DSH 0.1.5: client `Context` now comes from `@deepseek-ai/cordis`, per-session state is read/written via `ctx.modelDirectories`, and the settings section is installed via `settings.installSection()`; the adapter-metadata wrapper was dropped (see [Universal effort provisioning](#universal-effort-provisioning-v020-simplified-in-v030)). DSH ≤ 0.1.1 is no longer supported.
->
-> 🔧 **v0.2.5** — Fixed universal provisioning failing silently on explicit `models` arrays (dsh-settings path ops cannot traverse array nodes — the array is now replaced as a whole).
->
-> 🔧 **v0.2.4** — Fixed universal provisioning never landing when the pi-ai settings section registers late (now retries until the section is ready).
->
-> 🆕 **v0.2.3** — The model-seat trigger button also color-codes its effort name, persistent after the menu closes.
->
-> 🔧 **v0.2.2** — Fixed menu-row coloring breaking on whole-menu remounts (full-scan throttled repaint; color inferred from the effort text).
->
-> 🆕 **v0.2.1** — The effort value on the model menu's Effort row keeps its level color after the panel closes.
->
-> ✨ **v0.2.0** — Any custom third-party model/provider gets working thinking-effort control (hot-applied).
->
-> 🎛️ **v0.1.0** — Initial release: intercepts the official Effort menu and shows a Claude Code–style Effort slider panel.
->
-> Full notes for each version: [Releases](https://github.com/2768651338/dsh-effort-slider/releases)
-
----
-
 ## Features
 
 | Feature | Description |

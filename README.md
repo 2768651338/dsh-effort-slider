@@ -42,38 +42,6 @@
 
 ---
 
-> 🆕 **v0.6.0** — 适配 DSH **0.3.0-rc.1**（`engines.dsh` 收紧为 `>=0.3.0-rc.1 <0.4.0-0`）。DSH 0.3.0 的模型菜单开始把面板内的 `pointerdown` 判定为外部点击，导致拖动途中面板被卸载；宿主现隔离面板的 `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click`，外部点击与 Esc 关闭行为不变。已在 Windows Edge、隔离的真实 `dsh web` 0.3.0-rc.1 环境实测。DSH 0.2.x 停留在 v0.5.2。
->
-> 🌊 **v0.7.0** — 新增独立的**涟漪矩阵**滑块样式：确认档位时按档位触发反馈，最高档展开能量矩阵；既有 `fire`、`claude`、`native` 三种样式保持不变。涟漪矩阵针对亮暗主题调整为珊瑚色点阵与暖白旋钮；新增可持久保存的样式设置，并将上游许可证声明纳入 npm 包。
->
-> 🔧 **v0.5.2** — 开发依赖升级至 DSH **0.2.1-rc.5**，发布包在 **rc.4 / rc.5** 上验收。修复 npm 0.5.1 携带旧客户端产物、仍以 `dsh-effort-slider` 注册，导致重复工厂注册和桌面启动重载循环的问题。打包时强制重新构建，并解析实际 JavaScript 核对工厂 ID 与带 scope 的包名，阻止旧产物再次发布。修复实时档位写入触发目录刷新、中途禁用滑块而打断鼠标拖动的问题；写入串行执行，仅保留最新待写档位，并在提交前再次核对当前模型。
->
-> 🔧 **v0.5.1** — 适配 DSH **0.2.1-rc.2**：配置改为 volatile 字段；供给写入携带修订号；正确处理 `RemoteResult` 失败；修复档位着色、菜单焦点和旧会话面板。源码构建配置已使用带 scope 的包名，npm 旧产物在 v0.5.2 修正；热更新时通过 DSH 设置队列在当前 HMR 事务之后写入。保留跨目录构建一致性修复，并新增完整 DSH 程序的真实浏览器验收。
->
-> 🆕 **v0.5.0** — 评估修复批次。可靠性：面板将「加载中 / 加载失败 / 不支持」拆分为三分支状态并附重试按钮；滑杆写入失败时 header 状态短暂变红而非静默；供给途中检测用户并发编辑（`mutate` 前重读条目，冲突轮让路）；宿主供给全部失败路径均落告警，Effort 行从未被识别时输出一次性诊断。面板交互：跟随滚动/窗口变化重新定位，Esc / 点击外部 / 锚点卸载时关闭，再次点击 Effort 行可收起；刻度点与标签对齐真实吸附位置；滑杆带 `aria-label` / `aria-valuetext`；UI 文案双语（zh/en，跟随 `<html lang>`）。新增 `debugReport` 选项：逐路由逐模型供给明细，并可选只读 `llm/stream` 追踪逐请求记录 route/model/effort；面板 header 的「?」提示指向 `enabled` / 方言 / `debugReport` 排查链路。另外：新增 GitHub Actions CI（typecheck + 测试 + 构建 + 产物新鲜度门禁）；面板开着但不可见时 WebGL 火焰不再 60fps 空烧；npm 包更名为 `@txc2768651338/dsh-effort-slider`（旧无 scope 名 `dsh-effort-slider` 弃用）。
->
-> 🆕 **v0.4.0** — 适配 DSH **0.2.0**：DSH 用 `SettingsForms` 取代了原有 settings 服务（设置现以 profile entry 配置形式存在；`installSection` / `settings.get` / `settings/updated` 均已移除）。宿主半区现定位 pi-ai profile entry（`llm-pi-ai`），经 `settings.describe()` 读取、经 `settings.mutate()` 写入，并监听 `settings/document-updated`。客户端半区改由 `retainedBy.mainView` 推导当前会话（`SessionListState.current` 已移除）。插件选项（`enabled` / `defaultDialect` / `routes`）存于插件的 entry 配置，可在 DSH 设置页编辑。不再支持 DSH ≤ 0.1.5（该版本请使用 v0.3.0）。
->
-> 🆕 **v0.3.0** — 适配 DSH 0.1.5：客户端 `Context` 改取自 `@deepseek-ai/cordis`，会话状态经 `ctx.modelDirectories` 读写，设置段经 `settings.installSection()` 安装；删除已不可行的适配器元数据包装（见下方「通用思考强度」一节）。不再支持 DSH ≤ 0.1.1。
->
-> 🔧 **v0.2.5** — 修复通用供给在显式 `models` 数组上静默失败（dsh-settings 的 path 补丁不能穿过数组节点，现改为整数组替换）。
->
-> 🔧 **v0.2.4** — 修复 pi-ai 设置段晚注册时通用供给永不落地（现改为就绪重试）。
->
-> 🆕 **v0.2.3** — 模型座位入口按钮的档位名也按档位着色，菜单关闭后常驻可见。
->
-> 🔧 **v0.2.2** — 修复菜单整树重挂载时菜单行着色失效（全量节流重涂；档位色可由档位文本反推）。
->
-> 🆕 **v0.2.1** — 面板关闭后，模型菜单「推理等级」行上的档位值保留档位色。
->
-> ✨ **v0.2.0** — 任何自定义第三方模型/提供商的思考强度调节真实生效（热生效）。
->
-> 🎛️ **v0.1.0** — 初始版本：拦截官方「推理等级」菜单，弹出仿 Claude Code 的 Effort 滑块面板。
->
-> 各版本完整说明见 [Releases](https://github.com/2768651338/dsh-effort-slider/releases)。
-
----
-
 ## 功能
 
 | 功能 | 说明 |
