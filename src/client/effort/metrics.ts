@@ -9,5 +9,9 @@
 export const PANEL_W = 280
 /** 面板约高（外层判断上下空间用，允许略偏）。 */
 export const PANEL_H = 150
+/** Claude 卡片：6px 外垫、3/4px 内垫、两处 3px gap、16/14/30px 内容。 */
+export const CLAUDE_PANEL_H = 88
+/** Reference popover's minimum width; CSS lets it grow to 320px when needed. */
+export const CLAUDE_PANEL_W = 264
 /** 滑块 thumb 宽度（webkit/moz 两引擎统一为同一尺寸，刻度对齐公式依赖它）。 */
 export const THUMB_W = 28

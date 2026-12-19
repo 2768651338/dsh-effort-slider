@@ -55,11 +55,17 @@ const applyOps = (doc, ops) => {
     node[op.path[op.path.length - 1]] = op.value
   }
 }
+const presentationCalls = []
+const presentationDisposals = []
 const settings = {
   describe: () => (piAiPresent ? [{ ns: 'llm-pi-ai', value: piAiEntry, revision: 1 }] : []),
   mutate: async (ns, ops) => {
     mutations.push({ ns, ops })
     if (ns === 'llm-pi-ai') applyOps(piAiEntry, ops)
+  },
+  configure: (presentation, owner) => {
+    presentationCalls.push({ presentation, owner })
+    return () => { presentationDisposals.push(presentation) }
   },
 }
 
@@ -75,7 +81,9 @@ const listeners = {}
 const disposers = []
 const logInfo = []
 const logWarn = []
+const fiber = { id: 'effort-slider-test-fiber' }
 const ctx = {
+  fiber,
   get: (name) => (name === 'llm' ? llm : name === 'settings' ? settings : undefined),
   on: (ev, fn) => { listeners[ev] = fn },
   effect: (fn, label) => { disposers.push(fn()) },
@@ -87,10 +95,23 @@ const mod = await import('../lib/index.js')
 assert(typeof mod.apply === 'function', 'host apply exported')
 assert(JSON.stringify(mod.inject) === JSON.stringify(['llm', 'settings']), 'host inject = [llm, settings]')
 assert(mod.Config !== undefined && (typeof mod.Config === 'object' || typeof mod.Config === 'function'), 'host exports Config (schemastery schema, 0.2.0 settings form source)')
+const styleSchema = mod.Config.dict.sliderStyle
+assert(styleSchema?.meta.default === 'fire', 'persisted sliderStyle defaults to the existing fire appearance')
+assert(styleSchema?.meta.volatile === true, 'sliderStyle is a Host-synced volatile field')
+assert(JSON.stringify(styleSchema?.list?.map((entry) => entry.value)) === JSON.stringify(['fire', 'native', 'claude', 'ripple']),
+  'sliderStyle schema exposes exactly the supported variants')
+assert(styleSchema?.list?.find((entry) => entry.value === 'claude')?.meta?.description === '矩阵滑块 / Matrix slider',
+  'sliderStyle schema labels the compact slider as the matrix slider')
+assert(styleSchema?.list?.find((entry) => entry.value === 'ripple')?.meta?.description === '涟漪矩阵 / Ripple matrix',
+  'sliderStyle schema labels the fourth appearance as the Ripple matrix')
 
 // ---- apply：pi-ai 条目尚未挂载 ----
 mod.apply(ctx, {})
 await flush()
+assert(presentationCalls.length === 1 && presentationCalls[0].presentation.auto === false,
+  'host opts out of the automatic settings page before mounting the located custom page')
+assert(presentationCalls[0].owner === fiber,
+  'presentation policy belongs to this plugin fiber and can be cleanly restored')
 assert(piAiPresent === false, 'precondition: pi-ai entry unmounted at apply time')
 assert(timers.length > 0, 'provision scheduled a retry while pi-ai entry is unready')
 
@@ -163,7 +184,9 @@ mutations.length = 0
 const logInfo2 = []
 const logWarn2 = []
 const listeners2 = {}
+const fiber2 = { id: 'effort-slider-test-fiber-2' }
 const ctx2 = {
+  fiber: fiber2,
   get: (name) => (name === 'llm' ? llm : name === 'settings' ? settings : undefined),
   on: (ev, fn) => { listeners2[ev] = fn },
   effect: (fn) => { fn() },
@@ -171,6 +194,8 @@ const ctx2 = {
 }
 mod.apply(ctx2, { debugReport: true })
 await flush()
+assert(presentationCalls.length === 2 && presentationCalls[1].owner === fiber2,
+  'second apply registers its own presentation policy without reusing the first fiber')
 assert(mutations.some((m) => m.ops.length > 0), 'debugReport on: provisioning still writes (report replaces only the log line)')
 const debugLines = logInfo2.filter((m) => m.includes('[debug]'))
 assert(debugLines.length >= 2, 'debugReport on emits a header line plus per-model report lines (P3-1)')

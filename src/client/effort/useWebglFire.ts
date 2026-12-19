@@ -1,6 +1,7 @@
 /**
- * WebGL2 fire effect for the effort slider track (ported from the reference
- * effort-card demo): a three-pass simulation (ignition -> blur -> composite)
+ * WebGL2 fire effect for the effort slider track (adapted from the aurora
+ * effort-card demo in the community dsh-ui-web project): a three-pass
+ * simulation (ignition -> blur -> composite)
  * whose front edge follows the slider value. React adaptation: the slider and
  * active flags are read through refs that render keeps fresh, so the effect
  * runs a single mount-time loop without re-initialising on value changes.

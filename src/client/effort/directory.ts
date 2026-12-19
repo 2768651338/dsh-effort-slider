@@ -47,6 +47,8 @@ export interface DirectorySelection {
 export interface DirectoryState {
   /** 生效选择：会话投影或宿主默认值。 */
   current: DirectorySelection | null
+  /** 正在提交的选择（DSH 0.3.x 的 `select()` 在 RPC 期间设置）。 */
+  pending?: DirectorySelection | null
   /** 0.2.1：当前选择是否仍在目录中；null 表示会话投影尚未就绪。 */
   routable?: boolean | null
   /** 已加载的提供方分组。 */

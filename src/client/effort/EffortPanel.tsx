@@ -1,22 +1,26 @@
 /**
- * 仿 Claude Code 推理等级 Effort 面板 —— 参考 EffortCard 的 1:1 移植（辉光边框、
- * 渐变卡片、Easy/Intense 刻度标签、WebGL 火焰轨道、发光滑块、拖拽点光源）。
+ * Effort 面板：fire 保留辉光与 WebGL 火焰；Claude 使用独立的紧凑中性卡片。
  * 点击官方模型菜单的「推理等级」行时弹出本面板（替代官方档位列表）；
  * 拖动过程连续无级，松手时吸附到最近的档位。
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import { ClaudeMatrix } from './claude-matrix.tsx'
+import { RippleRange } from './RippleRange.tsx'
+import { rippleTier } from './ripple-fx.ts'
 import { useWebglFire } from './useWebglFire.ts'
-import { effortWriter, snapshotOf, type DirectoryState, type EffortLevel, type ModelDirectoryLike } from './directory.ts'
+import { effortWriter, snapshotOf, type DirectorySelection, type DirectoryState, type EffortLevel, type ModelDirectoryLike } from './directory.ts'
 import { PANEL_W, THUMB_W } from './metrics.ts'
+import type { SliderStyle } from '../../slider-style.ts'
 import css from './effort.module.css'
 
 /** Panel props: owning session, the session's shared model directory, close verb. */
 export interface EffortPanelProps {
   sessionId: string
   directory: ModelDirectoryLike
+  sliderStyle?: Exclude<SliderStyle, 'native'>
   onClose: () => void
   /** 档位变化回调：面板外层用它给模型菜单行的档位文字着色。 */
-  onEffortChange?: (effortId: string) => void
+  onEffortChange?: (effortId: string | null) => void
 }
 
 /** 通用兜底刻度（与宿主侧 effort-core 的 universalReasoning 保持一致）。 */
@@ -42,6 +46,10 @@ const WRITE_ERROR_VISIBLE_MS = 2000
  */
 const STRINGS = {
   zh: {
+    claudeLabel: '思考强度',
+    faster: '更快',
+    stronger: '更强',
+    defaultLabel: '默认',
     close: '关闭',
     writeFailed: '写入失败',
     loadFailed: '模型目录加载失败',
@@ -55,6 +63,10 @@ const STRINGS = {
     helpHint: '拖动了但模型思考行为没变？可能是线方言没配对：在插件设置检查 {route} 或 defaultDialect（对照 README 方言表）；开启 debugReport 可在宿主日志核对插件写入了什么、请求携带了哪档。',
   },
   en: {
+    claudeLabel: 'Reasoning effort',
+    faster: 'Faster',
+    stronger: 'Stronger',
+    defaultLabel: 'Default',
     close: 'Close',
     writeFailed: 'Write failed',
     loadFailed: 'Failed to load model directory',
@@ -72,6 +84,25 @@ const STRINGS = {
 const isZhUi = (): boolean => {
   const lang = (document.documentElement?.lang || navigator.language || '').trim()
   return /^zh([_-]|$)/i.test(lang)
+}
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() => typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = (): void => setReduced(query.matches)
+    update()
+    if (typeof query.addEventListener === 'function') {
+      query.addEventListener('change', update)
+      return () => query.removeEventListener('change', update)
+    }
+    query.addListener(update)
+    return () => query.removeListener(update)
+  }, [])
+  return reduced
 }
 
 /**
@@ -125,12 +156,24 @@ function useDirectory(directory: ModelDirectoryLike): {
  * @param props - session + shared directory + close verb.
  */
 export function EffortPanel(props: EffortPanelProps): ReactElement {
-  const { sessionId, directory, onClose, onEffortChange } = props
+  const { sessionId, directory, onClose, onEffortChange, sliderStyle = 'fire' } = props
+  const ripple = sliderStyle === 'ripple'
+  const claude = sliderStyle === 'claude' || ripple
+  const thumbWidth = claude ? 16 : THUMB_W
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const [keyboardInput, setKeyboardInput] = useState(false)
+  const [rippleHeld, setRippleHeld] = useState(false)
   // 按界面语言取文案（每次渲染读取一次，语言切换后面板重开即生效）。
   const t = STRINGS[isZhUi() ? 'zh' : 'en']
   const { state: liveState, loadFailed, reload } = useDirectory(directory)
   const [dragging, setDragging] = useState(false)
   const draggingRef = useRef(false)
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null)
+  const pointerIdRef = useRef<number | null>(null)
+  const claudeTrackRef = useRef<HTMLDivElement | null>(null)
+  const [claudeTrackWidth, setClaudeTrackWidth] = useState(0)
+  const pendingInputRef = useRef<number | null>(null)
+  const inputFrameRef = useRef<number | null>(null)
   const gestureModel = useRef<{ provider: string; model: string } | null>(null)
   const saveEffort = useMemo(() => effortWriter(directory), [directory])
   const lastReadyState = useRef<DirectoryState | null>(null)
@@ -139,17 +182,34 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
     && liveState.status !== 'idle' && liveState.status !== 'loading' && liveState.status !== 'error') {
     lastReadyState.current = liveState
   }
-  // DSH refreshes its catalog after a blank Session changes the default effort.
-  // Preserve the active native gesture while that refresh is pending. Writes
-  // still wait for, and validate, the real directory rather than this display.
+  // A select goes ready → selecting → catalog loading (routable becomes null)
+  // → ready. DSH also refreshes after a blank Session changes its default
+  // effort. Bridge only those transient same-model states with the last ready
+  // snapshot; otherwise every write makes the panel flash its disabled loading
+  // placeholder (header "—", thumb reset to OFF), even when the model did not
+  // change. Writes still wait for and validate the real directory before saving.
   const retained = lastReadyState.current
-  const keepGesture = draggingRef.current && !loadFailed && retained !== null
-    && gestureModel.current?.provider === retained.current?.provider && gestureModel.current?.model === retained.current?.model
-    && liveState?.status !== 'error' && liveState?.routable !== false
-    && (liveState?.current == null || (
-      liveState.current.provider === retained.current?.provider && liveState.current.model === retained.current.model
-    ))
-  const state = keepGesture ? retained : liveState
+  const retainedModel = retained?.current
+  const live = liveState
+  const sameModel = (selection: DirectorySelection): boolean => retainedModel != null
+    && selection.provider === retainedModel.provider && selection.model === retainedModel.model
+  const pendingSameModel = live?.pending == null || sameModel(live.pending)
+  const currentSameModel = live?.current != null
+    ? sameModel(live.current)
+    : live?.pending != null && sameModel(live.pending)
+  const liveRefreshing = live !== null && (
+    live.status === 'loading'
+    || live.status === 'idle'
+    || live.routable === null
+    || (live.status === undefined && live.groups.length === 0)
+  )
+  const gestureMatches = !draggingRef.current || (
+    gestureModel.current?.provider === retainedModel?.provider && gestureModel.current?.model === retainedModel?.model
+  )
+  const keepCatalog = !loadFailed && retainedModel != null && liveRefreshing
+    && live.status !== 'error' && live.routable !== false
+    && pendingSameModel && currentSameModel && gestureMatches
+  const state = keepCatalog ? retained : liveState
   // 「拖动无效」排查提示的开合（P3-2）：? 按钮切换，tooltip 覆盖在轨道上方，
   // 不挤压面板布局。
   const [helpOpen, setHelpOpen] = useState(false)
@@ -200,9 +260,33 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
   }, [storeError])
 
   const currentEffortId = current?.reasoningEffort ?? model?.reasoning?.defaultEffort
-  const rawIndex = currentEffortId === undefined ? -1 : efforts.findIndex((level) => level.id === currentEffortId)
+  const hasDefaultChoice = model !== undefined && model.reasoning?.defaultEffort === undefined && efforts.length > 0
+  const isDefaultChoice = usable && hasDefaultChoice && current?.reasoningEffort === undefined
+  const rawIndex = isDefaultChoice || currentEffortId === undefined ? -1
+    : efforts.findIndex((level) => level.id === currentEffortId)
   const step100 = efforts.length > 1 ? 100 / (efforts.length - 1) : 100
   const initialRaw = usable && rawIndex >= 0 ? rawIndex * step100 : 0
+
+  useEffect(() => {
+    if (!claude) return
+    const track = claudeTrackRef.current
+    if (track === null) return
+    const measure = (): void => setClaudeTrackWidth(track.getBoundingClientRect().width)
+    measure()
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(measure)
+      observer.observe(track)
+      return () => observer.disconnect()
+    }
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [claude])
+
+  useEffect(() => () => {
+    if (inputFrameRef.current !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(inputFrameRef.current)
+    }
+  }, [])
 
   // 拖动期间不自作主张地回写滑块位置：拖动中的每次写入都会让目录快照的
   // reasoningEffort 变化，若照单同步会把滑块从指针下抢走。因此只同步
@@ -212,6 +296,7 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
   const syncedEffortRef = useRef<string | null>(null)
   useEffect(() => {
     if (!usable || currentEffortId === undefined) return
+    const projectionKey = `${current?.provider ?? ''}\0${current?.model ?? ''}\0${currentEffortId}\0${efforts.map((entry) => entry.id).join('\0')}`
     // Live selections publish older intermediate snapshots while the pointer
     // is still moving. They must not move the native range out from under it.
     if (draggingRef.current) return
@@ -221,23 +306,25 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
     if (writtenEffortRef.current !== null && writtenEffortRef.current !== currentEffortId) return
     // 外部（官方入口 / 宿主）改过档位：撤掉「刚写出去」的标记，恢复正常同步。
     writtenEffortRef.current = null
-    if (syncedEffortRef.current === currentEffortId) return
-    syncedEffortRef.current = currentEffortId
+    if (syncedEffortRef.current === projectionKey) return
+    syncedEffortRef.current = projectionKey
     setRawValue(initialRaw)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, usable, currentEffortId, initialRaw, writeError])
 
-  const displayIndex = usable ? Math.round(rawValue / step100) : 0
+  /** A cancelled ripple gesture snaps back to the applied tier; invalidating the
+   * projection key also makes a later catalog/availability recovery resync it. */
+  const cancelRipplePreview = (): void => {
+    syncedEffortRef.current = null
+    setRawValue(initialRaw)
+  }
+
+  const displayDefault = isDefaultChoice && !(ripple && (rippleHeld || writtenEffortRef.current !== null))
+  const displayIndex = usable && !displayDefault ? Math.round(rawValue / step100) : 0
   const level = efforts[displayIndex]
   const slider100 = usable ? rawValue : 0
   // 火焰前沿保底可见（最低档也有火苗，拖动时跟随滑块）。
   const slider01 = usable ? 0.15 + (rawValue / 100) * 0.85 : 0
-
-  // WebGL fire: the front edge follows the slider; the CSS mask reveals it.
-  // getActive 传 usable 而非恒 true：不可用时轨道已被 opacity 隐藏，循环在
-  // MAX_IDLE 帧后休眠，恢复可用后由 per-render kick 重新点火。
-  const fireRef = useRef<HTMLCanvasElement | null>(null)
-  useWebglFire(fireRef, () => slider01, () => usable)
 
   const maskP = Math.max(slider100 - 1.5, 0)
   const maskFade = Math.min(slider100 + 1.5, 100)
@@ -254,16 +341,16 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
     top: '76px',
   }
 
-  /** 写入当前档位到会话（供拖动中节流调用）。 */
-  const writeEffort = (v: number): void => {
-    if (!usable || current === null) return
+  /** 写入当前档位到会话（供拖动中节流调用）；涟漪滑块用结果解锁失败档位的重试。 */
+  const writeEffort = async (v: number): Promise<boolean> => {
+    if (!usable || current === null) return false
     // store 可能已切换模型，而 React 尚未完成下一次渲染；此时不能把旧闭包的
     // provider/model 再写回去。每笔档位写入都核对当前共享快照。
     const latest = snapshotOf(directory)
-    if (latest?.current != null && (latest.current.provider !== current.provider || latest.current.model !== current.model)) return
+    if (latest?.current != null && (latest.current.provider !== current.provider || latest.current.model !== current.model)) return false
     const idx = Math.round(v / step100)
     const effort = efforts[idx]
-    if (effort === undefined) return
+    if (effort === undefined) return false
     writtenEffortRef.current = effort.id
     onEffortChange?.(effort.id)
     // 官方入口自己保留错误提示面，但面板是独立浮层、官方提示在面板打开期间
@@ -275,14 +362,17 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
       clearTimeout(writeErrorTimerRef.current)
       writeErrorTimerRef.current = null
     }
-    void saveEffort({
-      provider: current.provider,
-      model: current.model,
-      reasoningEffort: effort.id,
-    }).catch((error: unknown) => {
+    try {
+      await saveEffort({
+        provider: current.provider,
+        model: current.model,
+        reasoningEffort: effort.id,
+      })
+      return true
+    } catch (error: unknown) {
       console.warn('[effort-slider] selectModel failed:', error)
       // 已被更新的写入取代：旧写入的迟到拒绝不再显示。
-      if (seq !== writeSeqRef.current) return
+      if (seq !== writeSeqRef.current) return false
       writtenEffortRef.current = null
       // 不回退滑块位置（用户可直接重拖）；header 状态文字短暂切换为错误态。
       setWriteError(true)
@@ -290,36 +380,100 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
         writeErrorTimerRef.current = null
         setWriteError(false)
       }, WRITE_ERROR_VISIBLE_MS)
-    })
+      return false
+    }
   }
   const lastWriteRef = useRef(0)
 
   const onInput = (event: React.FormEvent<HTMLInputElement>): void => {
     if (!usable) return
-    const v = Number((event.target as HTMLInputElement).value)
-    setRawValue(v)
-    // 每帧最多一次写入，避免拖动中请求堆积造成尾部延迟。
-    const now = performance.now()
-    if (now - lastWriteRef.current >= 16) {
-      lastWriteRef.current = now
-      writeEffort(v)
+    pendingInputRef.current = Number((event.target as HTMLInputElement).value)
+    if (inputFrameRef.current !== null) return
+    if (typeof requestAnimationFrame !== 'function') {
+      const v = pendingInputRef.current
+      pendingInputRef.current = null
+      if (v !== null) {
+        setRawValue(v)
+        const now = performance.now()
+        if (now - lastWriteRef.current >= 16) {
+          lastWriteRef.current = now
+          writeEffort(v)
+        }
+      }
+      return
     }
+    inputFrameRef.current = requestAnimationFrame(() => {
+      inputFrameRef.current = null
+      const v = pendingInputRef.current
+      pendingInputRef.current = null
+      if (v === null) return
+      setRawValue(v)
+      const now = performance.now()
+      if (now - lastWriteRef.current >= 16) {
+        lastWriteRef.current = now
+        writeEffort(v)
+      }
+    })
   }
 
   /** 松手/失焦/键盘结束时吸附到最近档位并补发一次确认。 */
   const commit = (event: React.SyntheticEvent<HTMLInputElement>): void => {
+    const input = event.currentTarget
+    if (inputFrameRef.current !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(inputFrameRef.current)
+      inputFrameRef.current = null
+    }
+    pendingInputRef.current = null
+    const pointerId = pointerIdRef.current
+    if (pointerId !== null && typeof input.releasePointerCapture === 'function') {
+      try {
+        if (typeof input.hasPointerCapture !== 'function' || input.hasPointerCapture(pointerId)) {
+          input.releasePointerCapture(pointerId)
+        }
+      } catch {
+        // Pointer capture can already be released when blur follows pointerup.
+      }
+    }
+    pointerIdRef.current = null
     draggingRef.current = false
+    pointerStartRef.current = null
     setDragging(false)
+    setKeyboardInput(false)
     if (!usable) return
-    const v = Number((event.target as HTMLInputElement).value)
+    const v = Number(input.value)
     const idx = Math.round(v / step100)
     setRawValue(idx * step100)
     writeEffort(v)
   }
 
+  const restoreProviderDefault = (): void => {
+    if (!usable || !hasDefaultChoice || current === null || isDefaultChoice) return
+    const latest = snapshotOf(directory)
+    if (latest?.current != null && (latest.current.provider !== current.provider || latest.current.model !== current.model)) return
+    writtenEffortRef.current = null
+    syncedEffortRef.current = null
+    onEffortChange?.(null)
+    setRawValue(0)
+    const seq = ++writeSeqRef.current
+    setWriteError(false)
+    if (writeErrorTimerRef.current !== null) {
+      clearTimeout(writeErrorTimerRef.current)
+      writeErrorTimerRef.current = null
+    }
+    void saveEffort({ provider: current.provider, model: current.model }).catch((error: unknown) => {
+      console.warn('[effort-slider] selectModel failed:', error)
+      if (seq !== writeSeqRef.current) return
+      setWriteError(true)
+      writeErrorTimerRef.current = setTimeout(() => {
+        writeErrorTimerRef.current = null
+        setWriteError(false)
+      }, WRITE_ERROR_VISIBLE_MS)
+    })
+  }
+
   // 面板/轨道的共享尺寸经自定义属性喂给 CSS（单一来源见 metrics.ts）。
   const panelVars = { '--effort-panel-w': `${PANEL_W}px` } as React.CSSProperties
-  const trackVars = { '--effort-thumb-w': `${THUMB_W}px` } as React.CSSProperties
+  const trackVars = { '--effort-thumb-w': `${thumbWidth}px` } as React.CSSProperties
   // 排查提示（P3-2）点名当前模型所在路由；目录里是显示名还是路由 id 不完全
   // 可控，为空时回退为不带路由名的泛指，宁可含糊也不给错路由。
   const routeRef = current !== null && current.provider.length > 0 ? `routes.${current.provider}` : 'routes'
@@ -331,69 +485,128 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
    */
   const levelPos = (index: number): string => {
     const ratio = index / Math.max(efforts.length - 1, 1)
-    return `calc(${THUMB_W / 2}px + ${ratio.toFixed(4)} * (100% - ${THUMB_W}px))`
+    return `calc(${thumbWidth / 2}px + ${ratio.toFixed(4)} * (100% - ${thumbWidth}px))`
   }
+  const thumbPosition = `calc(${thumbWidth / 2}px + ${(slider100 / 100).toFixed(4)} * (100% - ${thumbWidth}px))`
+  const apex = claude && usable && displayIndex === efforts.length - 1
+    && (!ripple || (efforts.length > 1 && !displayDefault))
+  const tier = ripple ? usable && !displayDefault ? rippleTier(efforts, displayIndex) : undefined
+    : !claude || !usable || displayIndex === 0 ? undefined
+    : apex ? 'apex' : displayIndex === efforts.length - 2 ? 'surge'
+      : displayIndex > 1 ? 'pulse' : 'spark'
+  // The visible name follows the same continuous travel as the knob. The
+  // native input keeps one snapped aria-valuetext, not two spoken names.
+  const valuePosition = Math.min(efforts.length - 1, Math.max(0, slider100 / step100))
+  const valueFrom = Math.floor(valuePosition)
+  const valueTo = Math.min(valueFrom + 1, efforts.length - 1)
+  const valueProgress = valuePosition - valueFrom
+  const valueLayer = (incoming: boolean): React.CSSProperties => ({
+    opacity: incoming ? valueProgress : 1 - valueProgress,
+    translate: `0 ${(incoming ? 1 - valueProgress : -valueProgress) * 4}px`,
+    filter: `blur(${(incoming ? 1 - valueProgress : valueProgress) * 2}px)`,
+  })
+  const sliderTravel = Math.max(0, claudeTrackWidth - thumbWidth) * slider100 / 100
+  const thumbStyle: React.CSSProperties = claude
+    ? { '--claude-knob-x': `${sliderTravel}px` } as React.CSSProperties
+    : { left: thumbPosition }
 
   return (
-    <div className={css.panel} style={panelVars} data-effort-panel="true" data-session={sessionId}>
-      <div className={css.glow} />
-      <div className={css.inner}>
-        <div className={css.head}>
-          <div className={css.headLeft}>
-            <span className={css.labelText}>Effort</span>
-            {usable && writeError ? (
-              <span className={`${css.status} ${css.statusError}`}>{t.writeFailed}</span>
-            ) : usable && level !== undefined ? (
-              <span
-                key={level.name}
-                className={`${css.status} ${css[`level${displayIndex}`] ?? ''} ${displayIndex === efforts.length - 1 ? css.statusGlow : ''}`}
-              >
-                {displayName(level)}
-              </span>
-            ) : (
-              <span className={css.status}>—</span>
+    <div className={`${css.panel}${claude ? ` ${css.claude}` : ''}${ripple ? ` ${css.ripple}` : ''}`} style={panelVars}
+      data-effort-panel="true" data-session={sessionId} data-slider-style={sliderStyle}
+      data-effort-tier={tier} data-apex={apex || undefined} data-empty={claude && !usable || undefined}
+      data-default={displayDefault || undefined}
+      data-dragging={dragging || undefined} data-keyboard={keyboardInput || undefined}>
+      {!claude && <div className={css.glow} />}
+      <div className={claude ? css.claudeCard : css.inner} data-effort-surface="true">
+        {claude ? (
+          <>
+            <div className={css.claudeHead}>
+              <span className={css.claudeLabel} data-effort-label="true">{t.claudeLabel}</span>
+               <span
+                  className={css.claudeValue}
+                  data-effort-value="true"
+                data-error={writeError || undefined}
+                  aria-label={writeError
+                    ? t.writeFailed
+                     : usable && displayDefault
+                      ? t.defaultLabel
+                      : usable && level !== undefined
+                        ? displayName(level)
+                        : '—'}
+               >
+                 {usable && !displayDefault && !writeError ? <>
+                  <span className={css.claudeValueLayer} style={valueLayer(false)} aria-hidden="true">{displayName(efforts[valueFrom]!)}</span>
+                  <span className={css.claudeValueLayer} style={valueLayer(true)} aria-hidden="true">{displayName(efforts[valueTo]!)}</span>
+                </> : writeError ? t.writeFailed : '—'}
+               </span>
+                {hasDefaultChoice && <button
+                 type="button"
+                 className={css.claudeDefault}
+                 aria-pressed={isDefaultChoice}
+                 onClick={restoreProviderDefault}
+               >{t.defaultLabel}</button>}
+            </div>
+            <div className={css.claudeEnds} data-effort-ends="true" aria-hidden="true">
+              <span>{t.faster}</span>
+              <span>{t.stronger}</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className={css.head}>
+              <div className={css.headLeft}>
+                <span className={css.labelText}>Effort</span>
+                {usable && writeError ? (
+                  <span className={`${css.status} ${css.statusError}`}>{t.writeFailed}</span>
+                ) : usable && level !== undefined ? (
+                  <span
+                    key={level.name}
+                    className={`${css.status} ${css[`level${displayIndex}`] ?? ''} ${displayIndex === efforts.length - 1 ? css.statusGlow : ''}`}
+                  >
+                    {displayName(level)}
+                  </span>
+                ) : (
+                  <span className={css.status}>—</span>
+                )}
+              </div>
+              <div className={css.headActions}>
+                <button
+                  type="button"
+                  className={`${css.help}${helpOpen ? ` ${css.helpExpanded}` : ''}`}
+                  onClick={() => setHelpOpen((open) => !open)}
+                  aria-label={t.help}
+                  aria-expanded={helpOpen}
+                  {...(helpOpen ? { 'aria-controls': 'effort-help-hint' } : {})}
+                >
+                  ?
+                </button>
+                <button type="button" className={css.close} onClick={onClose} aria-label={t.close}>
+                  ×
+                </button>
+              </div>
+            </div>
+            {helpOpen && (
+              <div id="effort-help-hint" role="tooltip" className={css.helpHint}>
+                {helpHintText}
+              </div>
             )}
-          </div>
-          <div className={css.headActions}>
-            <button
-              type="button"
-              className={`${css.help}${helpOpen ? ` ${css.helpExpanded}` : ''}`}
-              onClick={() => setHelpOpen((open) => !open)}
-              aria-label={t.help}
-              aria-expanded={helpOpen}
-              {...(helpOpen ? { 'aria-controls': 'effort-help-hint' } : {})}
-            >
-              ?
-            </button>
-            <button type="button" className={css.close} onClick={onClose} aria-label={t.close}>
-              ×
-            </button>
-          </div>
-        </div>
-        {/* P3-2：方言配错的表现和「模型不支持」一样静默——在滑杆可用的常态下
-            也给一条排查路径（? 按钮主动展开，不做主动弹出的推断式警告，
-            误报会让用户把正确的配置改错）。绝对定位覆盖在轨道上方，不挤压布局。 */}
-        {helpOpen && (
-          <div id="effort-help-hint" role="tooltip" className={css.helpHint}>
-            {helpHintText}
-          </div>
+            <div className={css.levelLabels}>
+              {efforts.map((entry, labelIndex) => (
+                <span
+                  key={entry.id}
+                  className={`${css.levelLabel}${labelIndex === displayIndex ? ` ${css.levelLabelActive}` : ''}`}
+                  style={{ left: levelPos(labelIndex) }}
+                >
+                  {labelIndex === 0 ? 'OFF' : labelIndex === efforts.length - 1 ? 'MAX' : displayName(entry)}
+                </span>
+              ))}
+            </div>
+          </>
         )}
-
-        <div className={css.levelLabels}>
-          {efforts.map((entry, labelIndex) => (
-            <span
-              key={entry.id}
-              className={`${css.levelLabel}${labelIndex === displayIndex ? ` ${css.levelLabelActive}` : ''}`}
-              style={{ left: levelPos(labelIndex) }}
-            >
-              {labelIndex === 0 ? 'OFF' : labelIndex === efforts.length - 1 ? 'MAX' : displayName(entry)}
-            </span>
-          ))}
-        </div>
-        {/* 轨道无条件渲染：canvas 必须常驻 DOM，WebGL hook 才能在挂载时初始化。 */}
-        <div className={css.trackWrapper} style={trackVars}>
-          <div className={css.trackBg} />
-          <div className={css.dotsLayer}>
+        <div ref={claude ? claudeTrackRef : undefined} className={claude ? css.claudeTrack : css.trackWrapper} style={trackVars} data-effort-track="true">
+          {claude ? <div className={css.claudeGroove} data-effort-groove="true" aria-hidden="true" /> : <div className={css.trackBg} />}
+          {claude && <div className={css.trackFill} data-effort-fill="true" style={{ width: thumbPosition }} aria-hidden="true" />}
+          <div className={css.dotsLayer} aria-hidden="true">
             {efforts.map((_, dotIndex) => (
               <span
                 key={dotIndex}
@@ -402,9 +615,28 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
               />
             ))}
           </div>
-          <canvas ref={fireRef} className={css.fire} style={fireStyle} />
-          <div className={`${css.pointLight}${dragging ? ` ${css.pointLightOn}` : ''}`} style={pointLightStyle} />
-          <input
+           {apex && <ClaudeMatrix />}
+           {claude ? <div className={css.claudeKnob} data-effort-knob="true" style={thumbStyle} aria-hidden="true" /> : (
+            <>
+              {!prefersReducedMotion && <FireCanvas slider01={slider01} usable={usable} style={fireStyle} />}
+              <div className={`${css.pointLight}${dragging ? ` ${css.pointLightOn}` : ''}`} style={pointLightStyle} />
+            </>
+          )}
+            {ripple ? <RippleRange
+              value={usable ? rawValue : 0} appliedIndex={usable ? rawIndex : -1} efforts={efforts}
+             disabled={!usable}
+             modelKey={`${current?.provider ?? ''}\0${current?.model ?? ''}\0${efforts.map((effort) => effort.id).join('\0')}`}
+             label={t.slider} valueText={usable ? displayDefault ? t.defaultLabel : level === undefined ? undefined : displayName(level) : undefined}
+             className={css.range!} onPreview={setRawValue} onCommit={writeEffort}
+             onCancel={cancelRipplePreview}
+             onHold={(held) => {
+               draggingRef.current = held
+               gestureModel.current = held && current !== null ? { provider: current.provider, model: current.model } : null
+               setRippleHeld(held)
+               setKeyboardInput(false)
+             }}
+              onDrag={setDragging} onKeyboard={setKeyboardInput}
+           /> : <input
             type="range"
             min={0}
             max={100}
@@ -414,18 +646,48 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
             aria-label={t.slider}
             // 读屏播报档位名而非裸数字；displayIndex 只按档位边界变化，
             // 属性值在拖动中不会逐帧刷新（避免读屏刷屏）。
-            aria-valuetext={usable && level !== undefined ? displayName(level) : undefined}
+             aria-valuetext={usable
+               ? isDefaultChoice
+                 ? t.defaultLabel
+                 : level !== undefined ? displayName(level) : undefined
+               : undefined}
             className={`${css.range}${dragging ? ` ${css.rangeGlow}` : ''}`}
             onInput={onInput}
             onPointerDown={() => {
+              setKeyboardInput(false)
               gestureModel.current = current === null ? null : { provider: current.provider, model: current.model }
               draggingRef.current = true
-              setDragging(true)
+            }}
+             onPointerDownCapture={(event) => {
+               pointerStartRef.current = { x: event.clientX, y: event.clientY }
+               if (Number.isFinite(event.pointerId)) {
+                 pointerIdRef.current = event.pointerId
+                 if (typeof event.currentTarget.setPointerCapture === 'function') {
+                   try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* browser may reject a stale pointer */ }
+                 }
+               }
+             }}
+            onPointerMove={(event) => {
+              const start = pointerStartRef.current
+              if (!draggingRef.current || dragging || start === null) return
+              if (Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 3) setDragging(true)
             }}
             onPointerUp={commit}
             onPointerCancel={commit}
             onBlur={commit}
-          />
+             onKeyDown={(event) => {
+               setKeyboardInput(false)
+              if (!usable) return
+              const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? efforts.length - 1
+                : ['ArrowRight', 'ArrowUp', 'PageUp'].includes(event.key) ? Math.min(displayIndex + 1, efforts.length - 1)
+                : ['ArrowLeft', 'ArrowDown', 'PageDown'].includes(event.key) ? Math.max(displayIndex - 1, 0) : null
+              if (nextIndex === null) return
+              event.preventDefault()
+              const next = nextIndex * step100
+              setRawValue(next)
+              writeEffort(next)
+            }}
+           />}
         </div>
         {!usable && (
           <div className={css.emptyOverlay}>
@@ -451,4 +713,13 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
       </div>
     </div>
   )
+}
+
+/** A separate component releases all GL resources when switching to Claude. */
+function FireCanvas({ slider01, usable, style }: {
+  slider01: number; usable: boolean; style: React.CSSProperties
+}): ReactElement {
+  const fireRef = useRef<HTMLCanvasElement | null>(null)
+  useWebglFire(fireRef, () => slider01, () => usable)
+  return <canvas ref={fireRef} className={css.fire} style={style} aria-hidden="true" />
 }

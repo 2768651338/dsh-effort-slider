@@ -31,6 +31,7 @@ import type { LlmRuntime } from '@deepseek-ai/dsh-llm'
 import type { SettingsForms } from '@deepseek-ai/dsh-settings'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import z from '@deepseek-ai/schemastery'
+import { DEFAULT_SLIDER_STYLE, type SliderStyle } from './slider-style.ts'
 import {
   DIALECT_KEYS,
   buildProvisionOps,
@@ -59,6 +60,12 @@ function liveField<T extends { volatile?: () => unknown }>(schema: T): T {
 
 export const Config = z.object({
   enabled: liveField(z.boolean().default(true)),
+  sliderStyle: liveField(z.union([
+    z.const('fire').description('火焰滑块 / Fire (original)'),
+    z.const('native').description('DSH 原生菜单 / Native DSH menu'),
+    z.const('claude').description('矩阵滑块 / Matrix slider'),
+    z.const('ripple').description('涟漪矩阵 / Ripple matrix'),
+  ]).default(DEFAULT_SLIDER_STYLE).description('滑块样式 / Slider style')),
   defaultDialect: liveField(z.union(DIALECT_KEYS).default('effort')),
   routes: liveField(z.dict(z.union(DIALECT_KEYS)).default({})),
   // 供给诊断报告（P3-1）：开启后每轮供给输出逐路由逐模型明细（写入了什么/
@@ -71,6 +78,7 @@ const PI_AI_DEFAULT_NS = 'llm-pi-ai'
 
 interface EffortSliderConfig {
   enabled: boolean
+  sliderStyle: SliderStyle
   defaultDialect: WireDialect
   routes: Record<string, WireDialect>
   debugReport: boolean
@@ -114,6 +122,7 @@ function isPiAiValue(value: unknown): boolean {
 export function apply(ctx: Context, config?: ConfigInput): void {
   const readConfig = (): EffortSliderConfig => ({
     enabled: readValue(config?.enabled, true),
+    sliderStyle: readValue(config?.sliderStyle, DEFAULT_SLIDER_STYLE),
     defaultDialect: readValue(config?.defaultDialect, 'effort'),
     routes: { ...readValue(config?.routes, {}) },
     debugReport: readValue(config?.debugReport, false),
@@ -125,6 +134,17 @@ export function apply(ctx: Context, config?: ConfigInput): void {
   if (llm === undefined || settings === undefined) {
     ctx.logger.warn('effort-slider: llm/settings service unavailable — host provisioning disabled')
     return
+  }
+
+  // DSH Settings normally generates an automatic form page for every plugin
+  // with a Config schema at version 0.3.0-rc.3. This plugin renders its own
+  // located settings.page, so opt out of the generic page (and restore the
+  // default on unload) to avoid two competing controls for one stored field.
+  if (typeof settings.configure === 'function') {
+    ctx.effect(
+      () => settings.configure({ auto: false }, ctx.fiber),
+      'ui-effort-slider: custom settings presentation',
+    )
   }
 
   const forms = (): SettingsForm[] => {

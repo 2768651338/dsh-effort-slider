@@ -38,10 +38,23 @@ globalThis.ResizeObserver = class { observe() {} disconnect() {} }
 if (typeof window.MutationObserver !== 'undefined') globalThis.MutationObserver = window.MutationObserver
 globalThis.requestAnimationFrame = (cb) => window.setTimeout(() => cb(performance.now()), 16)
 globalThis.cancelAnimationFrame = (id) => window.clearTimeout(id)
+// react-dom is imported before the jsdom globals exist. Its focus polyfill then
+// expects the legacy attachEvent hooks when the ripple range focuses itself.
+// jsdom does not implement the IE hook; harmless no-ops keep that path quiet.
+window.HTMLElement.prototype.attachEvent = () => {}
+window.HTMLElement.prototype.detachEvent = () => {}
 
 // ---- 捕获 __ModuleLoader__ 注册 ----
 let registered = null
 window.__ModuleLoader__ = { load: (handoff) => { registered = handoff } }
+
+// A co-installed legacy package may leave its own style tag with the old
+// unscoped ownership keys. Reproduce that state before loading our factory.
+const legacyStyle = document.createElement('style')
+legacyStyle.dataset.plugin = 'dsh-effort-slider'
+legacyStyle.dataset.pluginCss = 'dsh-effort-slider/effort.module.css'
+legacyStyle.textContent = '.legacy-effort-sentinel{color:red}'
+document.head.appendChild(legacyStyle)
 
 // ---- 执行构建产物（脚本阶段只注册工厂） ----
 const code = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
@@ -58,7 +71,17 @@ const requireStub = (spec) => {
 const exportsObj = registered.factory(requireStub)
 assert(JSON.stringify(exportsObj.inject) === JSON.stringify(['sessions', 'modelDirectories']), 'inject = [sessions, modelDirectories]')
 assert(typeof exportsObj.apply === 'function', 'apply is a function')
-assert(document.querySelector('style[data-plugin="dsh-effort-slider"]') !== null, 'CSS injected via <style data-plugin>')
+const scopedPlugin = '@txc2768651338/dsh-effort-slider'
+const scopedCssId = scopedPlugin + '/effort.module.css'
+const ownStyle = document.querySelector('style[data-plugin="' + scopedPlugin + '"]')
+assert(ownStyle !== null && ownStyle.dataset.pluginCss === scopedCssId, 'CSS injected via scoped <style data-plugin>')
+assert(legacyStyle.isConnected && legacyStyle.textContent === '.legacy-effort-sentinel{color:red}', 'legacy unscoped style tag is left for its owner untouched')
+const originalCss = ownStyle.textContent
+assert(originalCss !== legacyStyle.textContent && originalCss.includes('.'), 'scoped style contains its own stylesheet')
+ownStyle.textContent = '/* stale HMR copy */'
+registered.factory(requireStub)
+assert(ownStyle.textContent === originalCss, 'hot reevaluation refreshes the existing scoped style tag')
+assert(document.querySelectorAll('style[data-plugin-css="' + scopedCssId + '"]').length === 1, 'scoped CSS injection is idempotent')
 
 // ---- 伪 modelDirectories：一份可观察的每会话共享目录 ----
 function createDirectory(initial) {
@@ -124,6 +147,7 @@ await new Promise((resolve) => setTimeout(resolve, 120))
 
 const panel = host.querySelector('[data-effort-panel="true"]')
 assert(panel !== null, 'panel rendered after intercept click')
+assert(window.getComputedStyle(panel).position === 'absolute', 'panel resolves positioned styles from own scoped stylesheet')
 const rowSpans = row.querySelectorAll('span')
 const valueSpanRef = { current: rowSpans[1] }
 const trigger = document.querySelector('button[aria-haspopup="menu"]')
@@ -191,9 +215,12 @@ if (panel !== null) {
 // ---- 关闭按钮 ----
 const closeBtn = host.querySelector('button[aria-label="关闭"]')
 assert(closeBtn !== null, 'close button with aria-label 关闭')
+row.focus()
+closeBtn?.focus()
 closeBtn?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
 await new Promise((resolve) => setTimeout(resolve, 30))
 assert(host.querySelector('[data-effort-panel="true"]') === null, 'panel unmounted after close')
+assert(document.activeElement === row, 'keyboard close restores focus to the Effort menu row')
 
 // ---- 面板关闭后：官方重渲染替换档位文本，observer 重涂时颜色必须跟随新文本（P2-3）----
 if (typeof window.MutationObserver !== 'undefined' && valueSpanRef.current !== undefined) {
@@ -248,9 +275,11 @@ assert(host.querySelector('[data-effort-panel="true"]') === null, 'clicking the 
 row.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
 await new Promise((resolve) => setTimeout(resolve, 120))
 assert(host.querySelector('[data-effort-panel="true"]') !== null, 'panel reopens after toggle close')
+row.focus()
 document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
 await new Promise((resolve) => setTimeout(resolve, 60))
 assert(host.querySelector('[data-effort-panel="true"]') === null, 'Escape closes the panel (P2-2)')
+assert(document.activeElement === row, 'Escape restores focus to the Effort menu row')
 document.body.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
 await new Promise((resolve) => setTimeout(resolve, 30))
 assert(host.querySelector('[data-effort-panel="true"]') === null, 'panel hides on outside click')
@@ -285,7 +314,14 @@ await new Promise((resolve) => setTimeout(resolve, 60))
 assert(host.querySelector('[data-effort-panel="true"]') === null, 'panel closes when its anchor unmounts and a scroll follows (P2-2)')
 
 // ---- 官方入口改档位时面板跟随（不是本面板写出去的变化必须同步） ----
+assert(valueSpanRef.current?.style.color !== '', 'the first activation has a painted effort value before disposal')
+const queuedPaintMutation = document.createElement('span')
+document.body.appendChild(queuedPaintMutation)
+await new Promise((resolve) => setTimeout(resolve, 0))
 disposer?.()
+await new Promise((resolve) => setTimeout(resolve, 40))
+assert(valueSpanRef.current?.style.color === '', 'queued repaint does not restore inline tone after disposal')
+queuedPaintMutation.remove()
 let disposer2 = null
 const ctx2 = {
   get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => directory } : undefined),
@@ -479,7 +515,7 @@ if (panel6 !== null) {
   range6.dispatchEvent(new window.Event('input', { bubbles: true }))
   range6.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true }))
   const rejectDeadline = Date.now() + 2000
-  while (Date.now() < rejectDeadline && rejectedSelectCalls < 2) {
+  while (Date.now() < rejectDeadline && rejectedSelectCalls < 1) {
     await new Promise((resolve) => setTimeout(resolve, 10))
   }
   // v0.5.2 起写入串行化且只保留最新待写值：同值 pointerup 不再重复提交，
@@ -587,6 +623,530 @@ if (panel9 !== null) {
 }
 disposer9?.()
 assert(document.querySelector('[data-effort-slider-host]') === null, 'ninth host removed by disposer')
+
+// ---- P0-2：写入后的 catalog refresh 短暂 loading/routable=null 不得闪禁用占位层 ----
+// DSH 的真实顺序是 ready → selecting → loading/routable=null（同模型）→ ready。
+// 过去只有鼠标仍按住时才保留上一份 ready 快照，松手或键盘改档立刻闪回
+// 「Effort — / OFF / 模型目录加载中…」。这里守住同模型刷新不闪、异模型刷新仍显示加载。
+const pause10 = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const flickerBase = {
+  current: { provider: 'p10', model: 'm10', reasoningEffort: 'low' },
+  groups: [{ id: 'p10', models: [{ id: 'm10', reasoning: {
+    efforts: [
+      { id: 'off', name: 'Off' },
+      { id: 'low', name: 'Low' },
+      { id: 'medium', name: 'Medium' },
+      { id: 'high', name: 'High' },
+      { id: 'max', name: 'Max' },
+    ],
+    defaultEffort: 'low',
+  } }] }],
+  status: 'ready',
+  routable: true,
+  pending: null,
+}
+const flickerDirectory = createDirectory(flickerBase)
+let releaseFlickerSelect
+flickerDirectory.select = (selection) => {
+  flickerDirectory.selections.push(selection)
+  return new Promise((resolve) => { releaseFlickerSelect = resolve })
+}
+let disposer10 = null
+const ctx10 = {
+  get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => flickerDirectory } : undefined),
+  effect: (fn) => { disposer10 = fn() },
+}
+exportsObj.apply(ctx10)
+enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+await pause10(140)
+const host10 = document.querySelector('[data-effort-slider-host]')
+const panel10 = host10?.querySelector('[data-effort-panel="true"]')
+assert(panel10 !== null, 'panel opens for the catalog-refresh regression')
+if (panel10 !== null) {
+  const range10 = panel10.querySelector('input[type="range"]')
+  const setRange10 = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+  const expectReadyAt = async (msg) => {
+    await pause10(45)
+    const texts = Array.from(panel10.querySelectorAll('span')).map((s) => (s.textContent ?? '').trim())
+    assert(range10.disabled === false, `${msg}: slider stays enabled`)
+    assert(!(panel10.textContent ?? '').includes('模型目录加载中'), `${msg}: no loading placeholder flashes`)
+    assert(Number(range10.value) === 75, `${msg}: slider keeps the chosen position`)
+    assert(texts.includes('High'), `${msg}: header and ladder keep the chosen effort`)
+  }
+  setRange10.call(range10, '75')
+  range10.dispatchEvent(new window.Event('input', { bubbles: true }))
+  const writeDeadline10 = Date.now() + 2000
+  while (Date.now() < writeDeadline10 && flickerDirectory.selections.length === 0) await pause10(10)
+  assert(flickerDirectory.selections.length === 1 && flickerDirectory.selections[0].reasoningEffort === 'high',
+    'the regression switch submits High through the real writer')
+  const target10 = flickerDirectory.selections[0]
+  // Select RPC in flight: pending is known, projection/catalog still old.
+  flickerDirectory.set({ ...flickerBase, status: 'selecting', pending: target10 })
+  await expectReadyAt('while selecting')
+  // The refresh which caused the screenshot: same model, but routable is null.
+  flickerDirectory.set({ ...flickerBase, status: 'loading', routable: null, pending: target10 })
+  await expectReadyAt('during same-model refresh starting from the old snapshot')
+  // Mid-refresh, the session projection has the new effort while catalog still reloads.
+  flickerDirectory.set({ ...flickerBase, current: { ...target10 }, status: 'loading', routable: null, pending: target10 })
+  await expectReadyAt('during same-model refresh after the projected effort changes')
+  // Settle and let select() resolve; the confirmed snapshot must leave no late flash.
+  flickerDirectory.set({ ...flickerBase, current: { ...target10 }, status: 'ready', pending: null })
+  releaseFlickerSelect?.()
+  await pause10(90)
+  await expectReadyAt('after the refreshed catalog becomes ready')
+
+  // Do not paper over a real model switch: pending/current for another model
+  // keeps the genuine loading placeholder and disabled slider.
+  flickerDirectory.set({ ...flickerBase, status: 'loading', routable: null,
+    pending: { provider: 'p10', model: 'other', reasoningEffort: 'high' } })
+  await pause10(60)
+  assert(range10.disabled === true && (panel10.textContent ?? '').includes('模型目录加载中'),
+    'a switch to another model still shows the real loading state')
+  flickerDirectory.set({ ...flickerBase, status: 'loading', routable: null,
+    current: { provider: 'p10', model: 'other', reasoningEffort: 'high' },
+    pending: { provider: 'p10', model: 'other', reasoningEffort: 'high' } })
+  await pause10(60)
+  assert(range10.disabled === true && (panel10.textContent ?? '').includes('模型目录加载中'),
+    'a refresh already projected onto another model is not bridged with the old model')
+}
+disposer10?.()
+await pause10(40)
+assert(document.querySelector('[data-effort-slider-host]') === null, 'tenth host removed by disposer')
+
+// ---- persisted synced style: original fire → Claude slider → native DSH → fire ----
+const previousMatchMedia = window.matchMedia
+let reduceMotion = false
+const motionListeners = new Set()
+window.matchMedia = (query) => ({
+  media: query,
+  get matches() { return reduceMotion },
+  addEventListener: (_name, listener) => motionListeners.add(listener),
+  removeEventListener: (_name, listener) => motionListeners.delete(listener),
+  addListener: (listener) => motionListeners.add(listener),
+  removeListener: (listener) => motionListeners.delete(listener),
+  dispatch: () => { for (const listener of [...motionListeners]) listener({ matches: reduceMotion, media: query }) },
+})
+const styleListeners = new Set()
+let styleValue = 'claude'
+const styleRef = {
+  get: () => styleValue,
+  subscribe: (listener) => { styleListeners.add(listener); return () => styleListeners.delete(listener) },
+  set: (next) => { styleValue = next; for (const listener of [...styleListeners]) listener() },
+}
+let styleDisposer = null
+const styleCtx = {
+  get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => directory } : undefined),
+  effect: (fn) => { styleDisposer = fn() },
+}
+exportsObj.apply(styleCtx, { sliderStyle: styleRef })
+const styleHost = document.querySelector('[data-effort-slider-host]')
+assert(styleHost?.dataset.sliderStyle === 'claude', 'client reads the persisted Host-synced slider style')
+enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+await pause10(120)
+const claudePanel = styleHost?.querySelector('[data-effort-panel="true"]')
+assert(claudePanel?.dataset.sliderStyle === 'claude', 'Claude config mounts the reference-inspired slider')
+assert(claudePanel?.querySelector('[data-effort-surface="true"]') !== null, 'Claude style uses a compact host-themed card')
+assert(claudePanel?.querySelector('button') === null, 'Claude hides the provider-default chip when the model declares a default')
+assert(claudePanel?.querySelector('[data-effort-ends="true"]')?.textContent.includes('更快') === true,
+  'Claude style renders the separate faster/stronger ends')
+assert(claudePanel?.querySelector('[data-effort-knob="true"]') !== null, 'Claude slider renders its custom vertical knob')
+assert(claudePanel?.querySelector('[data-effort-fill="true"]') !== null, 'Claude slider renders a level fill')
+assert(claudePanel?.querySelector('canvas') === null, 'Claude style unmounts the WebGL fire canvas')
+const claudeInput = claudePanel?.querySelector('input[type="range"]')
+claudeInput?.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 40 }))
+await pause10(20)
+assert(claudePanel?.hasAttribute('data-dragging') === false,
+  'a pointer press keeps the reference glide enabled before the drag threshold')
+claudeInput?.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: 101, clientY: 40 }))
+await pause10(20)
+assert(claudePanel?.hasAttribute('data-dragging') === false, 'sub-threshold pointer movement does not enter drag mode')
+claudeInput?.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: 105, clientY: 40 }))
+await pause10(20)
+assert(claudePanel?.hasAttribute('data-dragging') === true, 'real pointer movement disables glide while the knob tracks the finger')
+claudeInput?.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true }))
+await pause10(20)
+assert(claudePanel?.hasAttribute('data-dragging') === false, 'pointer release restores the knob glide')
+assert(ownStyle.textContent.includes('var(--dsw-alias-bg-overlay)')
+  && ownStyle.textContent.includes('var(--dsw-alias-label-primary)'), 'Claude CSS uses registered DSH theme aliases')
+
+styleRef.set('native')
+await pause10(50)
+assert(styleHost?.dataset.sliderStyle === 'native', 'volatile style changes reach the running client')
+assert(styleHost?.querySelector('[data-effort-panel="true"]') === null, 'native selection closes the custom panel')
+assert(valueSpanRef.current?.style.color === '' && valueSpanRef.current?.style.textShadow === '',
+  'native selection restores the menu value styling owned before custom painting')
+const nativeClick = new window.MouseEvent('click', { bubbles: true, cancelable: true })
+enRow.dispatchEvent(nativeClick)
+await pause10(30)
+assert(!nativeClick.defaultPrevented && styleHost?.querySelector('[data-effort-panel="true"]') === null,
+  'native selection leaves the Effort row event to DSH')
+
+styleRef.set('fire')
+await pause10(30)
+assert(styleHost?.dataset.sliderStyle === 'fire', 'fire style switches live')
+enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+await pause10(120)
+const firePanel = styleHost?.querySelector('[data-effort-panel="true"]')
+assert(firePanel?.dataset.sliderStyle === 'fire' && firePanel.querySelector('canvas') !== null,
+  'default fire style restores its original renderer')
+// ---- upstream-faithful ripple matrix remains an independent fourth style ----
+directory.set({ ...directory.store.getSnapshot(), current: {
+  provider: 'p1', model: 'm1', reasoningEffort: 'low',
+} })
+await pause10(50)
+styleRef.set('ripple')
+await pause10(120)
+assert(styleHost?.dataset.sliderStyle === 'ripple', 'the new ripple style switches live without changing the default')
+const ripplePanel = styleHost?.querySelector('[data-effort-panel="true"]')
+assert(ripplePanel?.dataset.sliderStyle === 'ripple' && ripplePanel.className.includes('ripple'),
+  'ripple style live-switches the open panel to its isolated matrix slider surface')
+assert(ripplePanel?.querySelector('canvas') === null, 'ripple matrix style never mounts WebGL fire')
+assert(ripplePanel?.querySelector('[data-effort-ripple="true"]') !== null,
+  'ripple slider mounts its own accessible-hidden tier effect layer')
+const rippleInput = ripplePanel?.querySelector('input[type="range"]')
+let apexFx = undefined
+if (rippleInput !== null && rippleInput !== undefined) {
+  rippleInput.getBoundingClientRect = () => ({ x: 10, y: 20, left: 10, top: 20, right: 210, bottom: 50, width: 200, height: 30, toJSON() {} })
+  Object.defineProperty(rippleInput, 'clientWidth', { configurable: true, value: 200 })
+  const pointerEvent = (type, x, pointerId = 17) => {
+    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 35, button: 0 })
+    Object.defineProperties(event, { pointerId: { value: pointerId }, isPrimary: { value: true } })
+    return event
+  }
+  rippleInput.dispatchEvent(pointerEvent('pointerdown', 202))
+  rippleInput.dispatchEvent(pointerEvent('pointermove', 202))
+  rippleInput.dispatchEvent(pointerEvent('pointerup', 202))
+  await pause10(60)
+  assert(directory.selections.at(-1)?.reasoningEffort === 'ultra', 'ripple max selection still writes through the shared model directory')
+  assert(ripplePanel?.hasAttribute('data-apex') === true && ripplePanel.querySelector('[data-effort-matrix="true"]') !== null,
+    'committing the maximum rung keeps the matrix visible')
+  apexFx = ripplePanel?.querySelector('[data-effort-ripple="true"]')
+  assert(apexFx?.shadowRoot?.querySelector('.stage')?.getAttribute('data-play') === 'apex'
+    && apexFx.shadowRoot.querySelectorAll('.spark').length === 8,
+  'committing MAX starts the paired apex rings and eight-particle burst')
+  assert(apexFx?.style.getPropertyValue('--bx') === '192px', 'apex burst is centred on the knob at the maximum stop')
+
+  rippleInput.dispatchEvent(pointerEvent('pointerdown', 146, 18))
+  rippleInput.dispatchEvent(pointerEvent('pointerup', 146, 18))
+  await pause10(60)
+  assert(directory.selections.at(-1)?.reasoningEffort === 'high', 'ripple selection continues to use the shared directory writer')
+  assert(apexFx?.shadowRoot?.querySelector('.stage')?.getAttribute('data-play') === 'surge',
+    'selecting a non-maximum high tier replays the tier-specific beam and ring burst')
+
+  await pause10(1100)
+  assert(apexFx?.shadowRoot?.querySelector('.stage')?.hasAttribute('data-play') === false,
+    'the first high-tier burst clears after its real lifetime')
+  const selectionsBeforeReselect = directory.selections.length
+  rippleInput.dispatchEvent(pointerEvent('pointerdown', 146, 19))
+  rippleInput.dispatchEvent(pointerEvent('pointerup', 146, 19))
+  await pause10(60)
+  assert(apexFx?.shadowRoot?.querySelector('.stage')?.hasAttribute('data-play') === false
+    && directory.selections.length === selectionsBeforeReselect,
+  'reselecting the committed rung after its burst cleared neither writes nor restarts the animation')
+
+  const rippleSnapshot = directory.store.getSnapshot()
+  const rippleGroup = rippleSnapshot.groups.find((group) => group.id === 'p1')
+  const rippleModel = rippleGroup?.models.find((model) => model.id === 'm1')
+  assert(Number(rippleInput.value) >= 60 && rippleInput.getAttribute('aria-valuetext') === 'High',
+    'the ripple knob rests at the committed high tier before cancellation checks')
+  if (rippleGroup !== undefined && rippleModel !== undefined) {
+    const rangeState = () => `value=${rippleInput.value}, aria=${rippleInput.getAttribute('aria-valuetext')}, disabled=${rippleInput.disabled}, applied=${JSON.stringify(directory.store.getSnapshot().current)}`
+    const parallelModel = { ...rippleModel, id: 'm2' }
+    const switchedSnapshot = {
+      ...rippleSnapshot,
+      current: { provider: 'p1', model: 'm2', reasoningEffort: 'high' },
+      groups: rippleSnapshot.groups.map((group) => group.id === 'p1'
+        ? { ...group, models: [rippleModel, parallelModel] } : group),
+    }
+    // Hold a low-tier preview, then switch to another model with the same
+    // effort id. The stale raw position must not leak into the new ladder.
+    rippleInput.dispatchEvent(pointerEvent('pointerdown', 146, 20))
+    rippleInput.dispatchEvent(pointerEvent('pointermove', 18, 20))
+    await pause10(60)
+    assert(Number(rippleInput.value) < 15, 'the held ripple pointer previews the low tier without writing it')
+    directory.set(switchedSnapshot)
+    await pause10(100)
+    assert(Number(rippleInput.value) >= 60 && rippleInput.getAttribute('aria-valuetext') === 'High',
+      `changing models mid-drag cancels the ripple preview and shows the new model applied tier (${rangeState()})`)
+    directory.set(rippleSnapshot)
+    await pause10(80)
+    assert(Number(rippleInput.value) >= 60 && rippleInput.getAttribute('aria-valuetext') === 'High',
+      `restoring the original model after a cancelled ripple gesture keeps the committed knob position (${rangeState()})`)
+
+    // Same model, temporarily unavailable catalog: recovery must resync even
+    // though the applied effort id never changed.
+    rippleInput.dispatchEvent(pointerEvent('pointerdown', 146, 21))
+    rippleInput.dispatchEvent(pointerEvent('pointermove', 18, 21))
+    await pause10(60)
+    assert(Number(rippleInput.value) < 15, 'a second held ripple drag reaches the low preview')
+    directory.set({ ...rippleSnapshot, groups: [] })
+    await pause10(80)
+    assert(rippleInput.disabled === true, 'losing the catalog disables the ripple range mid-gesture')
+    directory.set(rippleSnapshot)
+    await pause10(100)
+    assert(rippleInput.disabled === false && Number(rippleInput.value) >= 60
+      && rippleInput.getAttribute('aria-valuetext') === 'High',
+    `catalog recovery snaps the cancelled ripple gesture back to the actually applied high tier (${rangeState()})`)
+
+    // Rejected commits must not poison the same rung: the user can retry it
+    // from the currently applied tier without requiring an intermediate move.
+    const selectBeforeRetry = directory.select.bind(directory)
+    let retrySelectCalls = 0
+    directory.select = async (selection) => {
+      retrySelectCalls++
+      if (retrySelectCalls === 1) throw new Error('temporary selection failure')
+      return selectBeforeRetry(selection)
+    }
+    rippleInput.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    await pause10(80)
+    assert(retrySelectCalls === 1 && directory.store.getSnapshot().current.reasoningEffort === 'high',
+      'a rejected Ripple selection leaves the previously applied effort unchanged')
+    assert(rippleInput.getAttribute('aria-valuetext') === 'High' && Number(rippleInput.value) >= 60
+      && Number(rippleInput.value) < 90,
+    `a rejected Ripple selection restores the applied tier in the visible and announced range (${rangeState()})`)
+    rippleInput.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
+    await pause10(80)
+    assert(retrySelectCalls === 2 && directory.store.getSnapshot().current.reasoningEffort === 'medium'
+      && rippleInput.getAttribute('aria-valuetext') === 'Medium',
+    `reverse keyboard movement starts from the restored visible/applied tier (${rangeState()})`)
+    rippleInput.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    await pause10(80)
+    assert(retrySelectCalls === 3 && directory.store.getSnapshot().current.reasoningEffort === 'high',
+      'keyboard can move back to the prior high tier after the failed write')
+    rippleInput.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    await pause10(80)
+    assert(retrySelectCalls === 4 && directory.store.getSnapshot().current.reasoningEffort === 'ultra',
+      `the same Ripple rung can be retried after the host rejects its first commit (calls=${retrySelectCalls}, range=${rangeState()}, writes=${JSON.stringify(directory.selections.slice(-4))})`)
+    directory.select = selectBeforeRetry
+    rippleInput.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
+    await pause10(80)
+    assert(directory.store.getSnapshot().current.reasoningEffort === 'high',
+      'retry regression fixture restores the original committed rung')
+  }
+
+  const leftKey = new window.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })
+  rippleInput.dispatchEvent(leftKey)
+  await pause10(60)
+  assert(leftKey.defaultPrevented && directory.selections.at(-1)?.reasoningEffort === 'medium',
+    `keyboard selection moves one rung and writes through the shared model directory (selections=${JSON.stringify(directory.selections.slice(-3))}, current=${JSON.stringify(directory.store.getSnapshot().current)})`)
+  assert(apexFx?.shadowRoot?.querySelector('.stage')?.getAttribute('data-play') === 'pulse'
+    && ripplePanel?.hasAttribute('data-keyboard') === true,
+  'keyboard selection plays its own tier burst and keeps feedback immediate while the key is held')
+  rippleInput.dispatchEvent(new window.KeyboardEvent('keyup', { key: 'ArrowLeft', bubbles: true }))
+  await pause10(20)
+  assert(ripplePanel?.hasAttribute('data-keyboard') === false, 'keyboard release restores the knob glide')
+
+  reduceMotion = true
+  for (const listener of [...motionListeners]) listener({ matches: true, media: '(prefers-reduced-motion: reduce)' })
+  await pause10(40)
+  assert(apexFx?.shadowRoot?.querySelector('.stage')?.hasAttribute('data-play') === false
+    && apexFx?.hasAttribute('data-effort-fx') === false,
+  'enabling reduced motion clears a burst already in flight')
+  const quietKey = new window.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })
+  rippleInput.dispatchEvent(quietKey)
+  await pause10(60)
+  assert(directory.selections.at(-1)?.reasoningEffort === 'low'
+    && apexFx?.shadowRoot?.querySelector('.stage')?.hasAttribute('data-play') === false,
+  'keyboard selection still writes while reduced motion suppresses decorative feedback')
+  reduceMotion = false
+  for (const listener of [...motionListeners]) listener({ matches: false, media: '(prefers-reduced-motion: reduce)' })
+  await pause10(60)
+  assert(apexFx?.shadowRoot?.querySelector('.stage')?.hasAttribute('data-play') === false,
+    'restoring motion after a reduced-motion selection does not replay the burst')
+  const resumeKey = new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
+  rippleInput.dispatchEvent(resumeKey)
+  await pause10(60)
+  assert(apexFx?.shadowRoot?.querySelector('.stage')?.getAttribute('data-play') === 'pulse',
+    'a later keyboard selection resumes tier feedback once motion is restored')
+  rippleInput.dispatchEvent(new window.KeyboardEvent('keyup', { key: 'ArrowRight', bubbles: true }))
+}
+const rippleFxCss = apexFx?.shadowRoot?.querySelector('style')?.textContent ?? ''
+assert(rippleFxCss.includes('@keyframes fx-ring-lg') && rippleFxCss.includes('@keyframes fx-spark'),
+  'ripple effect keeps the upstream ring and spark animation primitives in its isolated stylesheet')
+styleRef.set('native')
+await pause10(50)
+assert(ripplePanel?.querySelector('[data-effort-ripple="true"]') === null,
+  'switching from ripple to native disposes the shadow animation layer')
+styleRef.set('fire')
+await pause10(30)
+enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+await pause10(120)
+const firePanelAfterRipple = styleHost?.querySelector('[data-effort-panel="true"]')
+assert(firePanelAfterRipple?.dataset.sliderStyle === 'fire' && firePanelAfterRipple.querySelector('canvas') !== null,
+  'switching from ripple back to fire mounts a fresh original renderer')
+reduceMotion = true
+for (const listener of [...motionListeners]) listener({ matches: true, media: '(prefers-reduced-motion: reduce)' })
+await pause10(40)
+assert(firePanelAfterRipple.querySelector('canvas') === null, 'reduced-motion unmounts the fire renderer instead of hiding an active WebGL loop')
+reduceMotion = false
+for (const listener of [...motionListeners]) listener({ matches: false, media: '(prefers-reduced-motion: reduce)' })
+await pause10(40)
+assert(firePanelAfterRipple.querySelector('canvas') !== null, 'disabling reduced-motion restores the fire renderer')
+assert(firePanelAfterRipple?.querySelector('input[type="range"]')?.getAttribute('aria-label') === '思考强度',
+  'style switching keeps the shared accessible effort control')
+styleDisposer?.()
+await pause10(40)
+assert(styleListeners.size === 0 && document.querySelector('[data-effort-slider-host]') === null,
+  'synced style watcher and panel resources are released on dispose')
+assert(motionListeners.size === 0, 'reduced-motion media listener is released on panel dispose')
+if (previousMatchMedia === undefined) delete window.matchMedia
+else window.matchMedia = previousMatchMedia
+
+// ---- Claude reset chip clears an explicit effort so the provider default applies ----
+const providerDefaultDirectory = createDirectory({
+  current: { provider: 'p11', model: 'm11', reasoningEffort: 'high' },
+  groups: [{ id: 'p11', models: [{ id: 'm11', reasoning: {
+    efforts: [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }],
+  } }] }],
+  status: 'ready',
+})
+let providerDefaultDispose = null
+const providerDefaultCtx = {
+  get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => providerDefaultDirectory } : undefined),
+  effect: (fn) => { providerDefaultDispose = fn() },
+}
+styleRef.set('claude')
+exportsObj.apply(providerDefaultCtx, { sliderStyle: styleRef })
+const providerDefaultHost = document.querySelector('[data-effort-slider-host]')
+enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+await pause10(120)
+const providerDefaultPanel = providerDefaultHost?.querySelector('[data-effort-panel="true"]')
+const resetChip = providerDefaultPanel?.querySelector('button')
+assert(resetChip?.textContent === '默认', 'Claude exposes the provider-default chip only when the model does not declare a default')
+resetChip?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+await pause10(100)
+assert(providerDefaultDirectory.selections.length === 1
+  && providerDefaultDirectory.selections[0].provider === 'p11'
+  && providerDefaultDirectory.selections[0].model === 'm11'
+  && !Object.hasOwn(providerDefaultDirectory.selections[0], 'reasoningEffort'),
+'provider-default reset saves the same model without an explicit reasoningEffort')
+assert(providerDefaultPanel?.dataset.default === 'true', 'provider-default reset updates the Claude slider state')
+assert(providerDefaultPanel?.querySelector('input[type="range"]')?.getAttribute('aria-valuetext') === '默认',
+  'provider-default state is announced as Default instead of OFF')
+assert(providerDefaultPanel?.querySelector('[aria-label="默认"]') !== null,
+  'Claude current-value label exposes the provider-default state')
+providerDefaultDispose?.()
+await pause10(40)
+
+// ---- DSH Settings page: visible entry, localized copy, ConfigForm saves and disposal ----
+let settingsSnapshot = { status: 'ready', value: { sliderStyle: 'claude' }, writable: true }
+const settingsFormListeners = new Set()
+const savedStyles = []
+let failSettingsSave = false
+const settingsForm = {
+  getSnapshot: () => settingsSnapshot,
+  subscribe: (listener) => { settingsFormListeners.add(listener); return () => settingsFormListeners.delete(listener) },
+  set: async (field, value) => {
+    savedStyles.push([field, value])
+    if (failSettingsSave) return false
+    settingsSnapshot = { ...settingsSnapshot, value: { ...settingsSnapshot.value, [field]: value } }
+    for (const listener of [...settingsFormListeners]) listener()
+    return true
+  },
+}
+let whileServedCallback = null
+let whileServedDisposed = false
+let activeServedCleanup = null
+let slotInjectDisposed = false
+let slotRegistrationDisposed = false
+let slotRegistration = null
+const settingsSlots = {
+  inject: (_slot, callback) => {
+    const disposeRegistered = callback()
+    return () => { slotInjectDisposed = true; disposeRegistered?.() }
+  },
+  register: (options, component) => {
+    slotRegistration = { options, component }
+    return () => { slotRegistrationDisposed = true }
+  },
+}
+const settingsConfigForms = {
+  get: (namespace) => {
+    assert(namespace === 'ui-effort-slider', 'settings form is scoped to the plugin Host entry')
+    return settingsForm
+  },
+  whileServed: (_namespaces, callback) => {
+    whileServedCallback = () => { activeServedCleanup = callback(new Set(['ui-effort-slider'])) }
+    return () => { whileServedDisposed = true; activeServedCleanup?.() }
+  },
+}
+const settingsInjectedDeps = []
+const settingsEffectCleanups = new Map()
+const settingsCtx = {
+  get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => directory } : undefined),
+  effect: (fn, label) => {
+    const dispose = fn()
+    if (typeof dispose === 'function') settingsEffectCleanups.set(label, dispose)
+  },
+  inject: (deps, callback) => {
+    settingsInjectedDeps.push(deps)
+    callback({
+      get: (name) => (name === 'slots' ? settingsSlots : name === 'configForms' ? settingsConfigForms : undefined),
+      effect: (fn, label) => {
+        const dispose = fn()
+        if (typeof dispose === 'function') settingsEffectCleanups.set(label, dispose)
+      },
+    })
+    return () => {}
+  },
+}
+exportsObj.apply(settingsCtx, { sliderStyle: styleRef })
+assert(JSON.stringify(settingsInjectedDeps) === JSON.stringify([['slots', 'configForms']]),
+  'client waits for the official Settings slot and ConfigForm services')
+assert(typeof whileServedCallback === 'function',
+  'client registers with configForms.whileServed instead of assuming the page is already served')
+whileServedCallback()
+assert(slotRegistration?.options.name === 'settings.section' && slotRegistration?.options.id === 'effort-slider',
+  'client mounts its own settings.section page in DSH Settings')
+assert(slotRegistration?.options.module === '@txc2768651338/dsh-effort-slider'
+  && slotRegistration?.options.order === 40,
+  'settings.section is associated with this plugin module for the Plugins page')
+assert(typeof slotRegistration?.options.label === 'function' && slotRegistration.options.label() === '滑块样式',
+  'settings navigation label follows the Chinese DSH language')
+assert(slotRegistration?.options.inject()?.form === settingsForm,
+  'the registered slot receives the shared ConfigForm, not a second local store')
+const settingsContainer = document.createElement('div')
+document.body.appendChild(settingsContainer)
+const settingsRoot = ReactDOMClient.createRoot(settingsContainer)
+settingsRoot.render(React.createElement(slotRegistration.component, { form: slotRegistration.options.inject().form }))
+await pause10(100)
+assert(settingsContainer.querySelector('[data-effort-settings="true"]')?.getAttribute('data-current-style') === 'claude',
+  'settings page surfaces the persisted Claude choice')
+assert([...settingsContainer.querySelectorAll('input[type="radio"]')].map((input) => input.value).join(',') === 'fire,claude,native,ripple',
+  'settings page offers all four slider styles')
+const settingsText = settingsContainer.textContent ?? ''
+assert(['火焰滑块', '矩阵滑块', 'DSH 原生', '涟漪矩阵'].every((name) => settingsText.includes(name)),
+  'settings page names all four slider styles')
+assert(!settingsText.includes('Claude'), 'settings page does not expose the retired vendor display name')
+assert(settingsContainer.querySelector('[data-effort-settings="true"]')?.className.length > 0
+  && settingsContainer.querySelector('legend')?.textContent?.length > 0,
+  'settings page renders its scoped stylesheet and a labelled fieldset')
+const fireSetting = settingsContainer.querySelector('input[type="radio"][value="fire"]')
+fireSetting?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+await pause10(100)
+assert(savedStyles.at(-1)?.[0] === 'sliderStyle' && savedStyles.at(-1)?.[1] === 'fire',
+  'choosing a style writes sliderStyle through DSH configForms')
+assert(settingsContainer.querySelector('[data-effort-settings="true"]')?.getAttribute('data-current-style') === 'fire'
+  && fireSetting?.checked === true,
+  'settings page follows the persisted value after ConfigForm accepts the save')
+failSettingsSave = true
+settingsContainer.querySelector('input[type="radio"][value="claude"]')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+await pause10(100)
+assert(settingsContainer.querySelector('[role="alert"]')?.textContent?.includes('没有保存成功'),
+  'rejected ConfigForm save shows an assertive error without changing the selected style')
+settingsRoot.unmount()
+await pause10(40)
+const disposeSettingsPage = settingsEffectCleanups.get('ui-effort-slider: style settings page')
+assert(typeof disposeSettingsPage === 'function', 'settings page lifecycle is owned by an effect')
+disposeSettingsPage()
+assert(whileServedDisposed && slotInjectDisposed && slotRegistrationDisposed,
+  'settings page registration, slot inject and ConfigForms watch dispose together')
+settingsEffectCleanups.get('ui-effort-slider: effort panel')?.()
+await pause10(50)
+assert(document.querySelector('[data-effort-slider-host]') === null && settingsFormListeners.size === 0
+  && settingsContainer.childElementCount === 0,
+  'settings surface and client host leave no listeners or DOM behind')
+settingsContainer.remove()
 
 console.log(failures === 0 ? 'ALL SMOKE CHECKS PASSED' : failures + ' CHECK(S) FAILED')
 process.exit(failures === 0 ? 0 : 1)

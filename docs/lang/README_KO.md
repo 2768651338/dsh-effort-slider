@@ -15,7 +15,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.6.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.7.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -36,6 +36,8 @@
 
 ---
 
+> 🆕 **v0.7.0** — 독립 Ripple 스타일과 반응형 매트릭스, 전용 Effort 조절 기능을 추가했습니다. Matrix / native / fire 스타일은 유지되며, Ripple 패널에는 차콜 배경·코럴 매트릭스·따뜻한 색조의 노브를 적용했습니다.
+>
 > 🆕 **v0.6.0** — DSH **0.3.0-rc.1** 대응 (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`). DSH 0.3.0의 모델 메뉴가 패널 내부의 `pointerdown`을 외부 클릭으로 처리해 드래그 도중 패널이 언마운트되던 문제를 수정했습니다. 호스트 측이 패널의 `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click`을 격리하며, 외부 클릭과 Esc 닫기는 그대로 동작합니다. Windows Edge와 격리된 실제 `dsh web` 0.3.0-rc.1 환경에서 검증했습니다. DSH 0.2.x는 v0.5.2에 머뭅니다.
 >
 > 🔧 **v0.5.2** — DSH **0.2.1-rc.4 / rc.5** 지원. npm 0.5.1의 오래된 결과물로 인한 중복 팩터리 등록을 수정하고, `prepack`에서 다시 빌드한 뒤 실제 클라이언트 ID를 검사합니다. 카탈로그 새로고침 중에도 드래그를 유지하며, 쓰기는 최신 대기 값만 남겨 순서대로 실행합니다.
@@ -105,7 +107,7 @@
 | 항목 | 값 |
 | --- | --- |
 | DSH 버전 | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); 개발 타입은 0.3.0-rc.1로 고정; Windows에서 격리된 실제 `dsh web` 프로필로 검증 |
-| 미지원 | DSH ≤ 0.1.5 — v0.4.0은 0.2.0에서 도입된 `SettingsForms` settings 서비스를 대상으로 함（DSH 0.1.5에는 v0.3.0 사용. v0.2.5 이하는 추가로 `@deepseek-ai/dsh-client-runtime`을 import하며 이 패키지는 0.1.1-rc.2 이후 제거됨). **v0.6.0은 DSH 0.2.x를 지원하지 않습니다. v0.5.2에 머무르세요.** |
+| 미지원 | DSH ≤ 0.1.5 — v0.4.0은 0.2.0에서 도입된 `SettingsForms` settings 서비스를 대상으로 함（DSH 0.1.5에는 v0.3.0 사용. v0.2.5 이하는 추가로 `@deepseek-ai/dsh-client-runtime`을 import하며 이 패키지는 0.1.1-rc.2 이후 제거됨). **v0.7.0은 DSH 0.2.x를 지원하지 않습니다. v0.5.2에 머무르세요.** |
 | 설치 방식 | `dsh plugin --profile web add`（번들 패치 + 호스트/브라우저 더블 하프） |
 | 의존 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）와 `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）. 호스트: `ctx.llm`, `ctx.settings`（`SettingsForms`） |
 | 클라이언트 모듈 요청 | 플랫폼 기반（`react` / `react-dom/client` / `react/jsx-runtime`） 외 없음 — DSH import은 전부 타입 전용이며 번들 시 소거됨 |
@@ -114,7 +116,7 @@
 
 ```sh
 # npm에서 설치（deepseek1024.com 카탈로그에 수록된 패키지）
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.6.0
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.7.0
 
 # 또는 GitHub에서 설치（lib/ 빌드 산출물이 커밋되어 있어 로컬 빌드 불필요）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main

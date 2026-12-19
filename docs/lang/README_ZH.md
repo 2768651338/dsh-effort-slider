@@ -15,7 +15,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.6.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.7.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -41,6 +41,8 @@
 ---
 
 > 🆕 **v0.6.0** — 适配 DSH **0.3.0-rc.1**（`engines.dsh` 收紧为 `>=0.3.0-rc.1 <0.4.0-0`）。DSH 0.3.0 的模型菜单开始把面板内的 `pointerdown` 判定为外部点击，导致拖动途中面板被卸载；宿主现隔离面板的 `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click`，外部点击与 Esc 关闭行为不变。已在 Windows Edge、隔离的真实 `dsh web` 0.3.0-rc.1 环境实测。DSH 0.2.x 停留在 v0.5.2。
+>
+> 🌊 **v0.7.0** — 新增独立的**涟漪矩阵**滑块样式：确认档位时按档位触发反馈，最高档展开能量矩阵；既有 `fire`、`claude`、`native` 三种样式保持不变。涟漪矩阵针对亮暗主题调整为珊瑚色点阵与暖白旋钮；新增可持久保存的样式设置，并将上游许可证声明纳入 npm 包。
 >
 > 🔧 **v0.5.2** — 开发依赖升级至 DSH **0.2.1-rc.5**，发布包在 **rc.4 / rc.5** 上验收。修复 npm 0.5.1 携带旧客户端产物、仍以 `dsh-effort-slider` 注册，导致重复工厂注册和桌面启动重载循环的问题。打包时强制重新构建，并解析实际 JavaScript 核对工厂 ID 与带 scope 的包名，阻止旧产物再次发布。修复实时档位写入触发目录刷新、中途禁用滑块而打断鼠标拖动的问题；写入串行执行，仅保留最新待写档位，并在提交前再次核对当前模型。
 >
@@ -77,6 +79,7 @@
 | 🎚️ 无极拖动 | 0–100 连续拖动，实时写入 `reasoningEffort`（16ms 节流，拖动中不堆积请求） |
 | 🎯 松手吸附 | 松开/失焦/键盘结束时吸附到最近档位，并补发一次确认写入 |
 | 🔥 WebGL 火焰跟随 | 三通道着色器（点火 → 模糊 → 合成），火焰前沿以弹簧阻尼跟随滑块 |
+| 🌊 涟漪矩阵 | 第四种外观（`ripple`）：确认新档（点击、拖动松手或键盘切档）时按档位强弱释放光环、扫光、火花与光波；最高档展开能量矩阵。既有 `fire`、`claude`、`native` 的外观与行为保持不变 |
 | 🏁 OFF/MAX 刻度 | 首尾档位固定显示 `OFF` / `MAX`，中间档位显示 API 返回名 |
 | 🎨 档位状态 | 档位名实时显示在面板头部并随档位切换颜色/辉光；关闭面板后菜单行与模型座位入口按钮（「模型 · 档位」）同色保持（v0.2.3） |
 | 🌐 通用思考强度 | 未声明 `reasoning` 元数据的第三方模型自动获得通用 5 档刻度；pi-ai 模型自动补写线级字典，**热生效**（v0.2.0） |
@@ -118,7 +121,7 @@
 | 项目 | 值 |
 | --- | --- |
 | DSH 版本 | **0.3.0-rc.1**（`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`）；开发类型固定 0.3.0-rc.1，Windows 上以隔离的真实 `dsh web` profile 验收 |
-| 不再支持 | DSH ≤ 0.1.5 —— v0.4.0 面向 0.2.0 引入的 `SettingsForms` settings 服务（DSH 0.1.5 请使用 v0.3.0；v0.2.5 及更早还导入了 `@deepseek-ai/dsh-client-runtime`，该包在 0.1.1-rc.2 之后已被移除）。**v0.6.0 不支持 DSH 0.2.x，请停留在 v0.5.2。** |
+| 不再支持 | DSH ≤ 0.1.5 —— v0.4.0 面向 0.2.0 引入的 `SettingsForms` settings 服务（DSH 0.1.5 请使用 v0.3.0；v0.2.5 及更早还导入了 `@deepseek-ai/dsh-client-runtime`，该包在 0.1.1-rc.2 之后已被移除）。**v0.7.0 不支持 DSH 0.2.x，请停留在 v0.5.2。** |
 | 安装机制 | `dsh plugin --profile web add`（bundle patch + 双半区） |
 | 依赖 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）与 `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）；宿主：`ctx.llm`、`ctx.settings`（`SettingsForms`） |
 | 客户端模块请求 | 除平台基座（`react` / `react-dom/client` / `react/jsx-runtime`）外无任何请求 —— 所有 DSH import 都是纯类型、打包时被擦除 |
@@ -127,7 +130,7 @@
 
 ```sh
 # npm 安装（deepseek1024.com 目录收录的包）
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.6.0
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.7.0
 
 # 或从 GitHub 安装（lib/ 构建产物已提交，无需本地构建）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
@@ -161,19 +164,25 @@ DevTools Console 出现 `[effort-slider] intercept row: ...` 表示拦截成功�
 
 | 项目 | 详情 |
 | --- | --- |
-| 插件级选项 | 插件的 profile entry 配置（`enabled` / `defaultDialect` / `routes` / `debugReport`）；DSH 0.2.1 将其作为 volatile 字段经 SettingsForms 暴露，修改后无需重挂载即生效；当前 DSH 界面未提供插件表单时，直接编辑 profile patch |
-| 默认值 | `enabled: true`，`defaultDialect: effort`，`debugReport: false` |
+| 插件级选项 | 插件的 profile entry 配置（`enabled` / `sliderStyle` / `defaultDialect` / `routes` / `debugReport`）；DSH 经 SettingsForms 展示 volatile 字段，保存后无需重挂载即生效 |
+| 滑块样式 | `fire`：现有火焰面板（默认）；`native`：DSH 原生等级菜单；`claude`（持久化键名）：现有的主题感知矩阵滑块，保持不变；`ripple`：新的涟漪矩阵，确认新档时释放切档光环、火花与扫光，最高档展开能量矩阵。设置会持久保存，并实时同步到当前页面 |
+| 默认值 | `enabled: true`，`sliderStyle: fire`，`defaultDialect: effort`，`debugReport: false` |
 | 环境变量 | 无自有变量，遵循 DSH 的 `DSH_HOME` 解析 |
 | 敏感项 | 无 — 不读取、不存储任何密钥/令牌/凭据 |
 
 ```yaml
 effort-slider:
   enabled: true          # 供给总开关
+  sliderStyle: fire      # fire（现有火焰）、native（DSH 原生）、claude（既有矩阵滑块）、ripple（涟漪矩阵）
   defaultDialect: effort # 全局默认线方言
   routes:
     my-gateway: deepseek # 按路由覆盖
   debugReport: false     # 每轮供给输出明细报告（路由/模型/方言/写入或跳过原因），并以 llm/stream 逐请求追踪档位，均输出到宿主日志
 ```
+
+在 DSH 的本插件设置表单中选择 **滑块样式**，保存后刷新页面仍保留。原生模式由 DSH 自己展示等级选择；各定制外观共用原有的模型目录与档位写入逻辑。**矩阵滑块**（`claude`）保留既有实现，参考 [dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)（MIT）中的紧凑等级控件，以点阵刻度、竖向胶囊旋钮和填充轨道呈现，跟随 DSH 亮暗主题与减少动态效果设置。
+
+**涟漪矩阵**（`ripple`）是独立的第四种外观，不改变上述三种样式。确认新档时——点击档位、拖动松手落到新档，或使用键盘切档——按档位强弱释放切档特效：最低档收束为安静的内收环；更高档依次加入一道或两道扫光、光波、错峰光环与 4–8 枚火花；最高档以双光环和 8 枚放射火花呈现。按住拖动途经档位会立即更新档位表现（包括最高档矩阵），但不重播该特效；松手落到不同档位才确认并触发。点击当前档、恢复默认档或收到宿主回声均不重播。到达最高档时在轨道内展开既有主题感知 `ClaudeMatrix` 的 canvas 点阵能量场：拖动到达最高档即显示，并保持到离开最高档。其 effort 级别特效与强度辅助函数改编自同一上游项目的 MIT 许可 effort picker；涟漪外观通过本地 tokens 继承 DSH 亮暗主题配色，在减少动态效果时清理切档动画、最高档点阵保留为静态画面并随主题重绘，隐藏页面时暂停动画调度，恢复后不补播。
 
 ## 权限与数据
 
@@ -260,7 +269,9 @@ CI 运行 typecheck、单元测试、构建新鲜度门禁和真实 DSH 验收�
 ## 许可证与安全
 
 **许可证**：BSD-3-Clause — 见 [LICENSE](../../LICENSE)。
-界面实现参考了社区 dsh-ui-web 项目的 aurora 皮肤（BSD-3-Clause），完整上游声明与许可证原文见
+火焰滑块与推理等级菜单接入参考了社区 dsh-ui-web 的 aurora 皮肤（上游仓库
+Apache-2.0，aurora 包 BSD-3-Clause）；既有的 Claude 矩阵与紧凑滑块参考
+[dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)（MIT）。独立的涟漪矩阵外观也改编了该项目的 MIT 许可 effort 级选择特效（光环、火花与扫光）、强度辅助函数与最高档能量矩阵表现。完整上游声明与许可证原文见
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)。
 
 **安全**：本插件不读取任何凭据、不发送任何网络数据（仅与本机 DSH 通信）。安全问题的私下报告请使用

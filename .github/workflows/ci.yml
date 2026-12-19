@@ -11,12 +11,10 @@ jobs:
     strategy:
       matrix:
         include:
-          - dsh: '0.2.1-rc.4'
+          - dsh: '0.3.0-rc.1'
             coinstall: '0'
-          - dsh: '0.2.1-rc.5'
+          - dsh: '0.3.0-rc.3'
             coinstall: '1'
-          - dsh: '0.2.3-alpha.4'
-            coinstall: '0'
     env:
       DSH_TEST_VERSION: ${{ matrix.dsh }}
       DSH_TEST_COINSTALL: ${{ matrix.coinstall }}

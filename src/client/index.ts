@@ -15,7 +15,90 @@ import { createElement } from 'react'
 import { EffortPanel } from './effort/EffortPanel.tsx'
 import { effortColorFor, effortColorFromLabel, effortIdFromLabel, canonicalEffortId } from './effort/effortColors.ts'
 import { currentSessionId, type ModelDirectoriesLike, type SessionsLike } from './effort/directory.ts'
-import { PANEL_W, PANEL_H } from './effort/metrics.ts'
+import { CLAUDE_PANEL_H, CLAUDE_PANEL_W, PANEL_W, PANEL_H } from './effort/metrics.ts'
+import { DEFAULT_SLIDER_STYLE, normalizeSliderStyle, type SliderStyle } from '../slider-style.ts'
+import { EffortSettingsPage, type SliderStyleSettingsForm } from './settings/EffortStyleSettings.tsx'
+
+/** Structural contract of a Host volatile field synced by DSH ClientEntries. */
+interface SyncedStyleRef {
+  get(): unknown
+  subscribe(listener: () => void): () => void
+}
+interface ClientConfig {
+  sliderStyle?: SliderStyle | SyncedStyleRef
+}
+
+const SETTINGS_NAMESPACE = 'ui-effort-slider'
+const SETTINGS_MODULE = '@txc2768651338/dsh-effort-slider'
+
+/** 本页用到的 DSH settings.section 槽位能力（不引入私有 UI 包）。 */
+interface SettingsSlots {
+  inject(slot: 'settings.section', callback: () => () => void): () => void
+  register(options: {
+    name: 'settings.section'
+    id: string
+    order: number
+    module: string
+    label: () => string
+    inject: () => { form: SliderStyleSettingsForm }
+  }, component: typeof EffortSettingsPage): () => void
+}
+
+interface ConfigFormsLike {
+  get(namespace: string): SliderStyleSettingsForm
+  whileServed(
+    namespaces: readonly string[],
+    register: (served: ReadonlySet<string>) => () => void,
+  ): () => void
+}
+
+interface SettingsScope {
+  get(name: string): unknown
+  effect(setup: () => () => void, label?: string): unknown
+}
+
+function settingsLabel(): string {
+  const lang = (document.documentElement?.lang || navigator.language || '').trim()
+  return /^zh([_-]|$)/i.test(lang) ? '滑块样式' : 'Effort slider'
+}
+
+/**
+ * 在 DSH Settings 的「常规」侧栏注册可见的样式页。
+ * 动态 inject 让底层旧版 DSH 仍可使用基础面板：只有 settings/configForms
+ * 两项服务都可用时，才用标准 Slot + ConfigForm 接入；Host 负责校验与持久化。
+ */
+function registerStyleSettings(ctx: ClientContext): void {
+  const host = ctx as ClientContext & {
+    inject?: (deps: string[], callback: (scope: SettingsScope) => void) => unknown
+  }
+  if (typeof host.inject !== 'function') return
+  host.inject(['slots', 'configForms'], (scope) => {
+    const slots = scope.get('slots') as Partial<SettingsSlots> | undefined
+    const configForms = scope.get('configForms') as Partial<ConfigFormsLike> | undefined
+    if (typeof slots?.inject !== 'function' || typeof slots.register !== 'function'
+      || typeof configForms?.get !== 'function' || typeof configForms.whileServed !== 'function') {
+      console.warn('[effort-slider] settings services unavailable — style settings page disabled')
+      return
+    }
+    const readySlots = slots as SettingsSlots
+    const readyForms = configForms as ConfigFormsLike
+    scope.effect(
+      () => readyForms.whileServed([SETTINGS_NAMESPACE], (served) => {
+        if (!served.has(SETTINGS_NAMESPACE)) return () => {}
+        const form = readyForms.get(SETTINGS_NAMESPACE)
+        return readySlots.inject('settings.section', () => readySlots.register({
+          name: 'settings.section',
+          id: 'effort-slider',
+          order: 40,
+          module: SETTINGS_MODULE,
+          label: settingsLabel,
+          inject: () => ({ form }),
+        }, EffortSettingsPage))
+      }),
+      'ui-effort-slider: style settings page',
+    )
+  })
+}
 
 /** 档位颜色解析（客户端产物导出，供测试/复用）。 */
 export { effortColorFor }
@@ -28,7 +111,37 @@ export const inject: string[] = ['sessions', 'modelDirectories']
  * 用对象属性而非模块级 let：某些 bundler 会把「let x = null」+「if (x !== null)」
  * 误判为恒假分支并整体删除；对象属性写入无法静态折叠，不会被误删。
  */
-const uiState: { lastEffortId: string | null } = { lastEffortId: null }
+const uiState: { lastEffortId: string | null; sliderStyle: SliderStyle } = {
+  lastEffortId: null, sliderStyle: DEFAULT_SLIDER_STYLE,
+}
+
+// Restore only inline values this activation still owns; native mode must leave
+// the official menu and any later theme/plugin edits alone.
+const paintedValues = new Map<HTMLElement, {
+  color: string; shadow: string; paintedColor: string; paintedShadow: string
+}>()
+function clearEffortTone(value: HTMLElement): void {
+  const old = paintedValues.get(value)
+  if (old === undefined) return
+  if (value.style.color === old.paintedColor) value.style.color = old.color
+  if (value.style.textShadow === old.paintedShadow) value.style.textShadow = old.shadow
+  paintedValues.delete(value)
+}
+function setEffortTone(value: HTMLElement, tone: { color: string; glow?: string }): void {
+  const old = paintedValues.get(value) ?? {
+    color: value.style.color, shadow: value.style.textShadow, paintedColor: '', paintedShadow: '',
+  }
+  const compact = uiState.sliderStyle === 'claude' || uiState.sliderStyle === 'ripple'
+  value.style.color = compact
+    ? 'var(--dsw-alias-label-primary)' : tone.color
+  value.style.textShadow = compact ? 'none' : tone.glow ?? 'none'
+  old.paintedColor = value.style.color
+  old.paintedShadow = value.style.textShadow
+  paintedValues.set(value, old)
+}
+function clearEffortTones(): void {
+  for (const value of paintedValues.keys()) clearEffortTone(value)
+}
 
 /** 任意一次扫描命中过 Effort 入口（菜单行或触发按钮）。 */
 let effortUiDetected = false
@@ -75,8 +188,7 @@ function paintEffortRow(row: HTMLElement, effortId: string): void {
   const value = effortValueSpan(row)
   if (value === null) return
   const tone = effortColorFor(effortId)
-  value.style.color = tone.color
-  value.style.textShadow = tone.glow ?? 'none'
+  setEffortTone(value, tone)
 }
 
 /**
@@ -102,6 +214,9 @@ function lastEffortMatchesText(valueText: string): boolean {
  * 也不沿用可能过期的颜色。
  */
 function paintAllEffortRows(): void {
+  // Detached menu nodes should not stay retained for the whole application life.
+  for (const value of paintedValues.keys()) if (!value.isConnected) clearEffortTone(value)
+  if (uiState.sliderStyle === 'native') return
   for (const row of Array.from(document.querySelectorAll<HTMLElement>('button[role="menuitem"]'))) {
     const text = (row.textContent ?? '').trim()
     if (!matchesEffortRowText(text)) continue
@@ -113,11 +228,9 @@ function paintAllEffortRows(): void {
     } else if (value !== null) {
       const inferred = effortColorFromLabel(valueText)
       if (inferred !== null) {
-        value.style.color = inferred.color
-        value.style.textShadow = inferred.glow ?? 'none'
+        setEffortTone(value, inferred)
       } else {
-        value.style.color = ''
-        value.style.textShadow = ''
+        clearEffortTone(value)
       }
     }
   }
@@ -144,43 +257,33 @@ function paintTriggerEffort(): void {
     // 与菜单行同一套着色依据：文本校验优先，过期档位回退文本反推，再失败回退官方原色。
     if (uiState.lastEffortId !== null && lastEffortMatchesText(valueText)) {
       const tone = effortColorFor(uiState.lastEffortId)
-      value.style.color = tone.color
-      value.style.textShadow = tone.glow ?? 'none'
+      setEffortTone(value, tone)
       continue
     }
     const inferred = effortColorFromLabel(valueText)
     if (inferred !== null) {
-      value.style.color = inferred.color
-      value.style.textShadow = inferred.glow ?? 'none'
+      setEffortTone(value, inferred)
     } else {
-      value.style.color = ''
-      value.style.textShadow = ''
+      clearEffortTone(value)
     }
   }
-}
-
-/** rAF 节流：observer 高频触发时合并为一次扫描。 */
-let paintQueued = false
-const schedulePaintAll = (): void => {
-  if (paintQueued) return
-  paintQueued = true
-  const run = (): void => {
-    paintQueued = false
-    paintAllEffortRows()
-  }
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run)
-  else setTimeout(run, 16)
 }
 
 /**
  * 应用 Effort 滑块：挂载固定锚点容器 + 捕获阶段拦截模型菜单「推理等级」行。
  * @param ctx - 宿主上下文（effect 生命周期负责回收）。
  */
-export function apply(ctx: ClientContext): void {
+export function apply(ctx: ClientContext, config?: ClientConfig): void {
   const body = document.body
+  const styleRef = config?.sliderStyle
+  const readStyle = (): SliderStyle => normalizeSliderStyle(
+    typeof styleRef === 'object' && styleRef !== null ? styleRef.get() : styleRef,
+  )
+  uiState.sliderStyle = readStyle()
   // 每次装配重置识别诊断状态（cordis 配置变更会 dispose 后重新 apply）。
   effortUiDetected = false
   unrecognizedMenuWarned = false
+  registerStyleSettings(ctx)
 
   const sessions = ctx.get('sessions') as SessionsLike | undefined
   const directories = ctx.get('modelDirectories') as ModelDirectoriesLike | undefined
@@ -192,6 +295,7 @@ export function apply(ctx: ClientContext): void {
   // 固定挂载点：0x0 锚点 div 挂在 body 下，面板按触发行位置绝对定位。
   const host = document.createElement('div')
   host.dataset.effortSliderHost = ''
+  host.dataset.sliderStyle = uiState.sliderStyle
   host.style.cssText = 'position: fixed; z-index: 10000; top: 0; left: 0; width: 0; height: 0; pointer-events: none;'
   body.appendChild(host)
   // 0.3.0 起官方模型菜单把「按在菜单内容之外」的 pointerdown 当作关闭手势，
@@ -206,24 +310,66 @@ export function apply(ctx: ClientContext): void {
   // 当前面板的锚点行（跟随定位与「再次点击收起」的判定用）。
   let anchorRef: HTMLElement | null = null
   let panelSession: string | null = null
+  let panelDirectory: ReturnType<ModelDirectoriesLike['directoryFor']> | null = null
+  let panelSizeObserver: ResizeObserver | null = null
   let disposed = false
+  // rAF 节流状态必须属于本次 apply。否则旧 activation 在 dispose 后仍可能把
+  // 菜单行颜色写回 DOM，覆盖 native 模式的清理或下一次 activation 的状态。
+  let paintQueued = false
+  let paintFrame: number | null = null
+  let paintFrameIsRaf = false
+  const schedulePaintAll = (): void => {
+    if (disposed || paintQueued) return
+    paintQueued = true
+    const run = (): void => {
+      paintFrame = null
+      paintQueued = false
+      if (disposed) return
+      paintAllEffortRows()
+    }
+    if (typeof requestAnimationFrame === 'function') {
+      paintFrameIsRaf = true
+      paintFrame = requestAnimationFrame(run)
+    } else {
+      paintFrameIsRaf = false
+      paintFrame = window.setTimeout(run, 16)
+    }
+  }
 
-  const hidePanel = (): void => {
+  const hidePanel = (restoreFocus = false): void => {
+    const focusTarget = restoreFocus ? anchorRef : null
     anchorRef = null
     panelSession = null
+    panelDirectory = null
+    panelSizeObserver?.disconnect()
     root?.unmount()
     root = null
+    if (focusTarget?.isConnected && typeof focusTarget.focus === 'function') {
+      focusTarget.focus({ preventScroll: true })
+    }
     // 面板关闭后补涂一次：操作期间官方可能已重渲染菜单行。
     if (!disposed) schedulePaintAll()
   }
 
   /** 按锚点矩形把面板摆进视口（下方不够时弹到锚点上方）。 */
   const placePanelAt = (rect: DOMRect): void => {
-    const left = Math.max(8, Math.min(rect.right - PANEL_W, window.innerWidth - PANEL_W - 8))
+    const compact = uiState.sliderStyle === 'claude' || uiState.sliderStyle === 'ripple'
+    const preferredWidth = compact
+      ? Math.min(CLAUDE_PANEL_W, Math.max(0, window.innerWidth - 16))
+      : Math.min(PANEL_W, Math.max(0, window.innerWidth - 16))
+    const renderedPanel = host.firstElementChild
+    const measuredWidth = renderedPanel instanceof HTMLElement ? renderedPanel.getBoundingClientRect().width : 0
+    const panelWidth = measuredWidth > 0
+      ? Math.min(measuredWidth, Math.max(0, window.innerWidth - 16))
+      : preferredWidth
+    const left = window.innerWidth <= 16
+      ? 0
+      : Math.max(8, Math.min(rect.right - panelWidth, window.innerWidth - panelWidth - 8))
     const spaceBelow = window.innerHeight - rect.bottom
-    const top = spaceBelow >= PANEL_H + 16
+    const panelHeight = compact ? CLAUDE_PANEL_H : PANEL_H
+    const top = spaceBelow >= panelHeight + 16
       ? rect.bottom + 8
-      : Math.max(8, rect.top - PANEL_H - 8)
+      : Math.max(8, rect.top - panelHeight - 8)
     host.style.left = `${left}px`
     host.style.top = `${top}px`
   }
@@ -248,6 +394,38 @@ export function apply(ctx: ClientContext): void {
     placePanelAt(rect)
   }
 
+  panelSizeObserver = typeof ResizeObserver === 'function'
+    ? new ResizeObserver(() => repositionPanel())
+    : null
+  const observePanelSize = (): void => {
+    const afterLayout = (): void => {
+      const panel = host.firstElementChild
+      if (panel instanceof HTMLElement) panelSizeObserver?.observe(panel)
+      const anchor = anchorRef
+      if (anchor !== null && anchor.isConnected) {
+        const rect = anchor.getBoundingClientRect()
+        // Headless layout engines can report an all-zero rect for a visible row;
+        // keep the initial placement instead of treating it as a hidden anchor.
+        if (rect.width === 0 && rect.height === 0) return
+      }
+      repositionPanel()
+    }
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(afterLayout)
+    else afterLayout()
+  }
+
+  const renderPanel = (): void => {
+    if (root === null || panelSession === null || panelDirectory === null || uiState.sliderStyle === 'native') return
+    root.render(createElement(EffortPanel, {
+      sessionId: panelSession,
+      directory: panelDirectory,
+      sliderStyle: uiState.sliderStyle,
+      onClose: () => hidePanel(true),
+      onEffortChange,
+    }))
+    observePanelSize()
+  }
+
   const showPanel = (sessionId: string, anchor: HTMLElement): boolean => {
     let directory
     try {
@@ -258,22 +436,36 @@ export function apply(ctx: ClientContext): void {
     }
     anchorRef = anchor
     panelSession = sessionId
+    panelDirectory = directory
     placePanelAt(anchor.getBoundingClientRect())
     if (root === null) root = createRoot(host)
-    root.render(createElement(EffortPanel, {
-      sessionId,
-      directory,
-      onClose: hidePanel,
-      onEffortChange,
-    }))
+    renderPanel()
     return true
   }
 
   /** 面板档位变化：记住当前档位，并给仍开着的菜单行即时涂色。 */
-  const onEffortChange = (effortId: string): void => {
+  const onEffortChange = (effortId: string | null): void => {
     uiState.lastEffortId = effortId
     paintAllEffortRows()
   }
+
+  const stopStyleWatch = typeof styleRef === 'object' && styleRef !== null
+    ? styleRef.subscribe(() => {
+        if (disposed) return
+        const next = readStyle()
+        if (next === uiState.sliderStyle) return
+        clearEffortTones()
+        uiState.sliderStyle = next
+        host.dataset.sliderStyle = next
+        if (next === 'native') hidePanel()
+        else {
+          renderPanel()
+          if (anchorRef !== null) placePanelAt(anchorRef.getBoundingClientRect())
+        }
+        paintAllEffortRows()
+      })
+    : undefined
+  paintAllEffortRows()
 
   // 官方菜单每次打开都会重新挂载行、档位文本变化会替换文本节点；
   // MutationObserver 守护这些重渲染，保证颜色在面板关闭后依然生效。
@@ -281,7 +473,7 @@ export function apply(ctx: ClientContext): void {
   const paintObserver = typeof MutationObserver === 'undefined'
     ? null
     : new MutationObserver(() => {
-        if (anchorRef !== null && !anchorRef.isConnected) hidePanel()
+    if (anchorRef !== null && !anchorRef.isConnected) hidePanel()
         schedulePaintAll()
       })
   if (paintObserver !== null) {
@@ -289,6 +481,8 @@ export function apply(ctx: ClientContext): void {
   }
 
   const onDocClick = (event: MouseEvent): void => {
+    // Let DSH handle its own menu, focus, keyboard and selection in native mode.
+    if (uiState.sliderStyle === 'native') return
     const target = event.target as HTMLElement | null
     // 面板内部交互不处理。
     if (target !== null && host.contains(target)) return
@@ -347,7 +541,7 @@ export function apply(ctx: ClientContext): void {
 
   // Esc 关闭面板（不阻断传播：官方菜单的 Esc 关闭行为照常）。
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && root !== null) hidePanel()
+    if (event.key === 'Escape' && root !== null) hidePanel(true)
   }
   document.addEventListener('keydown', onKeyDown, true)
   // 面板打开期间跟随滚动/窗口变化（capture：scroll 不冒泡，只有捕获能拿到）。
@@ -357,6 +551,12 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(
     () => () => {
       disposed = true
+      if (paintFrame !== null) {
+        if (paintFrameIsRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(paintFrame)
+        else window.clearTimeout(paintFrame)
+        paintFrame = null
+      }
+      paintQueued = false
       document.removeEventListener('click', onDocClick, true)
       document.removeEventListener('focusout', onFocusOut, true)
       host.removeEventListener('mousedown', onPanelMouseDown)
@@ -365,6 +565,9 @@ export function apply(ctx: ClientContext): void {
       window.removeEventListener('resize', repositionPanel)
       paintObserver?.disconnect()
       stopSessionWatch?.()
+      stopStyleWatch?.()
+      panelSizeObserver?.disconnect()
+      clearEffortTones()
       uiState.lastEffortId = null
       hidePanel()
       host.remove()

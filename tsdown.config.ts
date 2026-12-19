@@ -12,8 +12,9 @@ import type { UserConfig } from 'tsdown'
 import { transform } from 'lightningcss'
 
 const ID = 'dsh-effort-slider'
-// DSH loads the client by its distribution package name. The CSS tag id stays
-// independent, while the ModuleLoader registration must match package.json.
+// DSH loads the client by its distribution package name. Scope the CSS tag to
+// the same name too: a legacy unscoped plugin may share the UI row id and leave
+// a style tag behind without sharing this package's stylesheet.
 const manifest = JSON.parse(await readFile(resolvePath('package.json'), 'utf8')) as { name: string }
 const PACKAGE_NAME = manifest.name
 
@@ -105,13 +106,16 @@ const clientConfig: UserConfig = {
       }
       const cssBody = [
         'const css = ' + JSON.stringify(code.toString()) + ';',
-        'const tagId = ' + JSON.stringify(ID + '/' + basename(filePath)) + ';',
-        "if (typeof document !== 'undefined' && document.querySelector('style[data-plugin-css=' + JSON.stringify(tagId) + ']') === null) {",
-        "  const tag = document.createElement('style');",
-        '  tag.dataset.plugin = ' + JSON.stringify(ID) + ';',
-        '  tag.dataset.pluginCss = tagId;',
-        '  tag.textContent = css;',
-        '  document.head.appendChild(tag);',
+        'const tagId = ' + JSON.stringify(PACKAGE_NAME + '/' + basename(filePath)) + ';',
+        "if (typeof document !== 'undefined') {",
+        "  let tag = document.querySelector('style[data-plugin-css=' + JSON.stringify(tagId) + ']');",
+        '  if (tag === null) {',
+        "    tag = document.createElement('style');",
+        '    tag.dataset.plugin = ' + JSON.stringify(PACKAGE_NAME) + ';',
+        '    tag.dataset.pluginCss = tagId;',
+        '    document.head.appendChild(tag);',
+        '  }',
+        '  if (tag.textContent !== css) tag.textContent = css;',
         '}',
         'export default ' + JSON.stringify(classMap) + ';',
       ]

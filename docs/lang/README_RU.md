@@ -15,7 +15,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.6.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.7.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -36,6 +36,8 @@
 
 ---
 
+> 🆕 **v0.7.0** — Добавлен независимый стиль Ripple с реактивной матрицей и отдельными настройками Effort; Matrix, native и fire остаются доступны. Панель Ripple получила угольно-серую поверхность, коралловую матрицу и регулятор тёплого оттенка, не меняя остальные стили.
+>
 > 🆕 **v0.6.0** — Портировано на DSH **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`). В DSH 0.3.0 меню моделей начало считать `pointerdown` внутри панели внешним кликом и размонтировало панель во время перетаскивания. Хост-часть теперь изолирует `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click` панели; закрытие по внешнему клику и Esc сохранено. Проверено в Edge на Windows на изолированном реальном профиле `dsh web` 0.3.0-rc.1. DSH 0.2.x остаётся на v0.5.2.
 >
 > 🔧 **v0.5.2** — DSH **0.2.1-rc.4 / rc.5**. Исправлен устаревший артефакт npm 0.5.1 с повторной регистрацией фабрики: `prepack` пересобирает пакет и проверяет фактический ID клиента. Перетаскивание продолжается при обновлении каталога; записи выполняются последовательно, сохраняя только последнее ожидающее значение.
@@ -107,7 +109,7 @@
 | Пункт | Значение |
 | --- | --- |
 | Версия DSH | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); типы для разработки закреплены на 0.3.0-rc.1; реальный изолированный профиль `dsh web` проверен на Windows |
-| Не работает на | DSH ≤ 0.1.5 — v0.4.0 нацелена на сервис settings `SettingsForms`, появившийся в 0.2.0 (для DSH 0.1.5 используйте v0.3.0; v0.2.5 и ранее также импортируют `@deepseek-ai/dsh-client-runtime`, удалённый после 0.1.1-rc.2). **v0.6.0 не поддерживает DSH 0.2.x — оставайтесь на v0.5.2.** |
+| Не работает на | DSH ≤ 0.1.5 — v0.4.0 нацелена на сервис settings `SettingsForms`, появившийся в 0.2.0 (для DSH 0.1.5 используйте v0.3.0; v0.2.5 и ранее также импортируют `@deepseek-ai/dsh-client-runtime`, удалённый после 0.1.1-rc.2). **v0.7.0 не поддерживает DSH 0.2.x — оставайтесь на v0.5.2.** |
 | Механизм установки | `dsh plugin --profile web add` (патч бандла + две половины) |
 | Зависимости | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) и `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); хост: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Модульные запросы клиента | никаких сверх базовой платформы (`react`, `react-dom/client`, `react/jsx-runtime`) — все импорты DSH типовые и стираются при сборке |
@@ -116,7 +118,7 @@
 
 ```sh
 # Установка из npm (пакет, добавленный в каталог deepseek1024.com)
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.6.0
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.7.0
 
 # Или установка с GitHub (собранные артефакты lib/ закоммичены, локальная сборка не нужна)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main

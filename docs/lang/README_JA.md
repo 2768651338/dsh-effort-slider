@@ -15,7 +15,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.6.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.7.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -36,6 +36,8 @@
 
 ---
 
+> 🆕 **v0.7.0** — 独立した Ripple スタイルと反応するマトリックス、専用の Effort コントロールを追加。Matrix / native / fire はそのまま利用でき、Ripple はチャコールのパネル、コーラルのマトリックス、温かみのあるノブを採用します。
+>
 > 🆕 **v0.6.0** — DSH **0.3.0-rc.1** へ移植（`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`）。DSH 0.3.0 のモデルメニューはパネル内の `pointerdown` を外部クリックとみなすようになり、ドラッグ中にパネルがアンマウントされていました。ホスト側はパネルの `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click` を分離し、外側クリックと Esc での閉じる動作は維持します。Windows の Edge と隔離した実 `dsh web` 0.3.0-rc.1 プロファイルで検証済み。DSH 0.2.x は v0.5.2 のままです。
 >
 > 🔧 **v0.5.2** — DSH **0.2.1-rc.4 / rc.5** に対応。npm 0.5.1 の古い成果物によるファクトリー重複登録を修正し、`prepack` で再ビルドと実際のクライアント ID 検査を実行。カタログ更新中もマウス操作を維持し、書き込みは最新の待機値だけを残して順次実行します。
@@ -106,7 +108,7 @@
 | 項目 | 値 |
 | --- | --- |
 | DSH バージョン | **0.3.0-rc.1**（`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`）。開発用の型は 0.3.0-rc.1 に固定。Windows で隔離した実 `dsh web` プロファイルにより検証 |
-| 動作しない | DSH ≤ 0.1.5 — v0.4.0 は 0.2.0 で導入された `SettingsForms` settings サービスを対象とします（DSH 0.1.5 には v0.3.0 を使用。v0.2.5 以前はさらに `@deepseek-ai/dsh-client-runtime` を import しますが、このパッケージは 0.1.1-rc.2 以降に削除されました）。**v0.6.0 は DSH 0.2.x 非対応です。v0.5.2 のままにしてください。** |
+| 動作しない | DSH ≤ 0.1.5 — v0.4.0 は 0.2.0 で導入された `SettingsForms` settings サービスを対象とします（DSH 0.1.5 には v0.3.0 を使用。v0.2.5 以前はさらに `@deepseek-ai/dsh-client-runtime` を import しますが、このパッケージは 0.1.1-rc.2 以降に削除されました）。**v0.7.0 は DSH 0.2.x 非対応です。v0.5.2 のままにしてください。** |
 | インストール機構 | `dsh plugin --profile web add`（バンドルパッチ + ホスト/ブラウザの 2 半区） |
 | 依存 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）と `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）。ホスト側：`ctx.llm`、`ctx.settings`（`SettingsForms`） |
 | クライアントのモジュール要求 | プラットフォーム基盤（`react` / `react-dom/client` / `react/jsx-runtime`）以外なし — DSH の import はすべて型のみで、バンドル時に消去されます |
@@ -115,7 +117,7 @@
 
 ```sh
 # npm からインストール（deepseek1024.com のカタログに収録されたパッケージ）
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.6.0
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.7.0
 
 # または GitHub からインストール（lib/ のビルド成果物はコミット済み、ローカルビルド不要）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main

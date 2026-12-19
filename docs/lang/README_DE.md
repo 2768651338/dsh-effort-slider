@@ -15,7 +15,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.6.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.7.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -36,6 +36,8 @@ Klicke auf die **Effort**-Zeile (zweite Zeile des offiziellen Modellmenüs) stat
 
 ---
 
+> 🆕 **v0.7.0** — Ergänzt einen eigenständigen Ripple-Stil mit reaktiver Matrix und eigenen Effort-Reglern; Matrix, native und fire bleiben erhalten. Das Ripple-Panel nutzt eine anthrazitfarbene Fläche, eine korallfarbene Matrix und einen warmen Regler, ohne bestehende Stile zu verändern.
+>
 > 🆕 **v0.6.0** — Portiert auf DSH **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`). Das Modellmenü von DSH 0.3.0 wertete ein `pointerdown` im Panel als Außenklick und hing das Panel mitten im Ziehen ab. Die Host-Hälfte isoliert nun `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click` des Panels; Außenklick und Escape schließen weiterhin. Geprüft in Edge unter Windows gegen ein isoliertes echtes `dsh web`-Profil 0.3.0-rc.1. DSH 0.2.x bleibt bei v0.5.2.
 >
 > 🔧 **v0.5.2** — DSH **0.2.1-rc.4 / rc.5**. Behebt das veraltete npm-0.5.1-Artefakt mit doppelter Factory-Registrierung: `prepack` baut neu und prüft die tatsächliche Client-ID. Mausziehen bleibt bei Katalogaktualisierungen aktiv; Schreibzugriffe laufen nacheinander und behalten nur den neuesten wartenden Wert.
@@ -107,7 +109,7 @@ Dialekt hat dort also keine Draht-Wirkung:
 | Punkt | Wert |
 | --- | --- |
 | DSH-Version | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); Entwicklungstypen auf 0.3.0-rc.1 festgelegt; echtes isoliertes `dsh web`-Profil unter Windows geprüft |
-| Kaputt auf | DSH ≤ 0.1.5 — v0.4.0 zielt auf den in 0.2.0 eingeführten `SettingsForms`-Settings-Dienst (für DSH 0.1.5 v0.3.0 verwenden; v0.2.5 und früher importieren zusätzlich `@deepseek-ai/dsh-client-runtime`, das nach 0.1.1-rc.2 entfernt wurde). **v0.6.0 unterstützt DSH 0.2.x nicht — bleibt bei v0.5.2.** |
+| Kaputt auf | DSH ≤ 0.1.5 — v0.4.0 zielt auf den in 0.2.0 eingeführten `SettingsForms`-Settings-Dienst (für DSH 0.1.5 v0.3.0 verwenden; v0.2.5 und früher importieren zusätzlich `@deepseek-ai/dsh-client-runtime`, das nach 0.1.1-rc.2 entfernt wurde). **v0.7.0 unterstützt DSH 0.2.x nicht — bleibt bei v0.5.2.** |
 | Installationsmechanismus | `dsh plugin --profile web add` (Bundle-Patch + doppelte Hälfte) |
 | Abhängigkeiten | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) und `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); Host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Client-Modulanfragen | keine über die Plattformbasis hinaus (`react`, `react-dom/client`, `react/jsx-runtime`) — alle DSH-Imports sind reine Typimports und werden beim Bundling entfernt |
@@ -116,7 +118,7 @@ Dialekt hat dort also keine Draht-Wirkung:
 
 ```sh
 # Von npm installieren (das auf deepseek1024.com gelistete Paket)
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.6.0
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.7.0
 
 # Oder von GitHub installieren (die committeten lib/-Artefakte brauchen keinen lokalen Build)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main

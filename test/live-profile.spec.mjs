@@ -21,7 +21,20 @@ const runtimeBin = join(runtimeRoot, 'node_modules', '@deepseek-ai', 'dsh', 'lib
 await mkdir(processTemp, { recursive: true })
 const documentsDirectory = join(runRoot, 'documents')
 await mkdir(documentsDirectory)
-const env = { ...process.env, DSH_HOME: join(runRoot, 'home'), TEMP: processTemp, TMP: processTemp, TMPDIR: processTemp }
+const env = {
+  ...process.env,
+  DSH_HOME: join(runRoot, 'home'),
+  TEMP: processTemp,
+  TMP: processTemp,
+  TMPDIR: processTemp,
+  npm_config_cache: process.env.npm_config_cache ?? join(testWorkspace, 'cache', 'npm'),
+  npm_config_update_notifier: 'false',
+  NODE_COMPILE_CACHE: process.env.NODE_COMPILE_CACHE ?? join(testWorkspace, 'cache', 'node-compile'),
+  LOCALAPPDATA: process.env.LOCALAPPDATA ? join(testWorkspace, 'cache', 'local-app-data') : undefined,
+  APPDATA: process.env.APPDATA ? join(testWorkspace, 'cache', 'roaming-app-data') : undefined,
+  USERPROFILE: join(testWorkspace, 'cache', 'user-profile'),
+  HOME: join(testWorkspace, 'cache', 'home'),
+}
 for (const key of Object.keys(env)) {
   if (/(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET|PASSWORD)$/.test(key)) delete env[key]
 }
@@ -70,7 +83,10 @@ await writeFile(profilePath, stringify([...previousPatch,
     displayName: 'DeepSeek release validation', api: 'openai-completions', baseURL: 'https://api.deepseek.com',
     models: [{ id: 'deepseek-chat', name: 'DeepSeek Chat', contextWindow: 65536, maxTokens: 4096 }],
   } } } },
-  { id: 'ui-effort-slider', config: { defaultDialect: 'deepseek', debugReport: true } },
+  // Do not add a profile config override for ui-effort-slider: a higher-layer
+  // override would correctly make the Host reject Settings edits. The plugin
+  // must start with its schema default (fire) and be configured via the UI.
+  { id: 'ui-theme', config: { preference: 'light' } },
   { insert: [{ id: 'release-live-logging', name: pathToFileURL(join(root, 'test', 'runtime-logging', 'index.mjs')).href }] },
 ]), 'utf8')
 
@@ -117,11 +133,62 @@ const profile = async () => parse(await readFile(profilePath, 'utf8'))
 async function waitProfile(predicate, message) {
   const deadline = Date.now() + 30000
   while (Date.now() < deadline) {
-    const value = await profile()
-    if (predicate(value)) return value
+    try {
+      const value = await profile()
+      if (predicate(value)) return value
+    } catch {
+      // DSH persists cordis.patch.yml in place. A concurrent UI save can briefly
+      // expose a truncated document or omit a section before the write settles.
+    }
     await delay(100)
   }
   throw new Error(message)
+}
+async function waitForSliderStyle(style, message) {
+  const host = page.locator('[data-effort-slider-host]')
+  const deadline = Date.now() + 30000
+  while (Date.now() < deadline) {
+    if (await host.getAttribute('data-slider-style').catch(() => null) === style) return
+    await delay(100)
+  }
+  throw new Error(message)
+}
+// Observe the real panel through every mutation, not just sampled screenshots:
+// an effort write briefly disables the range and swaps in the loading overlay
+// when DSH clears `routable` during its catalog refresh. That flash is the bug.
+async function watchFlicker() {
+  await page.evaluate(() => {
+    window.__effortFlickerObserver?.disconnect()
+    window.__effortFlicker = []
+    window.__effortFlickerLast = null
+    const panel = document.querySelector('[data-effort-panel="true"]')
+    if (panel === null) throw new Error('effort panel is not mounted')
+    const record = () => {
+      const input = panel.querySelector('input[type="range"]')
+      const text = panel.textContent ?? ''
+      const loading = /模型目录加载中|Loading model directory/.test(text)
+      const disabled = input?.disabled === true
+      if (!loading && !disabled) return
+      const sample = { disabled, loading, value: input?.value ?? null }
+      if (JSON.stringify(sample) === window.__effortFlickerLast) return
+      window.__effortFlickerLast = JSON.stringify(sample)
+      window.__effortFlicker.push({ at: performance.now(), ...sample })
+    }
+    window.__effortFlickerObserver = new MutationObserver(record)
+    window.__effortFlickerObserver.observe(panel, {
+      subtree: true, childList: true, characterData: true, attributes: true,
+    })
+    record()
+  })
+}
+async function expectNoFlicker(label) {
+  // Readiness can precede a trailing refresh by a few frames. Give it time to
+  // land, then inspect every bad DOM mutation recorded since the last pass.
+  await delay(900)
+  const samples = await page.evaluate(() => window.__effortFlicker ?? [])
+  assert.deepEqual(samples, [], `${label}: panel flashed a disabled/loading state`)
+  console.log(`ok: ${label} keeps the panel enabled with no loading flash`)
+  await page.evaluate(() => { window.__effortFlicker = []; window.__effortFlickerLast = null })
 }
 const piAiOf = (value) => value.find((entry) => entry.id === 'llm-pi-ai').config.providers['release-deepseek']
 const defaultOf = (value) => value.find((entry) => entry.id === 'agent-default-model').config
@@ -151,11 +218,32 @@ try {
     }, 200)
   })
   const supplied = await waitProfile((value) => piAiOf(value).models[0].reasoningEfforts?.max === 'max', 'Host provisioning did not persist')
-  assert.equal(piAiOf(supplied).models[0].compat.thinkingFormat, 'deepseek')
+  assert.equal(piAiOf(supplied).models[0].compat.supportsReasoningEffort, true)
+  assert.equal(piAiOf(supplied).models[0].compat.thinkingFormat, undefined)
   console.log('ok: real SettingsForms provisioning persists the model effort dictionary and dialect')
 
-  browser = await chromium.launch({ headless: true, env, channel: process.platform === 'win32' ? 'msedge' : undefined })
-  page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN' })
+  // Use an explicit E-drive browser profile: Playwright's temporary Chromium
+  // profile otherwise follows the host process temp path on Windows.
+  browser = await chromium.launchPersistentContext(join(runRoot, 'browser-profile'), {
+    // Select Playwright's pinned, task-local Chromium when Edge has incompatible
+    // Windows known-folder behavior in the isolated E-drive process environment.
+    // Edge resolves AppData/UserProfile through Windows PathService during
+    // startup; keep those OS-owned variables intact while isolating its actual
+    // browser profile and all DSH/plugin files under runRoot.
+    headless: true,
+    env: {
+      ...env,
+      ...(process.platform === 'win32' ? {
+        LOCALAPPDATA: process.env.LOCALAPPDATA,
+        APPDATA: process.env.APPDATA,
+        USERPROFILE: process.env.USERPROFILE,
+        HOME: process.env.HOME,
+      } : {}),
+    },
+    channel: process.env.DSH_TEST_BROWSER === 'chromium' ? undefined : process.platform === 'win32' ? 'msedge' : undefined,
+    viewport: { width: 1280, height: 900 }, locale: 'zh-CN',
+  })
+  page = browser.pages()[0] ?? await browser.newPage()
   page.on('pageerror', (error) => pageErrors.push(error.message))
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   // 0.2.x 弹的是预览版说明（「继续」）；0.3.0 在没有凭据的隔离 profile 上弹的是
@@ -169,6 +257,57 @@ try {
     await gate.getByRole('button', { name: /^(关闭|Close)$/ }).first().click({ timeout: 60000 })
   }
   await gate.waitFor({ state: 'detached', timeout: 60000 })
+  const openSettingsDialog = async () => {
+    // DSH 0.3's signed-out account launcher replaces the plain gear trigger.
+    // The Settings entry lives in that account menu; older shells expose the gear directly.
+    const accountMenu = page.getByRole('button', { name: /^(账号菜单|Account menu)$/ }).first()
+    const directSettings = page.getByRole('button', { name: /^(设置|Settings)$/ }).first()
+    await accountMenu.or(directSettings).first().waitFor({ state: 'visible', timeout: 60000 })
+    if (await accountMenu.isVisible()) {
+      await accountMenu.click({ timeout: 60000 })
+      await page.getByRole('menuitem', { name: /^(设置|Settings)$/ }).click({ timeout: 60000 })
+    } else {
+      await directSettings.click({ timeout: 60000 })
+    }
+    const dialog = page.locator('[data-shortcut-modal="settings"]')
+    await dialog.waitFor({ state: 'visible' })
+    return dialog
+  }
+  const openStyleSettings = async () => {
+    const dialog = await openSettingsDialog()
+    await dialog.getByRole('button', { name: /^(滑块样式|Effort slider)$/ }).click()
+    const settingsPage = dialog.locator('[data-effort-settings="true"]')
+    await settingsPage.waitFor({ state: 'visible' })
+    return { dialog, settingsPage }
+  }
+  const styleConfig = async (style) => {
+    const { dialog, settingsPage } = await openStyleSettings()
+    await settingsPage.locator(`label[data-effort-style-option="${style}"]`).click()
+    await page.waitForTimeout(1500)
+    if (await settingsPage.getByRole('alert').count() > 0) {
+      throw new Error(`Settings save failed for sliderStyle=${style}: ${await settingsPage.getByRole('alert').innerText()}`)
+    }
+    await waitProfile((next) => next.find((entry) => entry.id === 'ui-effort-slider')?.config?.sliderStyle === style,
+      `Profile did not persist sliderStyle=${style}`)
+    await waitForSliderStyle(style, `Volatile sliderStyle=${style} did not reach the running Client`)
+    await page.waitForFunction((selector) => document.querySelector(selector)?.checked === true,
+      `[data-effort-settings="true"] input[value="${style}"]`)
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached' })
+  }
+  const firstSettings = await openStyleSettings()
+  assert.equal(await firstSettings.settingsPage.getAttribute('data-current-style'), 'fire',
+    'the real Settings dialog exposes the default fire choice')
+  assert.equal(await firstSettings.settingsPage.locator('input[type="radio"]').count(), 4,
+    'the real Settings dialog renders all four slider styles')
+  assert.equal(await firstSettings.settingsPage.getByRole('radio', { name: /火焰/ }).isChecked(), true,
+    'the fire radio reflects the live ConfigForm default')
+  await page.screenshot({ path: join(runRoot, 'settings-default.png') })
+  await page.keyboard.press('Escape')
+  await firstSettings.dialog.waitFor({ state: 'detached' })
+  // Exercise the actual settings write path first: default fire -> Claude.
+  await styleConfig('claude')
+  console.log('ok: a visible Settings section opens and saves the Claude slider style')
   const modelTrigger = page.getByRole('button', { name: /(?:选择模型，当前|Select model, current) DeepSeek Chat/ })
   await modelTrigger.click({ timeout: 60000 })
   assert.ok((await stat(join(documentsDirectory, 'deepseek-harness', 'default-workspace'))).isDirectory(),
@@ -176,17 +315,112 @@ try {
   await page.getByRole('menuitem', { name: /^(推理等级|Effort)/ }).click()
   const panel = page.locator('[data-effort-panel="true"]')
   await panel.waitFor({ state: 'visible' })
+  assert.equal(await panel.getAttribute('data-slider-style'), 'claude', 'persisted isolated config selects Claude style')
+  assert.equal(await panel.locator('[data-effort-knob="true"]').count(), 1, 'Claude knob is present in the real client')
+  assert.equal(await panel.locator('canvas').count(), 0, 'Claude style does not mount the fire canvas')
+  assert.equal(await page.locator('body').evaluate((body) => body.hasAttribute('data-ds-dark-theme')), false,
+    'light theme is active for the initial Claude slider visual check')
+  const lightPanelBackground = await panel.locator('[data-effort-surface="true"]').evaluate((element) => getComputedStyle(element).backgroundColor)
+  assert.notEqual(lightPanelBackground, 'rgba(0, 0, 0, 0)', 'Claude panel uses the host light theme surface')
   const slider = panel.locator('input[type="range"]')
   const readySlider = panel.locator('input[type="range"]:enabled')
   await readySlider.waitFor({ state: 'visible' })
   assert.equal(await slider.isEnabled(), true)
+  await watchFlicker()
   await slider.press('End')
   await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', 'Real session.selectModel did not persist max')
   assert.equal(await panel.isVisible(), true, 'native input focus must keep the official menu open')
+  const matrixCanvas = panel.locator('[data-effort-matrix="true"] canvas')
+  await matrixCanvas.waitFor({ state: 'visible' })
+  await page.waitForTimeout(250)
+  const matrixPixels = await matrixCanvas.evaluate((canvas) => {
+    const context = canvas.getContext('2d')
+    const matrix = canvas.parentElement
+    const panelRoot = canvas.closest('[data-effort-panel]')
+    if (context === null || canvas.width === 0 || canvas.height === 0) {
+      return {
+        width: canvas.width, height: canvas.height, lit: 0, colours: 0,
+        matrixColor: matrix === null ? null : getComputedStyle(matrix).color,
+        canvasColor: getComputedStyle(canvas).color,
+        panelState: panelRoot?.outerHTML.slice(0, 600) ?? null,
+        hidden: document.hidden,
+        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      }
+    }
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+    let lit = 0
+    const colours = new Set()
+    for (let offset = 0; offset < pixels.length; offset += 4) {
+      if (pixels[offset + 3] <= 16) continue
+      lit += 1
+      colours.add(`${pixels[offset]},${pixels[offset + 1]},${pixels[offset + 2]}`)
+    }
+    return {
+      width: canvas.width, height: canvas.height, lit, colours: colours.size,
+      matrixColor: matrix === null ? null : getComputedStyle(matrix).color,
+      canvasColor: getComputedStyle(canvas).color,
+      panelState: panelRoot?.outerHTML.slice(0, 600) ?? null,
+      hidden: document.hidden,
+      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    }
+  })
+  assert.ok(matrixPixels.width > 0 && matrixPixels.height > 0 && matrixPixels.lit > 100,
+    `Claude apex matrix must paint visible pixels: ${JSON.stringify(matrixPixels)}`)
+  assert.ok(matrixPixels.colours > 1, `Claude matrix animation must mix theme shades: ${JSON.stringify(matrixPixels)}`)
+  console.log(`ok: Claude apex matrix paints animated theme pixels (${JSON.stringify(matrixPixels)})`)
+  const matrixHost = panel.locator('[data-effort-matrix="true"]')
+  const lightMatrixColor = await matrixHost.evaluate((element) => getComputedStyle(element).color)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('body').evaluate((body) => body.setAttribute('data-ds-dark-theme', 'true'))
+  await page.waitForFunction((oldColor) => {
+    const element = document.querySelector('[data-effort-matrix="true"]')
+    return element !== null && getComputedStyle(element).color !== oldColor
+  }, lightMatrixColor)
+  const darkMatrixColor = await matrixHost.evaluate((element) => getComputedStyle(element).color)
+  assert.notEqual(darkMatrixColor, lightMatrixColor,
+    'static reduced-motion matrix redraws when DSH dark-theme attribute changes')
+  await page.locator('body').evaluate((body) => body.removeAttribute('data-ds-dark-theme'))
+  await page.waitForFunction((oldColor) => {
+    const element = document.querySelector('[data-effort-matrix="true"]')
+    return element !== null && getComputedStyle(element).color === oldColor
+  }, lightMatrixColor)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  console.log('ok: reduced-motion apex matrix redraws when DSH switches themes without reload')
+  await panel.evaluate((element) => { element.style.minWidth = '320px' })
+  await page.waitForFunction(() => {
+    const element = document.querySelector('[data-effort-panel="true"]')
+    const anchor = [...document.querySelectorAll('[role="menuitem"]')]
+      .find((entry) => entry.textContent?.startsWith('推理等级'))
+    if (element === null || anchor === undefined) return false
+    const bounds = element.getBoundingClientRect()
+    const anchorBounds = anchor.getBoundingClientRect()
+    // ResizeObserver repositions the host on a later frame; wait for both the
+    // new width and the completed anchor-aligned placement, not just the CSS.
+    return bounds.width >= 319 && Math.abs(bounds.right - anchorBounds.right) <= 2
+  })
+  const widePanelBounds = await panel.boundingBox()
+  const effortAnchorBounds = await page.getByRole('menuitem', { name: /^推理等级 Max/ }).boundingBox()
+  assert.ok(widePanelBounds && effortAnchorBounds, 'the expanded Claude panel and Effort anchor remain measurable')
+  assert.ok(widePanelBounds.x >= 0 && widePanelBounds.x + widePanelBounds.width <= 1280,
+    'a 320px Claude panel remains inside the desktop viewport')
+  assert.ok(Math.abs(widePanelBounds.x + widePanelBounds.width - (effortAnchorBounds.x + effortAnchorBounds.width)) <= 2,
+    `the expanded panel right edge stays aligned with the menu anchor: ${JSON.stringify({ panel: widePanelBounds, anchor: effortAnchorBounds })}`)
+  await panel.evaluate((element) => { element.style.minWidth = '' })
+  await page.waitForFunction(() => {
+    const element = document.querySelector('[data-effort-panel="true"]')
+    const anchor = [...document.querySelectorAll('[role="menuitem"]')]
+      .find((entry) => entry.textContent?.startsWith('推理等级'))
+    if (element === null || anchor === undefined) return false
+    const bounds = element.getBoundingClientRect()
+    return bounds.width < 319
+      && Math.abs(bounds.right - anchor.getBoundingClientRect().right) <= 2
+  })
+  console.log('ok: 320px Claude panel tracks its anchor without viewport overflow')
   assert.equal(defaultOf(await profile()).model, 'deepseek-chat')
   assert.equal(defaultOf(await profile()).provider, 'release-deepseek')
   await readySlider.waitFor({ state: 'visible' })
   assert.equal(Number(await slider.inputValue()), 100, 'directory refresh restores the selected max level')
+  await expectNoFlicker('keyboard End')
   await slider.evaluate((input) => {
     const trace = []
     window.__effortPointerTrace = trace
@@ -210,6 +444,7 @@ try {
   await waitProfile((value) => defaultOf(value).reasoningEffort === 'off', 'Mouse drag did not persist off')
   await readySlider.waitFor({ state: 'visible' })
   assert.equal(Number(await slider.inputValue()), 0)
+  await expectNoFlicker('drag release to Off')
   sliderBounds = await slider.boundingBox()
   assert.ok(sliderBounds, 'slider remains visible after off')
   await page.mouse.move(sliderBounds.x + 14, sliderBounds.y + sliderBounds.height / 2)
@@ -218,48 +453,455 @@ try {
   console.log('mouse drag to max: displayed input', await slider.inputValue())
   await page.mouse.up()
   await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', 'Mouse drag did not persist max')
-  await readySlider.waitFor({ state: 'visible' })
-  assert.equal(Number(await slider.inputValue()), 100)
-  await writeFile(join(runRoot, 'pointer-trace.json'), JSON.stringify(
-    await page.evaluate(() => window.__effortPointerTrace ?? []), null, 2), 'utf8')
+   await readySlider.waitFor({ state: 'visible' })
+   assert.equal(Number(await slider.inputValue()), 100)
+   await expectNoFlicker('drag release to MAX')
+   // Release after leaving the track. Native range capture should keep the
+   // gesture alive and commit the clamped OFF value instead of leaving the
+   // custom knob in a dragging state.
+   sliderBounds = await slider.boundingBox()
+   assert.ok(sliderBounds, 'slider remains visible for an out-of-bounds drag')
+   await page.mouse.move(sliderBounds.x + sliderBounds.width - 14, sliderBounds.y + sliderBounds.height / 2)
+   await page.mouse.down()
+   await page.mouse.move(Math.max(1, sliderBounds.x - 90), sliderBounds.y + sliderBounds.height / 2, { steps: 24 })
+   await page.mouse.up()
+   await waitProfile((value) => defaultOf(value).reasoningEffort === 'off',
+     'Out-of-bounds mouse drag did not commit the clamped off level')
+   await readySlider.waitFor({ state: 'visible' })
+   assert.equal(Number(await slider.inputValue()), 0, 'out-of-bounds drag clamps to off')
+   await expectNoFlicker('out-of-bounds drag release')
+   // Restore MAX so the later reload check still proves the persisted value
+   // survives a full DSH restart after the out-of-bounds gesture.
+   sliderBounds = await slider.boundingBox()
+   assert.ok(sliderBounds, 'slider remains visible after an out-of-bounds release')
+   await page.mouse.move(sliderBounds.x + 14, sliderBounds.y + sliderBounds.height / 2)
+   await page.mouse.down()
+   await page.mouse.move(sliderBounds.x + sliderBounds.width - 14, sliderBounds.y + sliderBounds.height / 2, { steps: 24 })
+   await page.mouse.up()
+   await waitProfile((value) => defaultOf(value).reasoningEffort === 'max',
+     'Restoring max after the out-of-bounds drag did not persist')
+   await readySlider.waitFor({ state: 'visible' })
+   assert.equal(Number(await slider.inputValue()), 100, 'restored max is visible before reload')
+   await expectNoFlicker('restore MAX after out-of-bounds drag')
+   await writeFile(join(runRoot, 'pointer-trace.json'), JSON.stringify(
+     await page.evaluate(() => window.__effortPointerTrace ?? []), null, 2), 'utf8')
   await page.mouse.click(10, 10)
   await panel.waitFor({ state: 'detached' })
   await modelTrigger.click()
   await page.getByRole('menuitem', { name: /^(推理等级|Effort)/ }).click()
   await readySlider.waitFor({ state: 'visible' })
+  await watchFlicker()
   console.log('ok: outside click closes the panel')
   console.log('ok: real mouse drag persists off and max')
   const colors = await modelTrigger.evaluate((trigger) => [...trigger.children]
     .filter((child) => child.tagName === 'SPAN').map((child) => child.style.color))
   assert.equal(colors[0], '', 'model label keeps its own styling')
   assert.notEqual(colors[1], '', 'effort caption is colored')
-  await panel.getByRole('button', { name: /排查帮助|Troubleshooting/ }).click()
-  assert.equal(await panel.getByRole('tooltip').isVisible(), true)
-  await panel.getByRole('button', { name: /排查帮助|Troubleshooting/ }).click()
+  // The compact Claude card intentionally has no fire-only troubleshooting
+  // button. Move focus away from its native range instead, which exercises
+  // the same commit/focus handoff without assuming the old header DOM.
+  await slider.focus()
+  await page.keyboard.press('Tab')
   // Moving focus from the slider commits its value once more. Wait for that
   // real directory refresh before recording the completed panel state.
   await readySlider.waitFor({ state: 'visible' })
-  await panel.getByText('Ultracode', { exact: true }).waitFor({ state: 'visible' })
+   assert.ok(await panel.locator('[data-effort-surface="true"] [aria-label]').count() >= 1,
+     'Claude card exposes a visible accessible current-value label after focus handoff')
+  await expectNoFlicker('Claude slider focus handoff')
   await page.screenshot({ path: join(runRoot, 'desktop.png') })
   console.log('ok: real DSH UI loads the scoped plugin and keyboard selection persists without changing the model')
 
-  await page.reload({ waitUntil: 'domcontentloaded' })
+   await slider.press('Escape')
+   await panel.waitFor({ state: 'detached' })
+   const themeDialog = await openSettingsDialog()
+   const darkThemeButton = themeDialog.getByRole('button', { name: /^(深色|Dark)$/ })
+   await darkThemeButton.waitFor({ state: 'visible' })
+   await darkThemeButton.click()
+   await page.waitForFunction(() => document.body.hasAttribute('data-ds-dark-theme'))
+   await waitProfile((value) => value.find((entry) => entry.id === 'ui-theme')?.config.preference === 'dark',
+     'Dark theme preference did not persist through the real Appearance setting')
+   await page.keyboard.press('Escape')
+   await themeDialog.waitFor({ state: 'detached' })
+   await page.reload({ waitUntil: 'domcontentloaded' })
   await modelTrigger.click({ timeout: 60000 })
   await page.getByRole('menuitem', { name: /^(推理等级|Effort)/ }).click()
   await panel.waitFor({ state: 'visible' })
   await readySlider.waitFor({ state: 'visible' })
+  assert.equal(await panel.getAttribute('data-slider-style'), 'claude', 'the persisted Claude style survives a full DSH reload')
+  assert.equal(await panel.locator('[data-effort-knob="true"]').count(), 1)
   assert.equal(Number(await slider.inputValue()), 100, 'reloading the real app retains max')
+   const hostDarkTheme = await page.locator('body').evaluate((body) => body.hasAttribute('data-ds-dark-theme'))
+   const darkPanelBackground = await panel.locator('[data-effort-surface="true"]').evaluate((element) => getComputedStyle(element).backgroundColor)
+   assert.equal(hostDarkTheme, true, 'DSH host preference selects its real dark palette after reload')
+   assert.notEqual(darkPanelBackground, lightPanelBackground, 'Claude panel surface follows DSH light and dark aliases')
+   await page.screenshot({ path: join(runRoot, 'dark-theme.png') })
+   console.log('ok: Claude slider follows persisted DSH light and dark themes')
+  await watchFlicker()
   await page.setViewportSize({ width: 390, height: 844 })
   await slider.press('Home')
   await waitProfile((value) => defaultOf(value).reasoningEffort === 'off', 'Real session.selectModel did not persist off')
   await readySlider.waitFor({ state: 'visible' })
   assert.equal(Number(await slider.inputValue()), 0, 'directory refresh restores the selected off level')
-  const bounds = await panel.boundingBox()
-  assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 390, 'panel stays inside a narrow viewport')
-  await page.screenshot({ path: join(runRoot, 'mobile.png') })
+   await expectNoFlicker('narrow-viewport keyboard Home')
+   const bounds = await panel.boundingBox()
+   assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 390, 'panel stays inside a narrow viewport')
+   await page.screenshot({ path: join(runRoot, 'mobile.png') })
+   await page.setViewportSize({ width: 250, height: 844 })
+   await page.waitForFunction(() => {
+     const element = document.querySelector('[data-effort-panel="true"]')
+     if (!(element instanceof HTMLElement)) return false
+     const rect = element.getBoundingClientRect()
+     return rect.width <= window.innerWidth - 16 && rect.right <= window.innerWidth
+   }, undefined, { timeout: 5000 })
+   const ultraNarrowBounds = await panel.boundingBox()
+   assert.ok(ultraNarrowBounds && ultraNarrowBounds.x >= 0 && ultraNarrowBounds.x + ultraNarrowBounds.width <= 250,
+    'panel shrinks to stay inside a sub-296px viewport')
+  await page.screenshot({ path: join(runRoot, 'ultra-narrow.png') })
   await slider.press('Escape')
   await panel.waitFor({ state: 'detached' })
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'menuitem',
+    'Escape returns keyboard focus to the native Effort menu row')
   console.log('ok: selection survives reload; narrow viewport and Escape work in the real app')
+  await page.setViewportSize({ width: 1280, height: 900 })
+
+  // ── Ripple matrix: persisted setting, real pointer click, and drag-to-MAX ──
+  // The overlay lives in an open shadow root so host CSS cannot rewrite the
+  // keyframes. Sample the live Web Animations instead of trusting class names.
+  const rippleFx = () => page.evaluate(() => {
+    const host = document.querySelector('[data-effort-ripple="true"]')
+    const stage = host?.shadowRoot?.querySelector('.stage')
+    if (!host || !stage) return null
+    const animated = [...host.shadowRoot.querySelectorAll('.halo, .halo2, .spark, .beam, .beam2, .wash')]
+      .filter((element) => element.getAnimations().length > 0).length
+    const opacity = (selector) => Number.parseFloat(getComputedStyle(host.shadowRoot.querySelector(selector)).opacity)
+    return {
+      tier: host.getAttribute('data-effort-fx'),
+      play: stage.getAttribute('data-play'),
+      animated,
+      sparks: host.shadowRoot.querySelectorAll('.spark').length,
+      washOpacity: opacity('.wash'),
+      beamOpacity: opacity('.beam'),
+      haloOpacity: opacity('.halo'),
+    }
+  })
+  const rippleWaitForPlay = (tier = 'any') => page.waitForFunction((expected) => {
+    const host = document.querySelector('[data-effort-ripple="true"]')
+    const stage = host?.shadowRoot?.querySelector('.stage')
+    const play = stage?.getAttribute('data-play')
+    return Boolean(play) && play === host.getAttribute('data-effort-fx')
+      && (expected === 'any' || expected === play)
+  }, tier, { timeout: 1500 })
+  const rippleWaitForClear = () => page.waitForFunction(() => {
+    const host = document.querySelector('[data-effort-ripple="true"]')
+    const stage = host?.shadowRoot?.querySelector('.stage')
+    return host !== null && !host.hasAttribute('data-effort-fx') && stage?.getAttribute('data-play') === null
+  }, undefined, { timeout: 2500 })
+  const rippleMatrix = () => page.evaluate(() => {
+    const canvas = document.querySelector('[data-effort-matrix="true"] canvas')
+    const context = canvas?.getContext('2d')
+    if (!canvas || !context || canvas.width === 0 || canvas.height === 0) return null
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+    let lit = 0
+    let coral = 0
+    let ramp = 0
+    let opaque = 0
+    let hash = 2166136261
+    const colours = new Set()
+    const channels = (value) => value.match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? null
+    const accent = channels(getComputedStyle(document.querySelector('[data-effort-matrix="true"]')).color)
+    const flash = channels(getComputedStyle(canvas).color)
+    for (let offset = 0; offset < pixels.length; offset += 4) {
+      if (pixels[offset + 3] > 16) {
+        lit += 1
+        colours.add(`${pixels[offset]},${pixels[offset + 1]},${pixels[offset + 2]}`)
+        // Ignore near-transparent edge rounding; the opaque/interior pixels
+        // must remain coral, not just be a multicolour grayscale animation.
+        if (pixels[offset + 3] >= 128 && pixels[offset] > pixels[offset + 1] + 30
+          && pixels[offset + 1] > pixels[offset + 2] + 12) {
+          coral += 1
+          opaque += 1
+          if (accent?.length === 3 && flash?.length === 3) {
+            const delta = flash.map((channel, index) => channel - accent[index])
+            const lengthSquared = delta.reduce((sum, channel) => sum + channel * channel, 0)
+            const share = pixels.slice(offset, offset + 3).reduce((sum, channel, index) =>
+              sum + (channel - accent[index]) * delta[index], 0) / lengthSquared
+            const errorSquared = pixels.slice(offset, offset + 3).reduce((sum, channel, index) =>
+              sum + (channel - (accent[index] + delta[index] * share)) ** 2, 0)
+            if (share >= -0.02 && share <= 1.02 && errorSquared <= 12) ramp += 1
+          }
+        }
+      }
+      hash ^= pixels[offset] ^ pixels[offset + 1] << 8 ^ pixels[offset + 2] << 16 ^ pixels[offset + 3] << 24
+      hash = Math.imul(hash, 16777619) >>> 0
+    }
+    return { width: canvas.width, height: canvas.height, lit, coral, ramp, opaque, colours: colours.size, hash }
+  })
+  const rippleWaitForPaint = () => page.waitForFunction(() => {
+    const canvas = document.querySelector('[data-effort-matrix="true"] canvas')
+    const context = canvas?.getContext('2d')
+    if (!canvas || !context || canvas.width === 0 || canvas.height === 0) return false
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+    const area = canvas.width * canvas.height
+    let lit = 0
+    let coral = 0
+    const colours = new Set()
+    for (let offset = 0; offset < pixels.length; offset += 4) {
+      if (pixels[offset + 3] > 16) {
+        lit += 1
+        colours.add(`${pixels[offset]},${pixels[offset + 1]},${pixels[offset + 2]}`)
+        if (pixels[offset + 3] >= 128 && pixels[offset] > pixels[offset + 1] + 30
+          && pixels[offset + 1] > pixels[offset + 2] + 12) coral += 1
+      }
+    }
+    // After a real app reload the canvas can exist while the staggered field
+    // has only painted its first few cells. Wait for the actual colored field,
+    // not merely any non-transparent pixels, before palette/frame assertions.
+    return lit > area * 0.05 && coral > Math.max(40, area * 0.02) && colours.size > 16
+  }, undefined, { timeout: 5000 })
+  const readRipplePalette = () => page.evaluate(() => {
+    const panel = document.querySelector('[data-effort-panel="true"]')
+    const surface = panel?.querySelector('[data-effort-surface="true"]')
+    const label = panel?.querySelector('[data-effort-label="true"]')
+    const value = panel?.querySelector('[data-effort-value="true"]')
+    const ends = panel?.querySelector('[data-effort-ends="true"]')
+    const groove = panel?.querySelector('[data-effort-groove="true"]')
+    const knob = panel?.querySelector('[data-effort-knob="true"]')
+    const matrix = panel?.querySelector('[data-effort-matrix="true"]')
+    const canvas = matrix?.querySelector('canvas')
+    if (!panel || !surface || !label || !value || !ends || !groove || !knob) return null
+    // Computed color-mix values may serialize as color(srgb ...), not rgb(...).
+    // Read one opaque swatch through Canvas to compare actual sRGB channels.
+    const swatch = document.createElement('canvas')
+    swatch.width = swatch.height = 1
+    const context = swatch.getContext('2d')
+    const rgb = (color) => {
+      context.clearRect(0, 0, 1, 1)
+      context.fillStyle = color
+      context.fillRect(0, 0, 1, 1)
+      const [r, g, b] = context.getImageData(0, 0, 1, 1).data
+      return `rgb(${r}, ${g}, ${b})`
+    }
+    return {
+      isDark: document.body.hasAttribute('data-ds-dark-theme'),
+      surface: getComputedStyle(surface).backgroundColor,
+      border: getComputedStyle(surface).borderTopColor,
+      label: getComputedStyle(label).color,
+      value: getComputedStyle(value).color,
+      ends: getComputedStyle(ends).color,
+      groove: getComputedStyle(groove).backgroundColor,
+      knob: rgb(getComputedStyle(knob).backgroundColor),
+      matrix: matrix ? getComputedStyle(matrix).color : null,
+      flash: canvas ? getComputedStyle(canvas).color : null,
+    }
+  })
+
+  await styleConfig('ripple')
+  const rippleStyle = await waitProfile((value) => value.find((entry) => entry.id === 'ui-effort-slider').config.sliderStyle === 'ripple',
+    'Profile did not persist sliderStyle=ripple')
+  assert.equal(rippleStyle.find((entry) => entry.id === 'ui-effort-slider').config.sliderStyle, 'ripple')
+  const { dialog: rippleSettingsDialog, settingsPage: rippleSettingsPage } = await openStyleSettings()
+  const darkPreviewAccent = await rippleSettingsPage.locator('[data-effort-style-option="ripple"] [aria-hidden="true"]')
+    .evaluate((preview) => getComputedStyle(preview).getPropertyValue('--preview-ripple-accent').trim())
+  assert.equal(darkPreviewAccent, '#e29075', 'Ripple settings preview uses the fixed Claude coral accent in dark theme')
+  await page.keyboard.press('Escape')
+  await rippleSettingsDialog.waitFor({ state: 'detached' })
+  const rootMenu = page.getByRole('menuitem', { name: /^(推理等级|Effort)/ })
+  if (!await rootMenu.isVisible().catch(() => false)) await modelTrigger.click({ timeout: 60000 })
+  await rootMenu.click()
+  await panel.waitFor({ state: 'visible' })
+  await readySlider.waitFor({ state: 'visible' })
+  assert.equal(await panel.getAttribute('data-slider-style'), 'ripple', 'the live client mounts the persisted Ripple matrix style')
+  assert.equal(await panel.locator('[data-effort-matrix="true"]').count(), 0, 'a non-MAX ripple tier does not mount the apex canvas')
+  assert.equal(await panel.locator('[data-effort-ripple="true"]').count(), 1, 'Ripple matrix mounts its isolated animation host')
+  assert.ok(await page.locator('[data-effort-ripple="true"]').evaluate((host) => host.shadowRoot !== null),
+    'ripple animation host exposes its open shadow root')
+  assert.equal(Number(await slider.inputValue()), 0, 'ripple style opens with the persisted off state')
+  assert.equal((await readRipplePalette()).surface, 'rgb(35, 35, 35)', 'Ripple card uses the sampled charcoal surface in dark theme')
+  assert.equal((await readRipplePalette()).groove, 'rgb(52, 52, 52)', 'Ripple groove uses the sampled dark neutral')
+  assert.equal((await readRipplePalette()).label, 'rgb(190, 182, 184)', 'Ripple label uses its local light-on-dark ink')
+  await page.screenshot({ path: join(runRoot, 'ripple-rest.png') })
+
+  // Click a new middle rung. This is a real mouse press/release, not a
+  // synthetic input event, and the selected effort must reach the profile.
+  let rippleBounds = await slider.boundingBox()
+  assert.ok(rippleBounds, 'ripple track has visible bounds for a real click')
+  await page.mouse.click(rippleBounds.x + rippleBounds.width * 0.48, rippleBounds.y + rippleBounds.height / 2)
+  await rippleWaitForPlay()
+  await page.waitForFunction(() => {
+    const host = document.querySelector('[data-effort-ripple="true"]')
+    const wash = host?.shadowRoot?.querySelector('.wash')
+    const halo = host?.shadowRoot?.querySelector('.halo')
+    return wash && halo && Number.parseFloat(getComputedStyle(wash).opacity) > 0.25
+      && Number.parseFloat(getComputedStyle(halo).opacity) > 0.25
+  }, undefined, { timeout: 500 })
+  const clickFx = await rippleFx()
+  assert.ok(clickFx && ['spark', 'pulse', 'surge', 'apex'].includes(clickFx.tier),
+    `a changed ripple tier plays its live animation: ${JSON.stringify(clickFx)}`)
+  assert.ok(clickFx && clickFx.animated >= 6 && clickFx.sparks === 8,
+    `ripple click activates real WAAPI keyframes and eight sparks: ${JSON.stringify(clickFx)}`)
+  assert.ok(clickFx && clickFx.washOpacity > 0.25 && clickFx.haloOpacity > 0.25,
+    `ripple click reaches visible peak opacity in the real browser: ${JSON.stringify(clickFx)}`)
+  await page.screenshot({ path: join(runRoot, 'ripple-click.png') })
+  console.log(`ok: real pointer click plays ${clickFx.tier} ripple (${clickFx.animated} animations): ${JSON.stringify(clickFx)}`)
+  await waitProfile((value) => {
+    const effort = defaultOf(value).reasoningEffort
+    return effort !== undefined && effort !== 'off' && effort !== 'max'
+  }, 'Real ripple pointer click did not persist a middle effort')
+  await rippleWaitForClear()
+
+  // Drag from OFF to MAX and inspect the apex BEFORE release, then the burst
+  // AFTER release. Preview must animate the matrix without burning a burst on
+  // every move, while committing MAX plays the apex animation.
+  rippleBounds = await slider.boundingBox()
+  assert.ok(rippleBounds, 'ripple track remains measurable for drag-to-MAX')
+  await page.mouse.move(rippleBounds.x + 14, rippleBounds.y + rippleBounds.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(rippleBounds.x + rippleBounds.width - 12, rippleBounds.y + rippleBounds.height / 2, { steps: 24 })
+  await page.waitForFunction(() => {
+    const panel = document.querySelector('[data-effort-panel="true"]')
+    return panel?.getAttribute('data-apex') === 'true' && panel.querySelector('[data-effort-matrix="true"] canvas') !== null
+  }, undefined, { timeout: 2000 })
+  const dragFx = await rippleFx()
+  assert.equal(dragFx?.play, null, 'moving to MAX animates the preview matrix without prematurely releasing an apex burst')
+  await rippleWaitForPaint()
+  const beforeRelease = await rippleMatrix()
+  assert.ok(beforeRelease && beforeRelease.lit > 100 && beforeRelease.colours > 1,
+    `ripple drag-to-MAX paints an animated matrix while the pointer is held: ${JSON.stringify(beforeRelease)}`)
+  await page.waitForTimeout(120)
+  const beforeReleaseAgain = await rippleMatrix()
+  assert.notEqual(beforeReleaseAgain?.hash, beforeRelease.hash, 'apex matrix frames change while dragging, before release')
+  await page.screenshot({ path: join(runRoot, 'ripple-drag-apex.png') })
+  await page.mouse.up()
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', 'Real ripple drag did not persist max')
+  await rippleWaitForPlay('apex')
+  const apexFx = await rippleFx()
+  assert.ok(apexFx && apexFx.animated >= 10,
+    `releasing at MAX plays the apex halo, second halo and eight spark trails: ${JSON.stringify(apexFx)}`)
+  assert.ok(Number(await slider.inputValue()) >= 99, 'real ripple drag snaps its visible range to MAX')
+  await page.screenshot({ path: join(runRoot, 'ripple-apex.png') })
+  await rippleWaitForPaint()
+  const afterRelease = await rippleMatrix()
+  assert.ok(afterRelease && afterRelease.lit > 100 && afterRelease.colours > 1,
+    `apex energy matrix stays painted after the real release: ${JSON.stringify(afterRelease)}`)
+  await page.waitForTimeout(160)
+  const afterReleaseAgain = await rippleMatrix()
+  assert.notEqual(afterReleaseAgain?.hash, afterRelease.hash, 'apex matrix keeps animating after release')
+  const darkRipplePalette = await readRipplePalette()
+  assert.deepEqual(darkRipplePalette, {
+    isDark: true,
+    surface: 'rgb(35, 35, 35)', border: 'rgba(255, 255, 255, 0.09)',
+    label: 'rgb(190, 182, 184)', value: 'rgb(255, 178, 157)', ends: 'rgb(190, 182, 184)',
+    groove: 'rgb(52, 52, 52)', knob: 'rgb(249, 231, 225)',
+    matrix: 'rgb(226, 144, 117)', flash: 'rgb(235, 184, 168)',
+  }, `dark Ripple palette matches the reference: ${JSON.stringify(darkRipplePalette)}`)
+  assert.ok(afterRelease.coral > 40, `real dark matrix pixels stay coral: ${JSON.stringify(afterRelease)}`)
+  assert.ok(afterRelease.ramp > 40, `real dark matrix pixels follow the reference coral-to-flash ramp: ${JSON.stringify(afterRelease)}`)
+  console.log(`ok: drag-to-MAX previews the energy matrix and release plays apex ripple (${apexFx.animated} animations)`)
+  await rippleWaitForClear()
+  const restingApexShadow = await panel.locator('[data-effort-knob="true"]').evaluate((knob) => getComputedStyle(knob).boxShadow)
+  assert.match(restingApexShadow, /10px/, 'MAX keeps the coral glow after its transient burst clears')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await slider.press('ArrowLeft')
+  await waitProfile((value) => defaultOf(value).reasoningEffort !== 'max', 'Reduced-motion arrow press did not persist a lower rung')
+  await readySlider.waitFor({ state: 'visible' })
+  // Keep the preference active across later frames. A missing guard could set
+  // data-play on the next animation frame after an immediate sample returns.
+  await page.waitForTimeout(120)
+  const reducedFx = await rippleFx()
+  assert.equal(reducedFx?.tier, null, 'reduced motion leaves no pending tier effect on its host')
+  assert.equal(reducedFx?.play, null, 'reduced motion still selects and persists but suppresses the burst overlay')
+  assert.equal(reducedFx?.animated, 0, 'reduced motion starts no WAAPI animations after the preference change')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await slider.press('End')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', 'Ripple MAX did not persist after reduced-motion check')
+  await readySlider.waitFor({ state: 'visible' })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await modelTrigger.click({ timeout: 60000 })
+  await rootMenu.click()
+  await panel.waitFor({ state: 'visible' })
+  await readySlider.waitFor({ state: 'visible' })
+  assert.equal(await panel.getAttribute('data-slider-style'), 'ripple', 'persisted ripple style survives a full real DSH reload')
+  assert.equal(Number(await slider.inputValue()), 100, 'ripple MAX selection survives the reload')
+  await page.waitForFunction(() => document.querySelector('[data-effort-matrix="true"] canvas') !== null, undefined, { timeout: 2500 })
+  console.log('ok: ripple setting and MAX survive a real DSH reload')
+
+  await slider.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  const lightThemeDialog = await openSettingsDialog()
+  await lightThemeDialog.getByRole('button', { name: /^(浅色|Light)$/ }).click()
+  await waitProfile((value) => value.find((entry) => entry.id === 'ui-theme')?.config.preference === 'light',
+    'Light theme preference did not persist through the real Appearance setting')
+  await page.keyboard.press('Escape')
+  await lightThemeDialog.waitFor({ state: 'detached' })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await modelTrigger.click({ timeout: 60000 })
+  await rootMenu.click()
+  await panel.waitFor({ state: 'visible' })
+  await readySlider.waitFor({ state: 'visible' })
+  await page.waitForFunction(() => document.querySelector('[data-effort-matrix="true"] canvas') !== null, undefined, { timeout: 2500 })
+  await rippleWaitForPaint()
+  const lightRipplePalette = await readRipplePalette()
+  assert.deepEqual(lightRipplePalette, {
+    isDark: false,
+    surface: 'rgb(255, 255, 255)', border: 'rgb(233, 233, 233)',
+    label: 'rgb(112, 105, 107)', value: 'rgb(159, 74, 52)', ends: 'rgb(112, 105, 107)',
+    groove: 'rgb(235, 235, 235)', knob: 'rgb(249, 231, 225)',
+    matrix: 'rgb(178, 100, 75)', flash: 'rgb(235, 184, 168)',
+  }, `light Ripple palette keeps coral and readable ink: ${JSON.stringify(lightRipplePalette)}`)
+  const lightRipplePixels = await rippleMatrix()
+  assert.ok(lightRipplePixels?.coral > 40, `real light matrix pixels stay coral: ${JSON.stringify(lightRipplePixels)}`)
+  assert.ok(lightRipplePixels?.ramp > 40, `real light matrix pixels follow the reference coral-to-flash ramp: ${JSON.stringify(lightRipplePixels)}`)
+  await page.screenshot({ path: join(runRoot, 'ripple-light-apex.png') })
+  await slider.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  const { dialog: lightRippleSettingsDialog, settingsPage: lightRippleSettingsPage } = await openStyleSettings()
+  const lightPreviewAccent = await lightRippleSettingsPage.locator('[data-effort-style-option="ripple"] [aria-hidden="true"]')
+    .evaluate((preview) => getComputedStyle(preview).getPropertyValue('--preview-ripple-accent').trim())
+  assert.equal(lightPreviewAccent, '#b2644b', 'Ripple settings preview uses the derived coral accent in light theme')
+  await page.keyboard.press('Escape')
+  await lightRippleSettingsDialog.waitFor({ state: 'detached' })
+  console.log('ok: Ripple card, control, matrix and Settings preview follow distinct Claude palettes in both real host themes')
+
+  await styleConfig('native')
+  await page.screenshot({ path: join(runRoot, 'settings-after-changing.png') })
+  assert.equal(await panel.count(), 0, 'native mode removes the custom panel')
+  const nativeEffortRow = page.getByRole('menuitem', { name: /^(推理等级|Effort)/ })
+  // The DSH root menu was already open behind the custom panel. Check its
+  // state before toggling the trigger, otherwise a second click closes it.
+  if (!(await nativeEffortRow.isVisible().catch(() => false))) await modelTrigger.click()
+  await nativeEffortRow.waitFor({ state: 'visible' })
+  await page.evaluate(() => {
+    window.__dshNativeClickReachedDocument = false
+    document.addEventListener('click', () => { window.__dshNativeClickReachedDocument = true }, { once: true })
+  })
+  await nativeEffortRow.click()
+  const nativeEvent = await page.evaluate(() => window.__dshNativeClickReachedDocument)
+  assert.equal(nativeEvent, true, 'native Effort row click reaches the DSH event path')
+  const nativeOptions = page.getByRole('menuitemradio')
+  await nativeOptions.first().waitFor({ state: 'visible' })
+  assert.ok(await nativeOptions.count() >= 2, 'native DSH Effort pane shows its real selectable levels')
+  const nativeHigh = page.getByRole('menuitemradio', { name: /^High$/i })
+  await nativeHigh.click()
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'high',
+    'Native DSH Effort selection did not persist high')
+  assert.equal(await page.locator('[data-effort-panel="true"]').count(), 0,
+    'native mode does not replace the DSH-provided Effort control')
+
+  await styleConfig('fire')
+  await modelTrigger.click()
+  await page.getByRole('menuitem', { name: /^(推理等级|Effort)/ }).click()
+  await panel.waitFor({ state: 'visible' })
+  assert.equal(await panel.getAttribute('data-slider-style'), 'fire', 'live switch restores the original fire panel')
+  assert.equal(await panel.locator('canvas').count(), 1, 'fire style mounts the WebGL renderer')
+  await panel.getByRole('button', { name: /排查帮助|Troubleshooting/ }).click()
+  assert.equal(await panel.getByRole('tooltip').isVisible(), true)
+  await panel.getByRole('button', { name: /排查帮助|Troubleshooting/ }).click()
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await modelTrigger.click({ timeout: 60000 })
+  await page.getByRole('menuitem', { name: /^(推理等级|Effort)/ }).click()
+  await panel.waitFor({ state: 'visible' })
+  assert.equal(await panel.getAttribute('data-slider-style'), 'fire', 'the changed fire style survives a full DSH reload')
+  assert.equal(await panel.locator('canvas').count(), 1)
 
   const changed = await profile()
   changed.find((entry) => entry.id === 'ui-effort-slider').config.defaultDialect = 'qwen'
@@ -270,9 +912,13 @@ try {
     dsh: runtimeManifest.version, package: packageManifest.version, runDirectory: runRoot,
     isolatedWorkspace: true,
     hostProvisioning: true, scopedClientBoot: true, keyboardSelection: true, persistedSelection: true,
+    sliderStylePersistence: true, liveSliderStyleSwitch: true, nativeEffortPicker: true,
+     claudeStyleReload: true, lightTheme: true, darkTheme: true, ultraNarrowViewport: true,
+    rippleStyleReload: true, ripplePointerClick: true, rippleDragApex: true, rippleReducedMotion: true,
+    ripplePalette: { dark: darkRipplePalette, light: lightRipplePalette, darkPixels: afterRelease, lightPixels: lightRipplePixels },
     modelPreserved: true, narrowViewport: true, liveDialectUpdate: true, mouseSelection: true,
     outsideClick: true, coinstalled: process.env.DSH_TEST_COINSTALL === '1', browserErrors: pageErrors,
-    scope: 'Configuration, model directory and Session selection; no model generation request was sent.',
+    scope: 'Plugin configuration, DSH native Effort selection, theme tokens, model directory and Session selection; no model generation request was sent.',
   }, null, 2), 'utf8')
   console.log(`ALL LIVE DSH ${dshVersion} PROFILE CHECKS PASSED`)
 } catch (error) {

@@ -7,7 +7,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.6.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.7.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -31,6 +31,8 @@ Click the **Effort** row (second row of the official model menu) instead of the 
 ---
 
 > 🆕 **v0.6.0** — Ported to **DSH 0.3.0-rc.1** (`engines.dsh`: `>=0.3.0-rc.1 <0.4.0-0`). DSH 0.3.0's model menu began treating a `pointerdown` inside the panel as an outside click, unmounting the panel mid-drag. The host now isolates the panel's `pointerdown` / `pointerup` / `mousedown` / `mouseup` / `click`; outside-click and Escape still close it. Validated on Windows Edge against an isolated real `dsh web` 0.3.0-rc.1 profile. DSH 0.2.x stays on v0.5.2.
+>
+> 🌊 **v0.7.0** — Adds an independent **Ripple matrix** slider style with tier-specific confirmation bursts and a maximum-level energy matrix; keeps the existing `fire`, `claude` and `native` styles unchanged. The Ripple palette is tuned for coral matrix dots and a warm-white knob in both light and dark themes. Adds persistent slider-style settings and includes upstream license notices in the npm archive.
 >
 > 🔧 **v0.5.2** — Update the DSH development baseline to **0.2.1-rc.5** and validate packed releases on **rc.4 / rc.5**. Fix the stale npm 0.5.1 client artifact that still registered `dsh-effort-slider`, causing duplicate factory registration and a desktop startup reload loop. Packing now rebuilds the client and checks the actual JavaScript registration against the manifest, so a stale unscoped bundle cannot ship again. Mouse dragging now survives catalog refreshes triggered by live effort writes; requests are serialized with only the latest pending level retained, and the current model is checked again before saving.
 >
@@ -67,6 +69,7 @@ Click the **Effort** row (second row of the official model menu) instead of the 
 | 🎚️ Stepless dragging | Continuous 0–100 dragging that writes `reasoningEffort` in real time (16 ms throttle, no request pile-up while dragging) |
 | 🎯 Snap on release | Snaps to the nearest level on release / blur / keyboard end, with one confirmation write |
 | 🔥 WebGL fire trail | Three-pass shaders (ignite → blur → composite); the fire front follows the thumb with spring damping |
+| 🌊 Ripple matrix | Fourth appearance (`ripple`): confirming a new level (click, drag release or keyboard) fires a tier-specific selection burst of rings, sweeps, sparks and light; the maximum level unfolds an energy matrix. The existing `fire`, `claude` and `native` appearances stay unchanged |
 | 🏁 OFF/MAX ticks | First/last levels always show `OFF` / `MAX`; middle levels show the API-returned name |
 | 🎨 Level status | Effort name shown in the panel header, colored/glowing per level; menu row and model-seat trigger keep the same color after closing (v0.2.3) |
 | 🌐 Universal effort | Third-party models without `reasoning` metadata automatically get the universal 5-level scale; pi-ai models get wire-level dictionaries patched in, **hot-applied** (v0.2.0) |
@@ -108,7 +111,7 @@ has no wire effect there:
 | Item | Value |
 | --- | --- |
 | DSH version | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); development types pinned to 0.3.0-rc.1; real isolated `dsh web` profile tested on Windows Edge |
-| Broken on | DSH ≤ 0.1.5 — v0.4.0 targets the `SettingsForms` settings service introduced in 0.2.0 (use v0.3.0 for DSH 0.1.5; v0.2.5 and earlier also import `@deepseek-ai/dsh-client-runtime`, which was removed after 0.1.1-rc.2). **DSH 0.2.x is not supported by v0.6.0 — stay on v0.5.2.** |
+| Broken on | DSH ≤ 0.1.5 — v0.4.0 targets the `SettingsForms` settings service introduced in 0.2.0 (use v0.3.0 for DSH 0.1.5; v0.2.5 and earlier also import `@deepseek-ai/dsh-client-runtime`, which was removed after 0.1.1-rc.2). **DSH 0.2.x is not supported by v0.7.0 — stay on v0.5.2.** |
 | Install mechanism | `dsh plugin --profile web add` (bundle patch + dual half) |
 | Depends on | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) and `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Client module requests | none beyond the platform baseline (`react`, `react-dom/client`, `react/jsx-runtime`) — all DSH imports are type-only and erased |
@@ -117,7 +120,7 @@ has no wire effect there:
 
 ```sh
 # Install from npm (the package listed on deepseek1024.com)
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.6.0
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.7.0
 
 # Or install from GitHub (the committed lib/ artifacts need no local build)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
@@ -151,19 +154,24 @@ A `[effort-slider] intercept row: ...` line in DevTools Console means intercepti
 
 | Item | Details |
 | --- | --- |
-| Plugin options | The plugin's profile entry config (`enabled` / `defaultDialect` / `routes` / `debugReport`); DSH 0.2.1 exposes these as volatile fields through SettingsForms. Changes take effect without a plugin remount. Edit the profile patch if your DSH UI has no generated plugin form |
-| Defaults | `enabled: true`, `defaultDialect: effort`, `debugReport: false` |
+| Plugin options | The plugin's profile entry config (`enabled` / `sliderStyle` / `defaultDialect` / `routes` / `debugReport`); DSH exposes volatile fields through SettingsForms. `sliderStyle` is persisted and updates the client live: `fire` keeps the existing WebGL flame panel (default), `native` hands the Effort row back to DSH, `claude` (persisted key) keeps the existing theme-aware Matrix slider, and `ripple` selects the separate Ripple matrix appearance. Changes take effect without a plugin remount. |
+| Defaults | `enabled: true`, `sliderStyle: fire`, `defaultDialect: effort`, `debugReport: false` |
 | Environment variables | None of its own; follows DSH's `DSH_HOME` resolution |
 | Sensitive items | None — no keys, tokens, or credentials are read or stored |
 
 ```yaml
 effort-slider:
   enabled: true          # provisioning master switch
+  sliderStyle: fire      # fire (original), native (DSH menu), claude (existing Matrix slider), ripple (Ripple matrix)
   defaultDialect: effort # global default wire dialect
   routes:
     my-gateway: deepseek # per-route override
   debugReport: false     # per-run provisioning report (route/model/dialect/write-or-skip) + per-request effort trace (llm/stream) in the host log
 ```
+
+Choose **Slider style** in this plugin's DSH settings form. The choice is saved by DSH and survives page reloads. Native mode uses DSH's own level picker; the custom appearances share the same model directory and effort writer. **Matrix slider** (`claude`) keeps its existing implementation, taking visual inspiration from the compact effort control in [dsh-claude-style](https://github.com/Nwflower/dsh-claude-style) (MIT), with a lit dot-matrix gauge, a slim vertical knob and a filled groove that follow DSH's light/dark palette and reduced-motion preference.
+
+**Ripple matrix** (`ripple`) is a separate fourth appearance that leaves those three unchanged. Confirming a new level — by clicking, releasing a drag, or using the keyboard — fires a tier-specific selection burst. The lowest tier settles with a quiet inward ring; successive tiers add one or two light sweeps, a glow wave, staggered rings and four to eight sparks; the apex tier fires a double halo with eight crown sparks. Dragging through levels updates the tier presentation immediately but does not replay the burst; only releasing on a different level confirms it. Clicking the current level, restoring the provider default, or receiving a host echo does not replay the burst. Reaching the maximum level unfolds the existing theme-aware apex canvas dot-matrix field on the track, even while dragging, and keeps it while the maximum level stays active. The effort-level FX and strength helpers are adapted from the same upstream effort picker under MIT. Ripple inherits DSH's light/dark colors through local tokens; with reduced motion enabled the burst animation is cleared and the apex matrix stays as a still redraw, while hiding the page pauses animation and restoring it does not replay the burst.
 
 ## Permissions & Data
 
@@ -250,7 +258,13 @@ The hot-update bridge feature-detects DSH 0.2.1's internal HMR transaction conte
 ## License & Security
 
 **License**: BSD-3-Clause — see [LICENSE](LICENSE).
-The UI implementation references the aurora skin of the community dsh-ui-web project (BSD-3-Clause); full upstream notices and license texts are in
+The fire slider and effort-menu integration reference the aurora skin of the
+community dsh-ui-web project (Apache-2.0 upstream repository and BSD-3-Clause
+aurora package). The existing Claude matrix and compact slider reference
+[dsh-claude-style](https://github.com/Nwflower/dsh-claude-style) (MIT). The
+separate Ripple matrix appearance also adapts that project's MIT-licensed
+effort-level selection FX (halo, sparks and light sweep), strength helpers and
+maximum-level energy-matrix treatment. Full upstream notices and license texts are in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 **Security**: this plugin reads no credentials and sends nothing over the network (only talks to the local DSH). To report a security issue privately, use GitHub's **Report a vulnerability** on the Security tab — do not open a public issue with exploit details.
