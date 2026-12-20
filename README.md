@@ -123,11 +123,13 @@
 
 ## 安装 / 卸载
 
+> **v0.9.0 发布状态：** 源码已推送，GitHub `v0.9.0` Release 已发布；npm 发布被当前账号的一次性密码要求以 `EOTP` 拒绝，`0.9.0` **尚未上线 npm**。请先使用下方 GitHub 命令；只有 npm 发布成功并读回后才能使用 `@txc2768651338/dsh-effort-slider@0.9.0` 的 npm 安装命令。
+
 ```sh
-# npm
+# npm（仅在 npm registry 已发布 0.9.0 后）
 dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.9.0
 
-# 或直接从 GitHub 安装（lib/ 构建产物已提交，无需本地构建）
+# 当前可用：直接从 GitHub 安装（lib/ 构建产物已提交，无需本地构建）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
 
 # 或本地构建后从检出目录安装

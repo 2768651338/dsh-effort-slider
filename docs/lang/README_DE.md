@@ -95,11 +95,10 @@ Dialekt hat dort also keine Draht-Wirkung:
 
 ## Installation / Deinstallation
 
-```sh
-# npm
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.9.0
+> **Veröffentlichungsstatus v0.9.0:** Der Quellcode ist gepusht und das GitHub-Release `v0.9.0` ist veröffentlicht. Die npm-Veröffentlichung wurde wegen der geforderten Einmal-Anmeldung mit `EOTP` abgelehnt; `0.9.0` ist **noch nicht auf npm verfügbar**. Verwenden Sie bis dahin die GitHub-Installation unten.
 
-# Oder von GitHub installieren (die committeten lib/-Artefakte brauchen keinen lokalen Build)
+```sh
+# Derzeit verfügbar: von GitHub installieren (die committeten lib/-Artefakte brauchen keinen lokalen Build)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
 
 # Oder lokal bauen und aus einem Checkout installieren

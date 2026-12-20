@@ -93,11 +93,10 @@
 
 ## 설치 / 제거
 
-```sh
-# npm
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.9.0
+> **v0.9.0 게시 상태:** 소스는 푸시되었고 GitHub `v0.9.0` 릴리스는 게시되었습니다. 현재 계정에서 일회용 비밀번호를 요구해 npm 게시가 `EOTP`로 거부되었으며, `0.9.0`은 **아직 npm에 게시되지 않았습니다**. 그 전까지는 아래 GitHub 설치를 사용하세요.
 
-# 또는 GitHub에서 설치（lib/ 빌드 산출물이 커밋되어 있어 로컬 빌드 불필요）
+```sh
+# 현재 사용 가능: GitHub에서 설치（lib/ 빌드 산출물이 커밋되어 있어 로컬 빌드 불필요）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
 
 # 또는 로컬 빌드 후 체크아웃에서 설치

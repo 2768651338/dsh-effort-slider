@@ -95,11 +95,10 @@ pi-ai, então o dialeto não tem efeito no protocolo ali:
 
 ## Instalação / Desinstalação
 
-```sh
-# npm
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.9.0
+> **Estado da publicação da v0.9.0:** o código-fonte foi enviado e a versão `v0.9.0` do GitHub está publicada. A publicação no npm foi recusada com `EOTP` porque a conta exige uma senha de uso único; a `0.9.0` **ainda não está disponível no npm**. Por enquanto, use a instalação do GitHub abaixo.
 
-# Ou instalar do GitHub (os artefatos de lib/ estão commitados, sem build local necessário)
+```sh
+# Disponível agora: instalar do GitHub (os artefatos de lib/ estão commitados, sem build local necessário)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
 
 # Ou construir localmente e instalar a partir de um checkout

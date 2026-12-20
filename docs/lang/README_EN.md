@@ -117,11 +117,13 @@ has no wire effect there:
 
 ## Install / Uninstall
 
+> **v0.9.0 publication status:** The source is pushed and the GitHub `v0.9.0` Release is published; npm publication was rejected with `EOTP` because the current account requires a one-time password, so `0.9.0` is **not yet live on npm**. Use the GitHub command below for now. Use the npm install command for `@txc2768651338/dsh-effort-slider@0.9.0` only after publication succeeds and is read back from the registry.
+
 ```sh
-# npm
+# npm (only after 0.9.0 is published to the npm registry)
 dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.9.0
 
-# Or install directly from GitHub (the committed lib/ artifacts need no local build)
+# Available now: install directly from GitHub (the committed lib/ artifacts need no local build)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
 
 # Or build locally and install from a checkout

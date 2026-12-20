@@ -6,7 +6,7 @@
 - 真实宿主历史记录：DeepSeek Harness `0.3.0-rc.1` 与 `0.3.0-rc.3`（各自隔离的 `dsh web` profile）；2026-12-18 的 r3/r4/r5/r6 安装与验收详见 §9–§13。2026-12-19 按用户参考修正 Ripple 配色为 r7，隔离 rc.1 真实浏览器验收及活动 desktop profile 安装见 §14；活动 desktop 窗口未做视觉点击复核。
 - 隔离工作区：rc.1 默认 `<isolated-workspace>`；历史初版 r5 的 rc.3 使用 `<legacy-isolated-workspace>`；最终 r6 reviewed 的 rc.1/rc.3 证据均由 `test/workspace.mjs` 解析到 `<isolated-workspace>`，见 §13.3。
 
-> **当前工作区状态（v0.9.0 发布候选）**：当前源码与包版本已升为 `0.9.0`，包含十五种可选 `sliderStyle`（在 `0.8.0` 的五种之外增加 `aurora`、`pixel`、`coral`、`inset`、`orbit`、`glass`、`vinyl`、`ink`、`tide`、`origami`），默认仍为 `fire`，运行宿主范围仍为 `>=0.3.0-rc.1 <0.4.0-0`。§16–§19 保留此前运行与 `0.8.0` 候选阶段的真实宿主证据，不代替 `0.9.0` 的提交、归档和发布回执。本次发布的本地验证、包清单、推送/Release/npm 回读与清理见 §20。
+> **当前状态（v0.9.0 已推送并发布 GitHub Release，npm 尚待账号验证）**：当前源码与包版本为 `0.9.0`，包含十五种可选 `sliderStyle`（在 `0.8.0` 的五种之外增加 `aurora`、`pixel`、`coral`、`inset`、`orbit`、`glass`、`vinyl`、`ink`、`tide`、`origami`），默认仍为 `fire`，运行宿主范围仍为 `>=0.3.0-rc.1 <0.4.0-0`。§16–§19 保留此前运行与 `0.8.0` 候选阶段的真实宿主证据，不代替 `0.9.0` 的回执。本次发布的本地验证、包清单、推送、Release 与 npm 被 EOTP 阻断的读回见 §20；npm 上线前只使用 GitHub 安装命令。
 
 ## 1. 结论
 
@@ -588,4 +588,11 @@ DSH_TEST_TEMP=<legacy-isolated-workspace>\process-temp
 ### 20.3 真实宿主验证的适用范围与限制
 
 - `0.9.0` 与 §19 的十款新增样式共享同一组构建产物哈希；§19 的隔离真实宿主证据来自 Windows 上的 DSH `0.3.0-rc.1`、Chromium、隔离 profile 与真实 npm 预装 runtime，覆盖设置切换、Home/End 键盘持久化、重载、计算样式、Web Animations、减少动态效果及 20 张明暗实际截图。它不等同于在活动桌面 profile 上逐个点选十款新外观，也不代表已验证 rc.3、Firefox/Safari、其他操作系统或移动设备；未向真实模型发请求。
-- 升版后的本地构建/类型检查/自动化回归见 §20.2。GitHub 推送、`v0.9.0` Release、npm 线上发布与读回在完成后补记于 §20.4；未执行的步骤不得当作已完成。
+- 升版后的本地构建/类型检查/自动化回归见 §20.2。GitHub 推送、`v0.9.0` Release 与 npm 的 EOTP 拒绝回执见 §20.4；npm 尚未发布，不得将后续发布步骤当作已完成。
+
+### 20.4 推送、Release 与 npm 状态读回
+
+- `git commit` 创建发布提交 `eea3b721c1284c7d883fcc568096c36c2d5fae08`（`feat: expand slider appearances and release v0.9.0`，42 个文件）；`git push origin main` 将远端 `main` 从 `e963615` 快进到 `eea3b72`。附注标签 `v0.9.0` 指向该验证提交并已推送。GitHub Release 标题为 `v0.9.0 — 十五种滑块外观 / Fifteen slider appearances`，由 `gh release create v0.9.0 --latest` 创建；`gh release view` 读回 `https://github.com/2768651338/dsh-effort-slider/releases/tag/v0.9.0`、`isDraft:false`、`isPrerelease:false`、`publishedAt:2026-12-20T09:34:09Z`、`tagName:v0.9.0`。Release 正文同时含 `## 中文` 与 `## English`，记录功能、兼容/升级、验证、限制及 npm 尚未发布；无上传资产。发布后的文档回执提交会比标签更新，不能把标签误称为包含这些后续文字提交。
+- 实际执行 `npm publish --access public --json`，触发 `prepack`（重新构建及 `PACKAGE CONFIG SPEC PASSED`），随后 npm 在客户端以 `EOTP` 拒绝上传：`This operation requires a one-time password`。命令退出 `1`；npm 同时提示 `repository.url` 可规范化，本次后续提交已改为 `git+https://github.com/2768651338/dsh-effort-slider.git`，不宣称该元数据修正已进入此前标签。错误输出中的浏览器验证地址已被 npm 自身掩码为 `***`，未在文档或日志中保留验证码、令牌或验证链接。
+- 失败后立即用 `npm view '@txc2768651338/dsh-effort-slider@0.9.0' version --json` 独立读回，退出 `1` / `E404` / `No match found for version 0.9.0`。因此 npm registry **没有 0.9.0**，没有线上 tarball、provenance 或发布回执，上一次发布的 `0.8.0` 状态不变。`pnpm build` 在 `prepack` 中重新生成的文件与已提交字节一致，`git status` 没有产品源码残留改动。该失败不是代码/测试失败；重试需要账号持有人在本机 npm 的受保护交互流程中完成一次性密码验证，或由账号管理员配置合适的发布凭据，之后可用同一版本 `0.9.0` 重试，因为 registry 中不存在该版本。
+- 由于 npm 尚未上线，本提交将中文、英文及其他语言 README 临时标记为“GitHub 可用，npm 0.9.0 待发布”，避免安装说明指向不存在的 npm 版本；成功发布并读回后应移除该临时警示、恢复 npm 安装状态并再次更新 Release 正文与本节。剩余发布状态未完成，不能最终宣称三处均已交付。
