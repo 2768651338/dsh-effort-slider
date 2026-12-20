@@ -789,6 +789,112 @@ await pause10(120)
 const firePanel = styleHost?.querySelector('[data-effort-panel="true"]')
 assert(firePanel?.dataset.sliderStyle === 'fire' && firePanel.querySelector('canvas') !== null,
   'default fire style restores its original renderer')
+// ---- visual compact variants share native range input, ARIA, directory writes and tier feedback ----
+const visualVariants = ['aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass', 'vinyl', 'ink', 'tide', 'origami']
+const setNativeRangeValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+const waitForDirectoryEffort = async (expected) => {
+  const deadline = Date.now() + 2000
+  while (directory.store.getSnapshot().current?.reasoningEffort !== expected && Date.now() < deadline) {
+    await pause10(10)
+  }
+  return directory.store.getSnapshot().current?.reasoningEffort === expected
+}
+const initialVariantInput = firePanel?.querySelector('input[type="range"]')
+if (initialVariantInput !== null && initialVariantInput !== undefined) {
+  setNativeRangeValue.call(initialVariantInput, '0')
+  initialVariantInput.dispatchEvent(new window.Event('input', { bubbles: true }))
+  await pause10(100)
+}
+for (const variant of visualVariants) {
+  styleRef.set(variant)
+  await pause10(100)
+  const variantPanel = styleHost?.querySelector('[data-effort-panel="true"]')
+  assert(variantPanel?.dataset.sliderStyle === variant && variantPanel.dataset.effortVisualVariant === variant
+    && variantPanel.querySelector('[data-effort-surface="true"]')?.dataset.effortVisual === variant,
+    `${variant} live-switches the open panel to its own visual surface`)
+  assert(variantPanel?.querySelector('canvas') === null,
+    `${variant} never mounts the WebGL fire canvas`)
+  const variantInput = variantPanel?.querySelector('input[type="range"]')
+  assert(variantInput?.min === '0' && variantInput.max === '100' && variantInput.step === '1'
+    && variantInput.disabled === false && variantInput.getAttribute('aria-label') === '思考强度'
+    && variantInput.getAttribute('aria-valuetext') === 'Low',
+    `${variant} keeps the native accessible range input and current tier announcement`)
+  assert(variantPanel?.dataset.effortStage === 'low' && variantPanel?.dataset.effortLevel === '0',
+    `${variant} marks the starting tier as low`)
+  const lowFill = variantPanel?.querySelector('[data-effort-variant-fill="true"]')
+  const lowDecor = variantPanel?.querySelector('[data-effort-variant-decor="true"]')
+  assert(lowFill !== null && lowFill !== undefined && lowDecor !== null && lowDecor !== undefined
+    && /\d+(?:\.\d+)? \* \(100% - 28px\)/.test(lowFill.getAttribute('style') ?? ''),
+    `${variant} renders a decorative fill aligned to the native 28px thumb travel (${lowFill?.getAttribute('style')})`)
+  assert((lowDecor?.querySelector('[data-effort-variant="orbit"]') !== null) === (variant === 'orbit'),
+    `${variant} renders the orbit ring only for the orbit style`)
+  const lowWaves = lowDecor?.querySelectorAll('[data-effort-variant="wave"]') ?? []
+  assert((lowWaves.length === 1) === (variant === 'coral')
+    && (variant !== 'coral' || lowWaves[0].querySelectorAll('i').length === 2),
+    `${variant} renders the paired coral ripple only for the coral style`)
+  assert((lowDecor?.querySelector('[data-effort-variant="ink"]') !== null) === (variant === 'ink'),
+    `${variant} renders the ink halo only for the ink style`)
+  const lowTides = lowDecor?.querySelectorAll('[data-effort-variant="tide"]') ?? []
+  assert((lowTides.length === 1) === (variant === 'tide')
+    && (variant !== 'tide' || lowTides[0].querySelectorAll('i').length === 3),
+    `${variant} renders three tide bubbles only for the tide style`)
+  assert(lowDecor?.querySelector('[data-effort-variant="sweep"]') === null,
+    `${variant} does not sweep at a non-maximum tier`)
+  assert(ownStyle.textContent.includes(`data-slider-style=${variant}`),
+    `${variant} has its own scoped style rules`)
+  const selectionsBefore = directory.selections.length
+  if (variantInput !== null && variantInput !== undefined) {
+    setNativeRangeValue.call(variantInput, '100')
+    variantInput.dispatchEvent(new window.Event('input', { bubbles: true }))
+  }
+  assert(await waitForDirectoryEffort('ultra') && directory.selections.length > selectionsBefore
+    && directory.selections.at(-1)?.provider === 'p1' && directory.selections.at(-1)?.model === 'm1'
+    && directory.selections.at(-1)?.reasoningEffort === 'ultra',
+    `${variant} native input writes the maximum tier through the shared directory`)
+  await pause10(120)
+  const maxPanel = styleHost?.querySelector('[data-effort-panel="true"]')
+  assert(maxPanel?.dataset.effortStage === 'apex' && maxPanel?.dataset.effortLevel === '3',
+    `${variant} marks the maximum tier as apex`)
+  assert(/calc\(1(?:\.0+)? \* \(100% - 28px\)\)/.test(
+    maxPanel?.querySelector('[data-effort-variant-fill="true"]')?.getAttribute('style') ?? '',
+  ),
+    `${variant} fill reaches the far end of the native thumb travel at maximum`)
+  assert((maxPanel?.querySelector('[data-effort-variant="sweep"]') !== null) === (variant === 'aurora' || variant === 'origami'),
+    `${variant} plays the short sweep only for aurora and origami at maximum`)
+  assert((maxPanel?.querySelector('[data-effort-variant="orbit"]') !== null) === (variant === 'orbit'),
+    `${variant} keeps its orbit indicator at maximum only for orbit`)
+  const maxWaves = maxPanel?.querySelectorAll('[data-effort-variant="wave"]') ?? []
+  assert((maxWaves.length === 1) === (variant === 'coral'),
+    `${variant} keeps the coral ripple at maximum only for coral`)
+  assert((maxPanel?.querySelector('[data-effort-variant="ink"]') !== null) === (variant === 'ink'),
+    `${variant} keeps its ink halo at maximum only for ink`)
+  const maxTides = maxPanel?.querySelectorAll('[data-effort-variant="tide"]') ?? []
+  assert((maxTides.length === 1) === (variant === 'tide')
+    && (variant !== 'tide' || maxTides[0].querySelectorAll('i').length === 3),
+    `${variant} keeps its rising bubbles at maximum only for tide`)
+  assert(maxPanel?.querySelector('input[type="range"]')?.getAttribute('aria-valuetext') === 'Ultracode',
+    `${variant} announces the committed maximum tier name`)
+  if (variant === 'coral' && maxPanel !== null && maxPanel !== undefined) {
+    const coralInput = maxPanel.querySelector('input[type="range"]')
+    coralInput?.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 40 }))
+    coralInput?.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: 105, clientY: 40 }))
+    await pause10(30)
+    assert(maxPanel.hasAttribute('data-dragging') && maxPanel.querySelector('[data-effort-variant="wave"]') === null,
+      'coral ripple is suppressed while dragging')
+    coralInput?.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true }))
+    await pause10(100)
+    assert(!maxPanel.hasAttribute('data-dragging')
+      && maxPanel.querySelector('[data-effort-variant="wave"]')?.querySelectorAll('i').length === 2,
+      'coral ripple restarts its paired rings when the maximum is committed')
+  }
+  const resetInput = styleHost?.querySelector('[data-effort-panel="true"] input[type="range"]')
+  if (resetInput !== null && resetInput !== undefined) {
+    setNativeRangeValue.call(resetInput, '0')
+    resetInput.dispatchEvent(new window.Event('input', { bubbles: true }))
+  }
+  assert(await waitForDirectoryEffort('low'), `${variant} can be moved back to the low tier for the next style`)
+  await pause10(120)
+}
 // ---- upstream-faithful ripple matrix remains an independent fourth style ----
 directory.set({ ...directory.store.getSnapshot(), current: {
   provider: 'p1', model: 'm1', reasoningEffort: 'low',
@@ -1345,11 +1451,11 @@ settingsRoot.render(React.createElement(slotRegistration.component, { form: slot
 await pause10(100)
 assert(settingsContainer.querySelector('[data-effort-settings="true"]')?.getAttribute('data-current-style') === 'claude',
   'settings page surfaces the persisted Claude choice')
-assert([...settingsContainer.querySelectorAll('input[type="radio"]')].map((input) => input.value).join(',') === 'fire,claude,native,ripple,codex',
-  'settings page offers all five slider styles')
+assert([...settingsContainer.querySelectorAll('input[type="radio"]')].map((input) => input.value).join(',') === 'fire,claude,native,ripple,codex,aurora,pixel,coral,inset,orbit,glass,vinyl,ink,tide,origami',
+  'settings page offers all fifteen slider styles')
 const settingsText = settingsContainer.textContent ?? ''
-assert(['火焰滑块', '矩阵滑块', 'DSH 原生', '涟漪矩阵', 'Codex 流光'].every((name) => settingsText.includes(name)),
-  'settings page names all five slider styles')
+assert(['火焰滑块', '矩阵滑块', 'DSH 原生', '涟漪矩阵', 'Codex 流光', '极光流线', '像素刻度', '珊瑚暖光', '嵌入凹槽', '轨道环', '玻璃透镜', '黑胶唱片', '水墨朱印', '潮汐波光', '折纸棱光'].every((name) => settingsText.includes(name)),
+  'settings page names all fifteen slider styles')
 assert(!settingsText.includes('Claude'), 'settings page does not expose the retired vendor display name')
 assert(settingsContainer.querySelector('[data-effort-settings="true"]')?.className.length > 0
   && settingsContainer.querySelector('legend')?.textContent?.length > 0,
@@ -1368,6 +1474,20 @@ await pause10(100)
 assert(savedStyles.at(-1)?.[0] === 'sliderStyle' && savedStyles.at(-1)?.[1] === 'codex'
   && codexSetting?.checked === true,
   'settings page saves and selects the new Codex glow style')
+for (const [value, name] of [
+  ['aurora', '极光流线'], ['pixel', '像素刻度'], ['coral', '珊瑚暖光'],
+  ['inset', '嵌入凹槽'], ['orbit', '轨道环'], ['glass', '玻璃透镜'],
+  ['vinyl', '黑胶唱片'], ['ink', '水墨朱印'], ['tide', '潮汐波光'], ['origami', '折纸棱光'],
+]) {
+  const choice = settingsContainer.querySelector(`input[type="radio"][value="${value}"]`)
+  assert(choice !== null && settingsText.includes(name), `settings page exposes ${value} with its localized name`)
+  choice?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+  await pause10(100)
+  assert(savedStyles.at(-1)?.[0] === 'sliderStyle' && savedStyles.at(-1)?.[1] === value
+    && choice?.checked === true
+    && settingsContainer.querySelector('[data-effort-settings="true"]')?.getAttribute('data-current-style') === value,
+    `settings page saves and selects the ${value} style`)
+}
 failSettingsSave = true
 settingsContainer.querySelector('input[type="radio"][value="claude"]')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 await pause10(100)

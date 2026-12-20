@@ -11,22 +11,22 @@
 
 # dsh-effort-slider
 
-> **面向 DeepSeek Harness 的可配置推理强度控制插件** —— 提供 `fire`（火焰）、`claude`（矩阵）、`ripple`（涟漪矩阵）、`codex`（Codex 流光）和 `native` 五种滑块样式，样式可持久化，第三方模型也能获得真实的协议级推理强度控制。
+> **面向 DeepSeek Harness 的可配置推理强度控制插件** —— 提供 `fire`（火焰）、`claude`（矩阵）、`ripple`（涟漪矩阵）、`codex`（Codex 流光）、`aurora`、`pixel`、`coral`、`inset`、`orbit`、`glass`、`vinyl`（黑胶）、`ink`（水墨）、`tide`（潮汐）、`origami`（折纸）和 `native` 十五种滑块样式，样式可持久化，第三方模型也能获得真实的协议级推理强度控制。
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.8.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.9.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
 
 <br>
 
-点击模型菜单（官方 root 菜单第二行）的 **「推理等级」**即可打开插件面板。样式可在 DSH 设置中选择，拖动 OFF 到 MAX，松手后吸附到支持的档位。`fire` 提供 WebGL 火焰效果，`claude` 提供矩阵滑块，`ripple` 提供分档确认特效和最高档能量矩阵，`codex` 提供蓝紫渐变轨道、白色圆钮与最高档星点绽光，`native` 则交回 DSH 原生选择器。宿主侧还能为自定义第三方模型补齐推理元数据和 wire 方言，并可通过 `debugReport` 查看诊断信息。
+点击模型菜单（官方 root 菜单第二行）的 **「推理等级」**即可打开插件面板。样式可在 DSH 设置中选择，拖动 OFF 到 MAX，松手后吸附到支持的档位。`fire` 提供 WebGL 火焰效果，`claude` 提供矩阵滑块，`ripple` 提供分档确认特效和最高档能量矩阵，`codex` 提供蓝紫渐变轨道、白色圆钮与最高档星点绽光，`aurora` 是青蓝至紫色渐变轨道与最高档扫光，`pixel` 是像素网格与扫描光，`coral` 是珊瑚暖色表盘与确认波纹，`inset` 是机加工内嵌凹槽，`orbit` 是环绕节点的轨道环，`glass` 是磨砂玻璃胶囊，`vinyl` 是琥珀色沟槽与迷你黑胶旋钮，`ink` 是宣纸墨迹与朱砂印章方钮，`tide` 是深海青碧轨道与随浪气泡，`origami` 是彩纸折面与风筝切面旋钮，`native` 则交回 DSH 原生选择器。宿主侧还能为自定义第三方模型补齐推理元数据和 wire 方言，并可通过 `debugReport` 查看诊断信息。
 
 [功能](#功能) · [兼容性](#兼容性) · [安装 / 卸载](#安装--卸载) · [快速开始](#快速开始) · [配置](#配置) · [权限与数据](#权限与数据) · [工作原理](#工作原理) · [常见问题](#常见问题) · [开发](#开发) · [项目文档](#项目文档)<br>
 
-**演示截图**——五种滑块样式（均取最高档）：
+**演示截图**——以下为既有五种滑块样式（均取最高档）：
 
 | `fire` — WebGL 火焰 | `claude` — 矩阵滑块 |
 | --- | --- |
@@ -39,6 +39,24 @@
 | `codex` — Codex 流光 |
 | --- |
 | <img src="assets/screenshots/slider-codex.png" alt="codex 样式：最高档的蓝紫流光轨道、星点与紫色绽光" width="360"> |
+
+**十种新增样式实机截图**——浅色主题、最高档；取自隔离 DSH `0.3.0-rc.1` 的真实 Chromium 界面：
+
+| `aurora` — 极光流线 | `pixel` — 像素刻度 | `coral` — 珊瑚暖光 |
+| --- | --- | --- |
+| <img src="assets/screenshots/slider-aurora.png" alt="极光流线：青蓝至紫色渐变轨道与浅色圆钮" width="281"> | <img src="assets/screenshots/slider-pixel.png" alt="像素刻度：像素网格、蓝色分段轨道与方形白色旋钮" width="281"> | <img src="assets/screenshots/slider-coral.png" alt="珊瑚暖光：桃色表面、珊瑚渐变轨道与暖色圆钮" width="281"> |
+| `inset` — 嵌入凹槽 | `orbit` — 轨道环 | `glass` — 玻璃透镜 |
+| <img src="assets/screenshots/slider-inset.png" alt="嵌入凹槽：银灰内嵌轨道与凸起金属旋钮" width="281"> | <img src="assets/screenshots/slider-orbit.png" alt="轨道环：深蓝底卡片、蓝紫节点与环绕光环" width="281"> | <img src="assets/screenshots/slider-glass.png" alt="玻璃透镜：乳白半透明表面、蓝紫粉光管与半透明圆钮" width="281"> |
+
+第二批四款：
+
+| `vinyl` — 黑胶唱片 | `ink` — 水墨朱印 | `tide` — 潮汐波光 |
+| --- | --- | --- |
+| <img src="assets/screenshots/slider-vinyl.png" alt="黑胶唱片：暖色唱片封套、琥珀金沟槽轨道与黑胶旋钮" width="281"> | <img src="assets/screenshots/slider-ink.png" alt="水墨朱印：浅暖宣纸底、墨色轨道与朱砂红印章方钮" width="281"> | <img src="assets/screenshots/slider-tide.png" alt="潮汐波光：深海青碧轨道、流动浪花高光与海玻璃卵石旋钮" width="281"> |
+| `origami` — 折纸棱光 | | |
+| <img src="assets/screenshots/slider-origami.png" alt="折纸棱光：柔和纸面、彩纸渐变轨道与风筝形切面旋钮" width="281"> | | |
+
+同组深色主题的真实截图以 `-dark.png` 为后缀保存在 [`assets/screenshots`](assets/screenshots)。键盘操作后截图保留了焦点描边；颜色、构图和动效仍以上述真实宿主验证为准。
 
 
 
@@ -55,6 +73,8 @@
 | 🔥 WebGL 火焰跟随 | 三通道着色器（点火 → 模糊 → 合成），火焰前沿以弹簧阻尼跟随滑块 |
 | 🌊 涟漪矩阵 | 独立外观（`ripple`）：确认新档（点击、拖动松手或键盘切档）时按档位强弱释放光环、扫光、火花与光波；最高档展开能量矩阵。既有 `fire`、`claude`、`native` 的外观与行为保持不变 |
 | ✨ Codex 流光 | 第五种外观（`codex`）：紧凑圆角卡片，浅色白底配中性文字、深色炭灰底配近白文字，普通档为蓝色进度轨；仅当前档位 `id === 'max'` 时渐变为蓝紫流光并点亮 18 颗漂移星点与紫色流动辉光，进入最高档瞬间白色圆钮周围绽出 12 枚粒子。指针拖动仅预览，松手或键盘确认才写入；减少动态效果时保留静态最高档轨道 |
+| 🎨 六种紧凑外观 | `aurora`：青蓝→紫色轨道、玻璃高光与最高档一次扫光；`pixel`：像素网格、方形刻度与旋钮、随档位加速的扫描光；`coral`：珊瑚桃色暖调、带刻度圆钮与确认非默认档位时的双圈波纹；`inset`：随主题切换的内嵌凹槽与凸起金属质感旋钮；`orbit`：固定深空底色的旋转轨道环，最高档提速并展开第二轨道与蓝紫辉光；`glass`：支持背景模糊的磨砂胶囊、蓝紫粉渐变光管与半透明圆钮。六种样式共用原生 range 输入、键盘操作和无障碍语义 |
+| 🎨 四种新外观 | `vinyl`：暖色封套内的琥珀沟槽与迷你黑胶旋钮，扫光随档位加快；`ink`：宣纸细纹、墨迹轨道与朱砂方钮，墨晕柔和呼吸；`tide`：深海青碧轨道、流动浪花高光与海玻璃卵石旋钮，气泡从旋钮旁上浮；`origami`：彩纸折面轨道、风筝切面旋钮与随档位加速的棱光。四款共用原生 range 输入、键盘操作和无障碍语义 |
 | 🏁 OFF/MAX 刻度 | 首尾档位固定显示 `OFF` / `MAX`，中间档位显示 API 返回名 |
 | 🎨 档位状态 | 档位名实时显示在面板头部并随档位切换颜色/辉光；关闭面板后菜单行与模型座位入口按钮（「模型 · 档位」）同色保持（v0.2.3） |
 | 🌐 通用思考强度 | 未声明 `reasoning` 元数据的第三方模型自动获得通用 5 档刻度；pi-ai 模型自动补写线级字典，**热生效**（v0.2.0） |
@@ -96,7 +116,7 @@
 | 项目 | 值 |
 | --- | --- |
 | DSH 版本 | **0.3.0-rc.1**（`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`）；开发类型固定 0.3.0-rc.1，Windows 上以隔离的真实 `dsh web` profile 验收 |
-| 不再支持 | DSH ≤ 0.1.5 —— v0.4.0 面向 0.2.0 引入的 `SettingsForms` settings 服务（DSH 0.1.5 请使用 v0.3.0；v0.2.5 及更早还导入了 `@deepseek-ai/dsh-client-runtime`，该包在 0.1.1-rc.2 之后已被移除）。**v0.8.0 不支持 DSH 0.2.x，请停留在 v0.5.2。** |
+| 不再支持 | DSH ≤ 0.1.5 —— v0.4.0 面向 0.2.0 引入的 `SettingsForms` settings 服务（DSH 0.1.5 请使用 v0.3.0；v0.2.5 及更早还导入了 `@deepseek-ai/dsh-client-runtime`，该包在 0.1.1-rc.2 之后已被移除）。**v0.9.0 不支持 DSH 0.2.x，请停留在 v0.5.2。** |
 | 安装机制 | `dsh plugin --profile web add`（bundle patch + 双半区） |
 | 依赖 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）与 `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）；宿主：`ctx.llm`、`ctx.settings`（`SettingsForms`） |
 | 客户端模块请求 | 除平台基座（`react` / `react-dom/client` / `react/jsx-runtime`）外无任何请求 —— 所有 DSH import 都是纯类型、打包时被擦除 |
@@ -104,10 +124,10 @@
 ## 安装 / 卸载
 
 ```sh
-# npm 目标版本；0.8.0 尚未发布（发布被本机凭据阻塞，见 docs/verification-slider-style.md §18）。发布后使用：
-# dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.8.0
+# npm
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.9.0
 
-# 当前可直接从 GitHub 安装（lib/ 构建产物已提交，无需本地构建）
+# 或直接从 GitHub 安装（lib/ 构建产物已提交，无需本地构建）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
 
 # 或本地构建后从检出目录安装
@@ -141,7 +161,7 @@ DevTools Console 出现 `[effort-slider] intercept row: ...` 表示拦截成功�
 | 项目 | 详情 |
 | --- | --- |
 | 插件级选项 | 插件的 profile entry 配置（`enabled` / `sliderStyle` / `defaultDialect` / `routes` / `debugReport`）；DSH 经 SettingsForms 展示 volatile 字段，保存后无需重挂载即生效 |
-| 滑块样式 | `fire`：现有火焰面板（默认）；`native`：DSH 原生等级菜单；`claude`（持久化键名）：现有的主题感知矩阵滑块，保持不变；`ripple`：涟漪矩阵，确认新档时释放切档光环、火花与扫光，最高档展开能量矩阵；`codex`：Codex 流光，按亮/暗主题使用白色或炭灰卡片，普通档蓝色填充，只有明确处于最高档时才点亮蓝紫流光、漂移星点与紫色辉光。设置会持久保存，并实时同步到当前页面 |
+| 滑块样式 | `fire`：现有火焰面板（默认）；`native`：DSH 原生等级菜单；`claude`（持久化键名）：现有的主题感知矩阵滑块，保持不变；`ripple`：涟漪矩阵，确认新档时释放切档光环、火花与扫光，最高档展开能量矩阵；`codex`：Codex 流光，按亮/暗主题使用白色或炭灰卡片，普通档蓝色填充，只有明确处于最高档时才点亮蓝紫流光、漂移星点与紫色辉光；`aurora`：青紫渐变光晕；`pixel`：像素网格与方形旋钮；`coral`：珊瑚暖色与圆润旋钮；`inset`：内嵌凹槽与凸起旋钮；`orbit`：轨道环与蓝紫节点；`glass`：磨砂玻璃与半透明高光；`vinyl`：黑胶唱片与琥珀沟槽；`ink`：水墨朱印与宣纸墨晕；`tide`：深海潮汐与上浮气泡；`origami`：纸艺切面与棱光彩带。设置会持久保存，并实时同步到当前页面 |
 | 默认值 | `enabled: true`，`sliderStyle: fire`，`defaultDialect: effort`，`debugReport: false` |
 | 环境变量 | 无自有变量，遵循 DSH 的 `DSH_HOME` 解析 |
 | 敏感项 | 无 — 不读取、不存储任何密钥/令牌/凭据 |
@@ -149,7 +169,7 @@ DevTools Console 出现 `[effort-slider] intercept row: ...` 表示拦截成功�
 ```yaml
 effort-slider:
   enabled: true          # 供给总开关
-  sliderStyle: fire      # fire（现有火焰）、native（DSH 原生）、claude（既有矩阵滑块）、ripple（涟漪矩阵）、codex（Codex 流光）
+  sliderStyle: fire      # fire（现有火焰）、native（DSH 原生）、claude（既有矩阵滑块）、ripple（涟漪矩阵）、codex（Codex 流光）、aurora、pixel、coral、inset、orbit、glass、vinyl、ink、tide、origami
   defaultDialect: effort # 全局默认线方言
   routes:
     my-gateway: deepseek # 按路由覆盖
@@ -161,6 +181,10 @@ effort-slider:
 **涟漪矩阵**（`ripple`）是独立外观，不改变其他样式。确认新档时——点击档位、拖动松手落到新档，或使用键盘切档——按档位强弱释放切档特效：最低档收束为安静的内收环；更高档依次加入一道或两道扫光、光波、错峰光环与 4–8 枚火花；最高档以双光环和 8 枚放射火花呈现。按住拖动途经档位会立即更新档位表现（包括最高档矩阵），但不重播该特效；松手落到不同档位才确认并触发。点击当前档、恢复默认档或收到宿主回声均不重播。到达最高档时在轨道内展开既有主题感知 `ClaudeMatrix` 的 canvas 点阵能量场：拖动到达最高档即显示，并保持到离开最高档。其 effort 级别特效与强度辅助函数改编自同一上游项目的 MIT 许可 effort picker；涟漪外观通过本地 tokens 继承 DSH 亮暗主题配色，在减少动态效果时清理切档动画、最高档点阵保留为静态画面并随主题重绘，隐藏页面时暂停动画调度，恢复后不补播。
 
 **Codex 流光**（`codex`）是第五种外观，参考 [DSH-Codex-Style](https://github.com/xinxing1708/DSH-Codex-Style)（MIT）的推理强度卡片视觉语言并独立接入本插件的模型目录与无障碍滑块。面板使用 16px 圆角紧凑卡片、12px 内边距、1px 描边与柔和投影：浅色主题为白色表面、近黑正文与中性灰次要文字，深色主题为 `#2d2d2d` 炭灰表面与 `#fcfcfc` 正文；普通档标题和填充为 `#2b68cb` 蓝色，最高档标题转为 `#7744c4` 紫色，深色主题则使用提亮的 `#4c9bfe` 填充与 `#b98cff` 最高档标题。白色圆钮不加蓝色描边，以分层阴影表现压感和悬停；卡片右上角的重置按钮为 22px 见方、6px 圆角，轨道位置与圆钮使用分段缓动跟随操作。键盘聚焦时保留清晰的可见描边，这是本插件为无障碍操作增加的反馈。
+
+新增的六种紧凑样式共用原生 range 输入、同一套档位写入逻辑、焦点描边和无障碍语义。`aurora` 用青蓝到紫色的渐变填充配合柔和辉光，仅在最高档播放一次短扫光。`pixel` 采用点阵轨道、蓝色条纹填充、上下错落的像素刻度和方形旋钮，扫描光在高档与最高档加快。`coral` 是暖色表盘：圆钮带放射刻度，松手确认一个非默认档位时以两圈渐隐波纹回应，默认档不显示波纹，拖动预览时隐藏波纹。`inset` 是有明暗主题变量的机械凹槽与凸起旋钮，浅色下为柔和中性的金属质感，深色下为深色凹槽与银色旋钮。`orbit` 固定在深空色卡片上，细环围绕当前节点匀速旋转，高档提速，最高档追加反向虚线外环和更强的青紫辉光。`glass` 使用半透明底板、`backdrop-filter` 背景模糊和彩色光管，支持明暗两套配色。除 `orbit` 固定深色外，其余五款随宿主主题切换；`prefers-reduced-motion` 下关闭装饰动画并保留静态轨道、光效与刻度。
+
+随后新增的四款继续使用同一原生 range、档位写入和无障碍结构，只增加装饰层，不改变指针、键盘或吸附行为。`vinyl` 把轨道做成暖色唱片封套里的烟熏黑胶：琥珀金沟槽围绕迷你唱片形旋钮，一道斜向高光按档位从悠闲到快速扫过，静止档不播放；`ink` 以宣纸纹理为底，墨色渐变沿轨道铺开，方形旋钮像朱砂印章，身后的墨晕持续柔和呼吸。`tide` 是深海青碧底上的流动潮线，浪花高光持续平移并在高档与最高档加快，海玻璃卵石旋钮旁有三枚错峰上浮的气泡；`origami` 用多层彩纸折面填充轨道，风筝形切面旋钮带棱线高光，斜向扫描从普通档的缓行提速到最高档，静止档关闭。四款均随 DSH 亮暗主题改变表面、文字与轨道配色；在 `prefers-reduced-motion` 下停用扫光、墨晕呼吸、浪线和气泡动画，保留静态折面、纹理与轨道。
 
 蓝色填充只有在当前档位 `id === 'max'` 时才渐变为蓝紫流光并点亮轨道内 18 颗漂移星点，即使模型目录重排或最后停在非最高档也不会误亮紫光；进入最高档的瞬间，白色圆钮周围绽出 12 枚紫色放射粒子。回到普通档时最高档叠层淡出，蓝色填充继续跟随当前档位。指针拖动只实时预览，松手后才写入 `reasoningEffort`；键盘移动和重置在提交时写入，外部取消、模型切换或写入失败会回到实际生效档位。重置按钮回到模型实际默认档，在 `prefers-reduced-motion` 下禁用位移动画、流光与粒子，并保留静态最高档渐变与星点。默认仍是 `fire`，原四种样式、设置键与写入协议不变。
 

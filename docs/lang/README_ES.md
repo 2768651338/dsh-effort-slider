@@ -7,7 +7,7 @@
 
 > ※ Este documento es una traducción del [original en chino](../../README.md); en caso de discrepancia prevalece la versión china. Las correcciones vía Issue / PR son bienvenidas.
 
-> **Nota de sincronización (2026-12-20):** Esta traducción está en proceso de actualización; las versiones vigentes son la [principal en chino](../../README.md) y la [inglesa](README_EN.md). Hay cinco estilos: `fire` (predeterminado), `claude`, `ripple`, `codex` y `native`. `sliderStyle` se guarda en el perfil y surte efecto sin remontar el plugin. `codex` es una tarjeta compacta adaptada al tema con riel azul y botón blanco; al llegar a MAX aparecen el degradado azul-violeta, estrellas a la deriva y un resplandor violeta. Arrastrar solo previsualiza; soltar o usar el teclado confirma el valor, y con movimiento reducido se conserva el degradado estático de MAX. El resto de las secciones se sincronizará próximamente.
+> **Nota de sincronización (2026-12-20):** Esta traducción está en proceso de actualización; las versiones vigentes son la [principal en chino](../../README.md) y la [inglesa](README_EN.md). Ahora hay quince estilos: los anteriores `fire` (predeterminado), `claude`, `ripple`, `codex` y `native`, y los diez nuevos `aurora`, `pixel`, `coral`, `inset`, `orbit`, `glass`, `vinyl`, `ink`, `tide` y `origami`. Las descripciones de los diez estilos nuevos todavía no están traducidas en esta página. `sliderStyle` se guarda en el perfil y surte efecto sin remontar el plugin. `codex` es una tarjeta compacta adaptada al tema con riel azul y botón blanco; al llegar a MAX aparecen el degradado azul-violeta, estrellas a la deriva y un resplandor violeta. Arrastrar solo previsualiza; soltar o usar el teclado confirma el valor, y con movimiento reducido se conserva el degradado estático de MAX. El resto de las secciones se sincronizará próximamente.
 
 <div align="center">
 
@@ -17,7 +17,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.8.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.9.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -88,7 +88,7 @@ pi-ai, así que el dialecto no tiene efecto en el cable allí:
 | Elemento | Valor |
 | --- | --- |
 | Versión de DSH | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); tipos de desarrollo fijados en 0.3.0-rc.1; perfil real aislado de `dsh web` probado en Windows |
-| No funciona en | DSH ≤ 0.1.5 — la v0.4.0 apunta al servicio de settings `SettingsForms` introducido en 0.2.0 (usa la v0.3.0 para DSH 0.1.5; la v0.2.5 y anteriores también importan `@deepseek-ai/dsh-client-runtime`, eliminado tras 0.1.1-rc.2). **La v0.8.0 no admite DSH 0.2.x: quédate en la v0.5.2.** |
+| No funciona en | DSH ≤ 0.1.5 — la v0.4.0 apunta al servicio de settings `SettingsForms` introducido en 0.2.0 (usa la v0.3.0 para DSH 0.1.5; la v0.2.5 y anteriores también importan `@deepseek-ai/dsh-client-runtime`, eliminado tras 0.1.1-rc.2). **La v0.9.0 no admite DSH 0.2.x: quédate en la v0.5.2.** |
 | Mecanismo de instalación | `dsh plugin --profile web add` (parche de bundle + doble mitad) |
 | Depende de | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) y `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Peticiones de módulos del cliente | ninguna más allá de la base de la plataforma (`react`, `react-dom/client`, `react/jsx-runtime`) — todos los import de DSH son solo de tipos y se eliminan al empaquetar |
@@ -96,8 +96,8 @@ pi-ai, así que el dialecto no tiene efecto en el cable allí:
 ## Instalación / Desinstalación
 
 ```sh
-# Versión objetivo de npm; 0.8.0 aún no está publicada (véase docs/verification-slider-style.md §18). Cuando se publique:
-# dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.8.0
+# npm
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.9.0
 
 # O instalar desde GitHub (los artefactos de lib/ están comprometidos, no hace falta compilar)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main

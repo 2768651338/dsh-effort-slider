@@ -163,6 +163,9 @@ function useDirectory(directory: ModelDirectoryLike): {
 export function EffortPanel(props: EffortPanelProps): ReactElement {
   const { sessionId, directory, onClose, onEffortChange, sliderStyle = 'fire' } = props
   const ripple = sliderStyle === 'ripple'
+  const visualCompact = sliderStyle === 'aurora' || sliderStyle === 'pixel' || sliderStyle === 'coral'
+    || sliderStyle === 'inset' || sliderStyle === 'orbit' || sliderStyle === 'glass'
+    || sliderStyle === 'vinyl' || sliderStyle === 'ink' || sliderStyle === 'tide' || sliderStyle === 'origami'
   const claude = sliderStyle === 'claude' || ripple
   const codex = sliderStyle === 'codex'
   const thumbWidth = claude ? 16 : THUMB_W
@@ -563,6 +566,13 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
   const thumbPosition = `calc(${thumbWidth / 2}px + ${(slider100 / 100).toFixed(4)} * (100% - ${thumbWidth}px))`
   const apex = claude && usable && displayIndex === efforts.length - 1
     && (!ripple || (efforts.length > 1 && !displayDefault))
+  const variantLevel = visualCompact && usable && !displayDefault ? displayIndex : -1
+  const variantApex = visualCompact && usable && !displayDefault
+    && efforts.length > 1 && displayIndex === efforts.length - 1
+  const variantStage = variantApex ? 'apex'
+    : variantLevel >= 2 ? 'high' : variantLevel >= 1 ? 'mid' : variantLevel >= 0 ? 'low' : 'idle'
+  // The decorative fill uses the native thumb's travel (half a thumb inset at each end).
+  const variantFillWidth = `calc(${(slider100 / 100).toFixed(4)} * (100% - ${thumbWidth}px))`
   const tier = ripple ? usable && !displayDefault ? rippleTier(efforts, displayIndex) : undefined
     : !claude || !usable || displayIndex === 0 ? undefined
     : apex ? 'apex' : displayIndex === efforts.length - 2 ? 'surge'
@@ -586,11 +596,14 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
   return (
     <div className={`${css.panel}${claude ? ` ${css.claude}` : ''}${ripple ? ` ${css.ripple}` : ''}`} style={panelVars}
       data-effort-panel="true" data-session={sessionId} data-slider-style={sliderStyle}
+      data-effort-visual-variant={visualCompact ? sliderStyle : undefined}
+      data-effort-level={variantLevel >= 0 ? variantLevel : undefined}
+      data-effort-stage={visualCompact ? variantStage : undefined}
       data-effort-tier={tier} data-apex={apex || undefined} data-empty={claude && !usable || undefined}
       data-default={displayDefault || undefined}
       data-dragging={dragging || undefined} data-keyboard={keyboardInput || undefined}>
       {!claude && <div className={css.glow} />}
-      <div className={claude ? css.claudeCard : css.inner} data-effort-surface="true">
+      <div className={claude ? css.claudeCard : css.inner} data-effort-surface="true" data-effort-visual={visualCompact ? sliderStyle : undefined}>
         {claude ? (
           <>
             <div className={css.claudeHead}>
@@ -679,6 +692,31 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
         <div ref={claude ? claudeTrackRef : undefined} className={claude ? css.claudeTrack : css.trackWrapper} style={trackVars} data-effort-track="true">
           {claude ? <div className={css.claudeGroove} data-effort-groove="true" aria-hidden="true" /> : <div className={css.trackBg} />}
           {claude && <div className={css.trackFill} data-effort-fill="true" style={{ width: thumbPosition }} aria-hidden="true" />}
+          {visualCompact && (
+            <>
+              <div className={css.variantFill} data-effort-variant-fill="true" style={{ width: variantFillWidth }} aria-hidden="true" />
+              <div
+                className={css.variantDecor}
+                data-effort-variant-decor="true"
+                style={{ '--effort-thumb-x': thumbPosition } as React.CSSProperties}
+                aria-hidden="true"
+              >
+                {(sliderStyle === 'aurora' || sliderStyle === 'origami') && variantApex && (
+                  <span key={`${sliderStyle}-${displayIndex}`} className={css.variantSweep} data-effort-variant="sweep" />
+                )}
+                {sliderStyle === 'coral' && usable && !displayDefault && !dragging && (
+                  <span key={`coral-${displayIndex}`} className={css.variantWave} data-effort-variant="wave"><i /><i /></span>
+                )}
+                {sliderStyle === 'orbit' && <span className={css.variantOrbit} data-effort-variant="orbit"><i /></span>}
+                {sliderStyle === 'ink' && usable && !displayDefault && (
+                  <span className={css.variantInk} data-effort-variant="ink" />
+                )}
+                {sliderStyle === 'tide' && usable && !displayDefault && (
+                  <span className={css.variantTide} data-effort-variant="tide"><i /><i /><i /></span>
+                )}
+              </div>
+            </>
+          )}
           <div className={css.dotsLayer} aria-hidden="true">
             {efforts.map((_, dotIndex) => (
               <span
@@ -689,10 +727,10 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
             ))}
           </div>
            {apex && <ClaudeMatrix />}
-           {claude ? <div className={css.claudeKnob} data-effort-knob="true" style={thumbStyle} aria-hidden="true" /> : (
+          {claude ? <div className={css.claudeKnob} data-effort-knob="true" style={thumbStyle} aria-hidden="true" /> : (
             <>
-              {!prefersReducedMotion && <FireCanvas slider01={slider01} usable={usable} style={fireStyle} />}
-              <div className={`${css.pointLight}${dragging ? ` ${css.pointLightOn}` : ''}`} style={pointLightStyle} />
+              {!visualCompact && !prefersReducedMotion && <FireCanvas slider01={slider01} usable={usable} style={fireStyle} />}
+              {!visualCompact && <div className={`${css.pointLight}${dragging ? ` ${css.pointLightOn}` : ''}`} style={pointLightStyle} />}
             </>
           )}
             {ripple ? <RippleRange

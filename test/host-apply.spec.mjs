@@ -98,7 +98,7 @@ assert(mod.Config !== undefined && (typeof mod.Config === 'object' || typeof mod
 const styleSchema = mod.Config.dict.sliderStyle
 assert(styleSchema?.meta.default === 'fire', 'persisted sliderStyle defaults to the existing fire appearance')
 assert(styleSchema?.meta.volatile === true, 'sliderStyle is a Host-synced volatile field')
-assert(JSON.stringify(styleSchema?.list?.map((entry) => entry.value)) === JSON.stringify(['fire', 'native', 'claude', 'ripple', 'codex']),
+assert(JSON.stringify(styleSchema?.list?.map((entry) => entry.value)) === JSON.stringify(['fire', 'native', 'claude', 'ripple', 'codex', 'aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass', 'vinyl', 'ink', 'tide', 'origami']),
   'sliderStyle schema exposes exactly the supported variants')
 assert(styleSchema?.list?.find((entry) => entry.value === 'claude')?.meta?.description === '矩阵滑块 / Matrix slider',
   'sliderStyle schema labels the compact slider as the matrix slider')
@@ -106,6 +106,21 @@ assert(styleSchema?.list?.find((entry) => entry.value === 'ripple')?.meta?.descr
   'sliderStyle schema labels the fourth appearance as the Ripple matrix')
 assert(styleSchema?.list?.find((entry) => entry.value === 'codex')?.meta?.description === 'Codex 流光 / Codex glow',
   'sliderStyle schema labels the fifth appearance as the Codex glow')
+for (const [value, description] of [
+  ['aurora', '极光流线 / Aurora flow'],
+  ['pixel', '像素刻度 / Pixel scale'],
+  ['coral', '珊瑚暖光 / Coral warmth'],
+  ['inset', '嵌入凹槽 / Inset groove'],
+  ['orbit', '轨道环 / Orbit ring'],
+  ['glass', '玻璃透镜 / Glass lens'],
+  ['vinyl', '黑胶唱片 / Vinyl record'],
+  ['ink', '水墨朱印 / Ink seal'],
+  ['tide', '潮汐波光 / Ocean tide'],
+  ['origami', '折纸棱光 / Origami facets'],
+]) {
+  assert(styleSchema?.list?.find((entry) => entry.value === value)?.meta?.description === description,
+    `sliderStyle schema labels the ${value} appearance`)
+}
 
 // ---- apply：pi-ai 条目尚未挂载 ----
 mod.apply(ctx, {})

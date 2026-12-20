@@ -85,6 +85,66 @@ const OPTIONS: ReadonlyArray<{
     zhName: 'Codex 流光', enName: 'Codex glow',
     zhDetail: '蓝紫渐变轨道 · 白色圆钮、星点流动与最高档绽光', enDetail: 'Blue–purple gradient track · white round knob, drifting stars and a max-level glow',
   },
+  {
+    id: 'aurora', preview: css.previewAurora,
+    zhName: '极光流线', enName: 'Aurora flow',
+    zhDetail: '青蓝到靛紫的极光轨道 · 柔光填充与最高档短促扫光',
+    enDetail: 'Cyan-to-violet aurora rail · luminous fill with a short apex sweep',
+  },
+  {
+    id: 'pixel', preview: css.previewPixel,
+    zhName: '像素刻度', enName: 'Pixel scale',
+    zhDetail: '像素网格 · 分段填充、方形旋钮与随档位加速的扫描线',
+    enDetail: 'Pixel grid · stepped fill, square knob and a scanline that speeds up with effort',
+  },
+  {
+    id: 'coral', preview: css.previewCoral,
+    zhName: '珊瑚暖光', enName: 'Coral warmth',
+    zhDetail: '带刻度的珊瑚圆钮 · 暖色渐变轨道与切档扩散波纹',
+    enDetail: 'Ticked coral knob · warm gradient rail with a ripple when a tier is committed',
+  },
+  {
+    id: 'inset', preview: css.previewInset,
+    zhName: '嵌入凹槽', enName: 'Inset groove',
+    zhDetail: '内嵌凹槽 · 凸起按键、按压反馈与亮暗主题适配',
+    enDetail: 'Recessed groove · convex key with pressed feedback for light and dark themes',
+  },
+  {
+    id: 'orbit', preview: css.previewOrbit,
+    zhName: '轨道环', enName: 'Orbit ring',
+    zhDetail: '蓝紫轨道节点 · 随旋钮移动的光环与最高档双环',
+    enDetail: 'Blue-violet node · orbit ring follows the knob, with a second orbit at max',
+  },
+  {
+    id: 'glass', preview: css.previewGlass,
+    zhName: '玻璃透镜', enName: 'Glass lens',
+    zhDetail: '磨砂玻璃胶囊 · 蓝紫粉渐变光轨与折射高光',
+    enDetail: 'Frosted capsule · blue-violet-pink light rail with glass highlights',
+  },
+  {
+    id: 'vinyl', preview: css.previewVinyl,
+    zhName: '黑胶唱片', enName: 'Vinyl record',
+    zhDetail: '琥珀金沟槽与暖色封套 · 随档位加快扫光的黑胶旋钮',
+    enDetail: 'Brushed amber grooves on a warm sleeve · a miniature vinyl knob with faster glints at higher levels',
+  },
+  {
+    id: 'ink', preview: css.previewInk,
+    zhName: '水墨朱印', enName: 'Ink seal',
+    zhDetail: '宣纸纹理 · 墨迹渐变轨道、朱砂印章方钮与柔和呼吸的墨晕',
+    enDetail: 'Xuan-paper grain · ink-wash rail, carved cinnabar seal knob and a softly breathing ink halo',
+  },
+  {
+    id: 'tide', preview: css.previewTide,
+    zhName: '潮汐波光', enName: 'Ocean tide',
+    zhDetail: '深海青碧轨道 · 流动浪花高光、海玻璃卵石与随旋钮上浮的气泡',
+    enDetail: 'Deep-sea teal rail · flowing foam highlights, a sea-glass pebble and bubbles rising around the knob',
+  },
+  {
+    id: 'origami', preview: css.previewOrigami,
+    zhName: '折纸棱光', enName: 'Origami facets',
+    zhDetail: '和纸折面 · 彩纸渐变轨道、风筝形切面旋钮与最高档棱光',
+    enDetail: 'Layered paper planes · faceted ribbon rail, gem-cut kite knob and an iridescent apex sweep',
+  },
 ]
 
 /**

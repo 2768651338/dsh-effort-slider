@@ -7,7 +7,7 @@
 
 > ※ このドキュメントは[中国語版](../../README.md)の翻訳です。内容に差異がある場合は中国語版が正となります。誤訳・古い記述の修正は Issue / PR で歓迎します。
 
-> **同期状況（2026-12-20）:** 本翻訳は現在更新中です。最新の内容は[中国語の主版](../../README.md)および[英語版](README_EN.md)を正としてください。スタイルは `fire`（既定）、`claude`、`ripple`、`codex`、`native` の5種類で、`sliderStyle` はプロファイルに保存され、再マウントなしで反映されます。`codex` はテーマ対応のコンパクトなカードに青いバーと白い丸いつまみを備え、MAX に達すると青から紫のグラデーション、漂う星、紫のグローが現れます。ドラッグはプレビューのみで、離すかキーボードで確定すると保存されます。視差効果を減らす設定では静的な MAX グラデーションを維持します。他の節も順次同期します。
+> **同期状況（2026-12-20）:** 本翻訳は現在更新中です。最新の内容は[中国語の主版](../../README.md)および[英語版](README_EN.md)を正としてください。現在のスタイルは、従来の `fire`（既定）、`claude`、`ripple`、`codex`、`native` と、新しい `aurora`、`pixel`、`coral`、`inset`、`orbit`、`glass`、`vinyl`、`ink`、`tide`、`origami` の計15種類です。新しい10種類の説明はまだこのページに翻訳されていません。`sliderStyle` はプロファイルに保存され、再マウントなしで反映されます。`codex` はテーマ対応のコンパクトなカードに青いバーと白い丸いつまみを備え、MAX に達すると青から紫のグラデーション、漂う星、紫のグローが現れます。ドラッグはプレビューのみで、離すかキーボードで確定すると保存されます。視差効果を減らす設定では静的な MAX グラデーションを維持します。他の節も順次同期します。
 
 <div align="center">
 
@@ -17,7 +17,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.8.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.9.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -87,7 +87,7 @@
 | 項目 | 値 |
 | --- | --- |
 | DSH バージョン | **0.3.0-rc.1**（`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`）。開発用の型は 0.3.0-rc.1 に固定。Windows で隔離した実 `dsh web` プロファイルにより検証 |
-| 動作しない | DSH ≤ 0.1.5 — v0.4.0 は 0.2.0 で導入された `SettingsForms` settings サービスを対象とします（DSH 0.1.5 には v0.3.0 を使用。v0.2.5 以前はさらに `@deepseek-ai/dsh-client-runtime` を import しますが、このパッケージは 0.1.1-rc.2 以降に削除されました）。**v0.8.0 は DSH 0.2.x 非対応です。v0.5.2 のままにしてください。** |
+| 動作しない | DSH ≤ 0.1.5 — v0.4.0 は 0.2.0 で導入された `SettingsForms` settings サービスを対象とします（DSH 0.1.5 には v0.3.0 を使用。v0.2.5 以前はさらに `@deepseek-ai/dsh-client-runtime` を import しますが、このパッケージは 0.1.1-rc.2 以降に削除されました）。**v0.9.0 は DSH 0.2.x 非対応です。v0.5.2 のままにしてください。** |
 | インストール機構 | `dsh plugin --profile web add`（バンドルパッチ + ホスト/ブラウザの 2 半区） |
 | 依存 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）と `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）。ホスト側：`ctx.llm`、`ctx.settings`（`SettingsForms`） |
 | クライアントのモジュール要求 | プラットフォーム基盤（`react` / `react-dom/client` / `react/jsx-runtime`）以外なし — DSH の import はすべて型のみで、バンドル時に消去されます |
@@ -95,8 +95,8 @@
 ## インストール / アンインストール
 
 ```sh
-# npm 対象バージョン。0.8.0 は未公開です（docs/verification-slider-style.md §18 参照）。公開後は:
-# dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.8.0
+# npm
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.9.0
 
 # または GitHub からインストール（lib/ のビルド成果物はコミット済み、ローカルビルド不要）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main

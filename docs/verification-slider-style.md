@@ -6,7 +6,7 @@
 - 真实宿主历史记录：DeepSeek Harness `0.3.0-rc.1` 与 `0.3.0-rc.3`（各自隔离的 `dsh web` profile）；2026-12-18 的 r3/r4/r5/r6 安装与验收详见 §9–§13。2026-12-19 按用户参考修正 Ripple 配色为 r7，隔离 rc.1 真实浏览器验收及活动 desktop profile 安装见 §14；活动 desktop 窗口未做视觉点击复核。
 - 隔离工作区：rc.1 默认 `<isolated-workspace>`；历史初版 r5 的 rc.3 使用 `<legacy-isolated-workspace>`；最终 r6 reviewed 的 rc.1/rc.3 证据均由 `test/workspace.mjs` 解析到 `<isolated-workspace>`，见 §13.3。
 
-> **当前工作区状态（v0.8.0）**：当前源码与发布归档版本为 `0.8.0`，新增第五种外观 `codex`（Codex 流光），默认仍为 `fire`，运行宿主范围仍为 `>=0.3.0-rc.1 <0.4.0-0`。§16、§17 保留 Codex 初版集成和参考观感精修的真实宿主证据；它们记录的是 `0.7.0` 当次运行，不能代替 v0.8.0 的版本、归档和发布读回。v0.8.0 的最终源码验证、归档摘要与发布读回见 §18；GitHub `v0.8.0` Release 已发布，npm `0.8.0` 因当前发布身份/权限未发布。最终归档已在隔离的真实 DSH `0.3.0-rc.3` 中复验通过，证据与限界见 §18.6，线上状态与清理见 §18.7。下次发布前不得沿用这些回执。
+> **当前工作区状态（v0.9.0 发布候选）**：当前源码与包版本已升为 `0.9.0`，包含十五种可选 `sliderStyle`（在 `0.8.0` 的五种之外增加 `aurora`、`pixel`、`coral`、`inset`、`orbit`、`glass`、`vinyl`、`ink`、`tide`、`origami`），默认仍为 `fire`，运行宿主范围仍为 `>=0.3.0-rc.1 <0.4.0-0`。§16–§19 保留此前运行与 `0.8.0` 候选阶段的真实宿主证据，不代替 `0.9.0` 的提交、归档和发布回执。本次发布的本地验证、包清单、推送/Release/npm 回读与清理见 §20。
 
 ## 1. 结论
 
@@ -487,3 +487,105 @@ DSH_TEST_TEMP=<legacy-isolated-workspace>\process-temp
 - 两件 Release 资产的读回：`txc2768651338-dsh-effort-slider-0.8.0.tgz`，137,879 bytes，`state: uploaded`，服务端 `digest: sha256:3e5f15b1e7fb11015bd0f8b2baf37f0f57858f751e93cba9bfe83e66af9eebb9`，与本地归档和 `SHA256SUMS.txt` 一致；`SHA256SUMS.txt`，109 bytes，`state: uploaded`，服务端 `digest: sha256:4155b4fa2e416e46b55db4b219816c54d51644fdf6985980b64cc9b6469fc79b`。下载入口为 <https://github.com/2768651338/dsh-effort-slider/releases/download/v0.8.0/txc2768651338-dsh-effort-slider-0.8.0.tgz>；本文件 §18.7 是标签提交之后的 `main` 文档读回补充，不改变已上传包、标签所指向的源码或其他发布资产。
 - npm 状态保持真实未发布：之前的公开 `npm publish` 退出 `1`（`E404 Not Found`），`npm whoami` 退出 `1`（`E401 Unauthorized`），只读 `npm view` 显示最新版仍为 `0.7.0` 且无 `0.8.0`；未通过更换 registry、伪造令牌或把失败称为成功来绕过阻塞。仓库 `main` 的 GitHub 安装路径、Git tag 与本 Release 资产现可用；npm 包直到拥有发布权限的所有者登录并成功发布、完成 `dist.integrity` 读回前，README 和本记录都保持“`0.8.0` 未在 npm 发布”。
 - 发布读回完成后已清理仓库外的本轮发布暂存目录、隔离 live 运行目录（含未缓存运行时、缓存与日志）、上一轮 retest 目录、历史参考/截图/样式任务临时目录和对应的旧任务工作区；系统临时目录无本轮残留。仓库中只保留应为产品交付物的源码、最终构建、测试、语言 README、参考截图、署名与验证记录；`git status --short` 仅显示原有未跟踪的 `AGENTS.md`。npm 缓存、测试截图/日志、临时归档和参考只读检出均未提交或混入 npm 归档，GitHub Release 的两件资产仍在线上可用。
+
+## 19. 新增十款滑块外观的最终增量验证（2026-12-20）
+
+### 19.1 最终实现范围
+
+- 在既有的 `fire`、`claude`、`ripple`、`native`、`codex` 之外，本轮最终新增十款可选 `sliderStyle`：`aurora`（极光流线）、`pixel`（像素刻度）、`coral`（珊瑚暖光）、`inset`（嵌入凹槽）、`orbit`（轨道环）、`glass`（玻璃透镜）、`vinyl`（黑胶唱片）、`ink`（水墨朱印）、`tide`（潮汐波光）、`origami`（折纸棱光）。均可随 DSH 设置即时切换并持久化，默认值仍为 `fire`，版本仍为 `0.8.0`，`engines.dsh` 与 wire 协议未变。
+- 共享枚举与 Host schema 位于 `src/slider-style.ts`，配置说明位于 `src/index.ts`，设置预览位于 `src/client/settings/EffortStyleSettings.tsx` 与 `src/client/settings/settings.module.css`，实际 Effort 外观位于 `src/client/effort/EffortPanel.tsx` 与 `src/client/effort/effort.module.css`。十款紧凑外观继续复用原生 range、既有档位写入、焦点和无障碍语义，只添加不接收指针事件的装饰层或有限动画；`orbit` 有意在两个宿主主题下使用深空底色，其余随亮暗主题切换。除 `inset`、`glass` 的静态质感外，扫光、扫描、确认波纹、轨道自转、黑胶反光、墨晕呼吸、浪花与气泡均受 `prefers-reduced-motion` 约束。
+
+### 19.2 最终源码、构建与本地自动化回归
+
+- 最终产品源码和样式确定后运行 `pnpm build`、`pnpm run typecheck`、`pnpm test` 与 `git diff --check`，全部退出 `0`。`pnpm test` 输出 `PACKAGE CONFIG SPEC PASSED`、`BUILD DETERMINISM SPEC PASSED`、`ALL HOST SPECS PASSED`、`ALL HOST APPLY SPECS PASSED` 与 `ALL SMOKE CHECKS PASSED`。Host/配置测试核对十五种枚举、说明与设置预览；客户端 smoke 核对十款新增外观的切换、装饰层、填充宽度、主题、减少动态效果与原生 setter 写入，并保留既有外观回归。stderr 中 jsdom 缺少 Canvas/WebGL 和故意写入失败的提示为预期负向夹具，外部证书警告不影响退出结果。
+- 最终构建文件：`lib/index.js` 20,874 bytes，SHA-256 `4B4D561290CE2703A53DD889144F0331BF28906541EE284062F84FDB4DBB4E52`；`lib/client.js` 239,032 bytes，SHA-256 `E9B593711E2429CF27054F0104D14BEAA0245ABDD4241773A3121ECC54D1E35C`；`lib/client.js.map` 72,777 bytes，SHA-256 `CC0667CD9FB8A7DA46F7B834A6C31F187F79D53E1D085000A67EEC9CA381AD85`。构建产物保留在仓库中，文档和测试脚本不改变其哈希。
+
+### 19.3 隔离真实 DSH 宿主验证
+
+- 使用 Windows 独立任务目录 `E:\dsh\Workspace\dsh-effort-slider-live-4style-20261220`、隔离 `DSH_HOME`、独立浏览器 profile 与临时目录，运行 `pnpm test:live`。首次运行时缓存尚未预热，运行了真实浏览器套件，但在既有 Ripple 指针测试的 `rippleWaitForPlay` 1500ms 观察窗口超时；第二次改用预先发起观察仍因先等待宿主持久化往返、随后才读取已清除的瞬时动画状态而失败。这是测试观察时序问题，不是新样式或产品实现失败。只修改 `test/live-profile.spec.mjs`：在释放前启动观察，并让 `waitForFunction` 在观察到播放的同一帧原子快照动画状态，再等待宿主持久化返回；产品源码、样式、构建和版本均未为通过测试而改动。
+- 第三次在相同隔离环境重试，退出 `0`。日志共 46 条 `ok:` 断言，末尾为 `ALL LIVE DSH 0.3.0-rc.1 PROFILE CHECKS PASSED`。最终 `live-dsh\0.3.0-rc.1\latest.json` 记录 `dsh: "0.3.0-rc.1"`、`package: "0.8.0"`、`runDirectory` 指向 `run-LOFRlg`、`isolatedWorkspace: true`、`hostProvisioning: true`、`coinstalled: false`、`modelPreserved: true`、`browserErrors: []`、`newStyleVisuals` 共 20 项。套件覆盖真实 SettingsForms provisioning、原生 Effort 写入与重载持久化，以及 Fire/Claude/Ripple/Codex 既有主题、指针拖动、键盘、减少动态效果和重载检查；没有向真实模型发送生成请求。
+- 十款新样式均在真实宿主中由设置页保存并切换，打开紧凑面板，以真实键盘 `Home`→宿主持久化 `off`→`End` 进入已持久化的最高档，读取计算样式与 Web Animations，再切到 `prefers-reduced-motion: reduce` 核对装饰动画为空，最后逐张截图。20 项（十款 × 浅/深）全部 `stage: "apex"`、无 Fire Canvas，填充宽度均为 `calc(100% - 28px)`，对应主题正确，"running" 读回如下：
+
+| 外观 | 浅/深主题下真实运行的关键装饰 | 其他真实几何/样式与 reduce |
+| --- | --- | --- |
+| `aurora` | `effort-aurora-sweep` | 渐变填充与玻璃高光；reduce 时运行列表为空 |
+| `pixel` | `effort-pixel-scan` | 圆钮 `3px` 圆角、重复渐变硬条纹；reduce 时停止扫描 |
+| `coral` | 两路 `effort-coral-ripple`（深色另见既有 `box-shadow` 过渡记录） | 双圈确认波纹、暖色渐变；reduce 时运行列表为空 |
+| `inset` | 无持续装饰动画 | 圆钮 `8px`、真实表面 `inset` 凹槽阴影；reduce 保持静态 |
+| `orbit` | 两路 `effort-orbit-spin`（含伪元素） | 固定 `rgb(15, 23, 42)` 深空底；reduce 时运行列表为空 |
+| `glass` | 静态模糊质感 | `backdrop-filter: blur(18px)`、半透明表面与渐变光管；reduce 不新增填充位移 |
+| `vinyl` | `effort-vinyl-glint` | 圆钮 `14px`、径向暖光封套、线性渐变琥珀沟槽；reduce 时运行列表为空 |
+| `ink` | `effort-ink-breathe` | 方印圆钮 `6px`、宣纸径向纹理、线性墨迹轨道；reduce 时运行列表为空 |
+| `tide` | `effort-tide-wave` 与三路 `effort-tide-bubble` | 有机海玻璃圆钮轮廓、径向/线性渐变、三枚气泡；reduce 时运行列表为空 |
+| `origami` | `effort-origami-glint` 与 `effort-aurora-sweep` | 风筝切面圆钮 `4px 15px 4px 15px`、折纸表面与彩带渐变；reduce 时运行列表为空 |
+
+### 19.4 实际截图审查与文档资产
+
+- 已逐张查看最终运行 `run-LOFRlg` 的真实 Chromium 截图共 20 张（每款 281×107，真实宿主最高档，浅/深主题）。截图原字节已复制到仓库 `assets/screenshots/`，命名为 `slider-{aurora,pixel,coral,inset,orbit,glass,vinyl,ink,tide,origami}.png` 与对应 `-dark.png`；主 [中文 README](../README.md) 与 [英文 README](lang/README_EN.md) 的十款展示表引用均已有实物文件，原有五款参考图保留。
+- 静态画面审查：十款标题、`ULTRACODE`、`OFF/LOW/MEDIUM/HIGH/MAX` 档位文字与滑块主体均清晰可辨，未见控件重叠或文字被装饰遮挡。`aurora` 蓝紫/青紫渐变配蓝白圆钮；`pixel` 网格与蓝色硬条纹配方形浅色旋钮；`coral` 桃色与深棕表面配珊瑚渐变、圆钮及刻度；`inset` 浅灰和炭黑凹槽分别配凸起银钮；`orbit` 在明暗宿主下均保持深蓝紫太空底座、亮核心节点及环/虚线外环；`glass` 蓝紫粉光管叠在浅色磨砂或深色烟紫壳体内；`vinyl` 以奶油/深棕封套、琥珀金沟槽和黑胶圆盘作区分；`ink` 以暖纸/暗酒红纹理、墨色/暖金轨道与朱红方印区分；`tide` 以浅冰青/深青海面、通透青蓝轨道、浪形弧线与有机卵石圆钮区分；`origami` 以淡紫/靛蓝折面、蓝粉彩带与切面风筝旋钮区分。焦点环是键盘可达性状态。此审查是静态构图与计算样式核对，结合上面的 Web Animations 读回确认动态规则，不是动画逐帧录屏、性能帧率测试、眼动研究或外部艺术评分。
+
+### 19.5 局限、发布状态与清理
+
+- 真实宿主证据限定于 Windows 上隔离的 DSH `0.3.0-rc.1`、默认 Chromium 与最终本地 `0.8.0` 包；该 runtime 在同任务隔离目录由 npm 预装并复用，不冒称 rc.3、Firefox/Safari、其他操作系统、真实移动设备、共装旧包或活动桌面验证。十款新样式逐款用真实键盘持久化切换并核对实际指针拖动未单独逐款重跑；既有 Ripple 真实鼠标点击/拖动与 Claude 等指针、持久化、主题回归通过。没有发送真实模型请求。
+- 本轮工作树增量改动尚未创建 Git 提交、推送或发布 npm；此前发布的 `0.8.0` 线上状态不因本地未提交变更而改变。英文 README 已同步十款用户可见说明；德/西/日/韩/葡/俄文 README 明示处于同步中，给出准确的中英文权威链接和十款枚举，不把尚未翻译的详细说明说成已完成本地化。
+- 证据汇总并复制截图到仓库后清理本轮临时目录：先确认任务自有安装器、Node、浏览器与测试进程已终态且无残留，4 个 pnpm profile 目录联接的目标均位于本轮隔离目录内部，逐个只解除链接再删除；随后删除 `E:\dsh\Workspace\dsh-effort-slider-live-4style-20261220` 与误复用的 `E:\Codex\Workspace\dsh-effort-slider-20261101`，复查两者均不存在。保留仓库最终源码、构建、测试、双语主说明与已验证截图；未操作活动 DSH 宿主、注册表、其他任务目录或真实业务数据。
+
+## 附录 A. 六款阶段的中间验证快照（已被 §19 取代）
+
+> 以下 §A.1–A.5（原 §19）保留第一轮六款外观的真实宿主编译与验证历史证据，其中的“最终”“本轮改动尚未提交”、构建字节/哈希、截图引用范围和“新增六款”结论仅代表该中间里程碑，不描述当前最终十款工作树。当前结论、最新真实运行与清理状态只以 §19 为准。
+
+### 19.1 实现范围与兼容性
+
+- 在既有的 `fire`、`claude`、`ripple`、`native`、`codex` 之外，新增六个可选 `sliderStyle`：`aurora`（极光流线）、`pixel`（像素刻度）、`coral`（珊瑚暖光）、`inset`（嵌入凹槽）、`orbit`（轨道环）、`glass`（玻璃透镜）。共享枚举及 Host schema 在 `src/slider-style.ts`，配置说明在 `src/index.ts`，设置页预览在 `src/client/settings/EffortStyleSettings.tsx` 及其样式，实际 Effort 外观在 `src/client/effort/EffortPanel.tsx` 与 `src/client/effort/effort.module.css`。未改变默认值 `fire`、版本 `0.8.0`、`engines.dsh` 或运行协议。
+- 六款沿用原生 range 的键盘、指针和值写入链路，不新增 Canvas 或运行时依赖。它们使用紧凑变体布局；在原生轨道内增加装饰性填充、扫描、波纹、轨道环或玻璃壳体，装饰层为 `aria-hidden="true"` 且不接收指针事件，原生 range、档位标签、当前值和帮助控件保持可读可用。预备状态及隐藏虚拟滑块的逻辑沿用共享组件，不宣称重新验证了每一种输入设备的拖动。
+- 样式遵守主题变量。`aurora` 使用蓝紫渐变和细扫光，`pixel` 使用硬边像素方块、阶梯阴影和扫描，`coral` 在非默认档位叠加细波纹与暖光，`inset` 为银灰凸起键配凹槽/刻度线，`orbit` 在明暗主题都保留深蓝紫太空底座与环绕节点，`glass` 使用带饱和度的背景模糊和蓝紫粉填充。`prefers-reduced-motion: reduce` 下扫光、像素扫描、波纹和轨道环动画停止。项目当前的自动化入口是 `pnpm test` 与 `pnpm test:live`，本轮的源码静态检查、构建和逐外观验证均纳入这两套测试及下文所列的直接截图审查。
+
+### 19.2 最终源码、构建和本地自动化回归
+
+- 最后修改源码/样式后执行 `pnpm build`、`pnpm typecheck` 与 `pnpm test`，退出均为 `0`。测试输出包含 `PACKAGE CONFIG SPEC PASSED`、`BUILD DETERMINISM SPEC PASSED`、`ALL HOST SPECS PASSED`、`ALL HOST APPLY SPECS PASSED`、`ALL SMOKE CHECKS PASSED`；`tsc --noEmit` 与 `git diff --check` 也成功。smoke 覆盖新枚举、设置页十一项的顺序/名称/说明与预览类、客户端样式切换、原生输入更新、轨道填充宽度、主题变量与减少动态效果，并保留前五种外观回归。stderr 中 jsdom 缺少 WebGL、故意写入失败及缺失 Canvas 的提示属于预期负向夹具。
+- Host/配置测试覆盖新枚举透传、设置说明和 CSS 设置预览；客户端 smoke 覆盖各新外观的变体标记、装饰数量、填充宽度、颜色及 `prefers-reduced-motion` 下动画关闭。最终构建产物：`lib/index.js` 20,627 bytes，SHA-256 `0397349442D17CD3FD68AF5C5458511BB65527985D1913D2C830E183FE1AA224`；`lib/client.js` 211,718 bytes，SHA-256 `011F3978AE469D08DDAE938573F8132607BCB10EC085A29355AE492132BF745C`；`lib/client.js.map` 71,956 bytes，SHA-256 `5BE8FE25DB5CF9B7BCDB12226DD4E09C7A6246C7133F16AADD00A7EE1F62725B`。
+- 真实宿主复测中修复了一个构建差异：Lightning CSS 将同时存在的 `backdrop-filter` 与 `-webkit-backdrop-filter` 合并为一条，原先的书写顺序只留下带前缀形式，Chromium 因此报告标准 `backdrop-filter` 为 `none`。把源码顺序改为 `-webkit-backdrop-filter` 在前、`backdrop-filter` 在后，重新构建后计算样式为 `blur(18px) saturate(1.65)`。此外只修正了 live 脚本对 CSS Modules 渲染后动画名称、简化后的 `calc(100% - 28px)` 宽度及波纹子元素计数的断言；这些是验证适配，不是产品接口改动。
+
+### 19.3 隔离真实 DSH 宿主验证
+
+- 使用 Windows 上独立任务目录 `E:\Codex\Workspace\dsh-effort-slider-20261101`、隔离 `DSH_HOME`、专用浏览器 profile 与任务缓存，执行 `pnpm test:live`。最终运行退出 `0`，输出 `ALL LIVE DSH 0.3.0-rc.1 PROFILE CHECKS PASSED`。运行清单记录宿主 `0.3.0-rc.1`、待测包 `0.8.0`、`isolatedWorkspace: true`、`hostProvisioning: true`、`scopedClientBoot: true`、`coinstalled: false`、`modelPreserved: true`、`browserErrors: []`，覆盖范围为 scoped 单装，不涉及真实模型生成请求。
+- 旧样式/设置链路回归通过：键盘选择、多目录原生 Effort 选择器、写入持久化与重载、设置页实时换肤、原生 Effort 菜单、鼠标选择/外部点击、超窄视口以及 Fire/Matrix/Ripple/Codex 各自的主题、指针、拖动、减少动态效果和重载断言。Ripple 还核对浅/深色的真实矩阵像素统计；Codex 核对明暗档位令牌、指针预览、键盘重置、星点/流光及 reduce 下 `0s` 填充和 `none` 动画。
+- 六款新样式均在真实宿主中完成明暗两套实际切换与计算样式读回。以下 Chromium 结果来自同次 `run-2wkP2f` 回执：
+
+| 外观 | 关键真实样式（浅色 / 深色） | 动态与回退 |
+| --- | --- | --- |
+| `aurora` | 蓝→靛蓝→紫填充；浅色 `rgb(255,255,255)` 起点、深色 `rgb(16,22,43)` 起点；`14px` 圆角 | 扫光运行；reduce 时扫光为 `none`、运行列表为空 |
+| `pixel` | 蓝白硬条纹重复渐变；圆钮 `border-radius:3px`；浅灰/深蓝灰底与硬边偏移阴影 | 扫描运行；reduce 时扫描为 `none`、运行列表为空 |
+| `coral` | 桃橙到珊瑚红填充；暖白/深棕底；确认非默认档位时两个波纹子节点 | 波纹动画运行；默认档位不显示波纹；reduce 时波纹为 `none` |
+| `inset` | 银灰渐变填充；圆钮 `8px` 圆角；凹槽内阴影和凸起按钮 | 静态触感样式；无持续运行动画 |
+| `orbit` | 明暗主题均使用深蓝紫轨道底座；一个跟随旋钮的旋转环；最高档通过 `::after` 追加第二反向轨道 | 高档位加快旋转；reduce 时旋转为 `none` |
+| `glass` | 浅色表面 `rgba(255,255,255,0.56)`、深色表面 `rgba(19,23,38,0.58)`；蓝紫粉渐变 | 标准滤镜计算为 `blur(18px) saturate(1.65)`；reduce 仅保留静态模糊，不新增填充位移过渡 |
+
+### 19.4 真实截图审查与文档资产
+
+- 已从最终宿主运行逐张查看 12 张真实截图（六款 × 浅/深色，281×107，技能为每个颜色主题的最大档位）。原始文件由托管截图接口读取，而不是由代码或生成模型补画；审查确认标题、`ULTRACODE`、档位标签及滑块无裁切重叠，明暗主题字符与轨道对比清晰，圆钮和填充均在轨道内。键盘焦点描边保留可见，是预期可达性反馈。`orbit` 即使浅色主题也保持深色卡，是设计选择而非主题失效。
+- 截图原字节复制到仓库 `assets/screenshots/`：`slider-{aurora,pixel,coral,inset,orbit,glass}.png` 为浅色，带 `-dark.png` 为深色；中文主 README 与英文 README 的六款展示表引用这些路径并经存在性核对。审查是静态构图/文字/颜色检查，结合上面的 Web Animations/计算样式确认动态规则，不是逐帧录像、眼动研究、性能帧率分析或外部艺术评分。
+
+### 19.5 局限与清理
+
+- 本轮新样式的真实宿主证据针对 Windows 上隔离的 DSH `0.3.0-rc.1` 和默认 Chromium，使用最终本地包与隔离 profile；未重跑 rc.3、Firefox/Safari、其他操作系统、真实移动设备、旧包共装、活动桌面真实点击或真实模型。新外观逐款核验了真实键盘 Home/End 与计算样式，smoke 覆盖程序触发的原生 setter，旧样式及共享组件覆盖真实指针拖动；没有把每款新外观的指针拖动、每款设置保存后的宿主重载或动画录像单独宣称为已验证。
+- 本轮改动尚未创建 Git 提交或推送，也未执行 npm 发布；`0.8.0` 线上旧状态不因本地增量改动而改变。其他语言 README 中六款新外观仅保留待翻译记录，不把它们说成已完成翻译。
+- 记录证据后清理了隔离任务目录 `E:\Codex\Workspace\dsh-effort-slider-20261101`：先确认无任务自有服务器、浏览器或 Node 子进程存活，枚举到的 7 个 pnpm store/profile 目录联接只解除链接、未递归目标；随后检查该目录不存在。保留仓库最终源码、构建、测试、README、截图和署名；活动 DSH 宿主与预先存在的其他 `E:\dsh\Workspace` 目录未操作，未在仓库留下本轮临时日志或归档。
+
+## 20. v0.9.0 发布验证与线上读回（2026-12-20）
+
+### 20.1 版本与发布范围
+
+- 包名保持 `@txc2768651338/dsh-effort-slider`，版本由 `0.8.0` 升为 `0.9.0`，`engines.dsh` 保持 `>=0.3.0-rc.1 <0.4.0-0`。默认样式仍为 `fire`，Host schema、Client 消费端及本地构建产物沿用 §19 所验证的十五种外观实现。中文主 README、英文 README 和德/西/日/韩/葡/俄文 README 的版本徽章、兼容性与安装版本同步更新；其他语言对十款新增外观的详细说明仍明确标注待翻译。
+- 公开前只读审计使用发布技能的 `audit_public_project.sh`，退出 `0`，未报告凭据、个人路径或其他需处理的 Issues；两条 Warnings 为本地开发依赖内的 symlink 和项目所在多项目仓库的上层目录，属于本地开发树，不进入 npm 归档。仓库原有的本机说明 `AGENTS.md` 不属于发布功能，保留为未跟踪文件，不推送到远端。
+
+### 20.2 最终源码、构建与本地自动化回归
+
+- 升版后运行 `pnpm build`、`pnpm run typecheck`、`pnpm test` 和 `git diff --check`，均退出 `0`。输出包含 `PACKAGE CONFIG SPEC PASSED`、`BUILD DETERMINISM SPEC PASSED`、`ALL HOST SPECS PASSED`、`ALL HOST APPLY SPECS PASSED` 与 `ALL SMOKE CHECKS PASSED`；测试覆盖十五种样式的 schema/说明/设置切换、十款新增紧凑外观、既有外观与写入/无障碍/减少动态效果回归。stderr 中的证书加载警告、jsdom 缺少 Canvas/WebGL 和负向夹具预期写入失败不影响退出结果。
+- 最终构建产物：`lib/index.js` 20,874 bytes，SHA-256 `4B4D561290CE2703A53DD889144F0331BF28906541EE284062F84FDB4DBB4E52`；`lib/client.js` 239,032 bytes，SHA-256 `E9B593711E2429CF27054F0104D14BEAA0245ABDD4241773A3121ECC54D1E35C`；`lib/client.js.map` 72,777 bytes，SHA-256 `CC0667CD9FB8A7DA46F7B834A6C31F187F79D53E1D085000A67EEC9CA381AD85`。与 §19 的最终构建一致，版本升级不改变构建字节。
+- `npm pack --dry-run --json --ignore-scripts` 核对实际归档名为 `txc2768651338-dsh-effort-slider-0.9.0.tgz`，版本 `0.9.0`，压缩包 158,719 bytes、解包 560,467 bytes，共 16 个文件：`LICENSE`、`README.md`、`THIRD_PARTY_NOTICES.md`、`cordis.patch.yml`、八份 `docs/lang/README_*.md`、`lib/client.js`、`lib/client.js.map`、`lib/index.js`、`package.json`。归档不含本机依赖、临时文件、发布截图、测试文件或独立验证记录；该检查不代替 npm 发布后的 registry 读回。
+
+### 20.3 真实宿主验证的适用范围与限制
+
+- `0.9.0` 与 §19 的十款新增样式共享同一组构建产物哈希；§19 的隔离真实宿主证据来自 Windows 上的 DSH `0.3.0-rc.1`、Chromium、隔离 profile 与真实 npm 预装 runtime，覆盖设置切换、Home/End 键盘持久化、重载、计算样式、Web Animations、减少动态效果及 20 张明暗实际截图。它不等同于在活动桌面 profile 上逐个点选十款新外观，也不代表已验证 rc.3、Firefox/Safari、其他操作系统或移动设备；未向真实模型发请求。
+- 升版后的本地构建/类型检查/自动化回归见 §20.2。GitHub 推送、`v0.9.0` Release、npm 线上发布与读回在完成后补记于 §20.4；未执行的步骤不得当作已完成。

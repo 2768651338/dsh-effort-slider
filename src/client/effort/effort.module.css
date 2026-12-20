@@ -42,7 +42,7 @@
 .overlayHint{color:#6a6080;margin-top:7px;font-size:11px;font-weight:500;line-height:1.6;letter-spacing:.01em }
 .retry{color:#c8b8e0;cursor:pointer;font-family:inherit;background:#a855f714;border:1px solid #a855f72e;border-radius:7px;margin-top:7px;padding:2px 14px;font-size:12px;font-weight:600;letter-spacing:.02em }
 .retry:hover{color:#e8e0f0;background:#a855f729;border-color:#a855f766 }
-.statusEnterActive{transition:all .4s cubic-bezier(.25,.46,.45,.94) }
+.statusEnterActive{transition:opacity .4s cubic-bezier(.25,.46,.45,.94),filter .4s cubic-bezier(.25,.46,.45,.94),transform .4s cubic-bezier(.25,.46,.45,.94) }
 .statusEnterFrom{opacity:0;filter:blur(10px);transform:translateY(8px) }
 
 /* Adapted from dsh-claude-style's MIT-licensed Effort picker. */
@@ -115,3 +115,660 @@
 .ripple[data-keyboard] .claudeKnob,.ripple[data-keyboard] .trackFill,.ripple[data-keyboard] .claudeValueLayer{transition:none}
 .close:focus-visible,.help:focus-visible,.retry:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#a855f7);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.panel *,.panel *::before,.panel *::after{transition:none!important;animation:none!important}.fire,.pointLight{display:none}}
+
+/* Six compact visual variants. They reuse the native range for pointer, touch and keyboard input;
+   the layers below are decorative only and never intercept input. */
+.panel:not(.claude)[data-slider-style]{
+  --v-ease:cubic-bezier(.22,.61,.36,1);
+  color:var(--v-text,#1f2937)
+}
+.panel:not(.claude)[data-slider-style] .inner{
+  background:var(--v-surface);border:1px solid var(--v-border);border-radius:var(--v-radius,14px);
+  box-shadow:var(--v-shadow);padding:14px 16px 12px;
+  -webkit-backdrop-filter:var(--v-backdrop,none);backdrop-filter:var(--v-backdrop,none);
+  transition:background-color .25s ease,border-color .25s ease,box-shadow .25s ease
+}
+.panel:not(.claude)[data-slider-style] .glow{
+  background:var(--v-glow);opacity:var(--v-glow-opacity,.4);filter:blur(var(--v-glow-blur,10px))
+}
+.panel:not(.claude)[data-slider-style] .labelText{color:var(--v-label);letter-spacing:var(--v-label-tracking,.03em)}
+.panel:not(.claude)[data-slider-style] .status{
+  color:var(--v-status);text-shadow:none;font-family:var(--v-status-font,"Segoe UI",ui-sans-serif,sans-serif);
+  font-style:var(--v-status-style,normal);font-weight:var(--v-status-weight,600);letter-spacing:var(--v-status-tracking,.02em)
+}
+.panel:not(.claude)[data-slider-style] .statusGlow{color:var(--v-status-strong,var(--v-status));text-shadow:var(--v-status-glow,none)}
+.panel:not(.claude)[data-slider-style] .statusError{color:var(--v-error,#dc2626);text-shadow:none}
+.panel:not(.claude)[data-slider-style] .levelLabel{color:var(--v-caption);font-family:var(--v-small-font,inherit)}
+.panel:not(.claude)[data-slider-style] .levelLabelActive{color:var(--v-active)}
+.panel:not(.claude)[data-slider-style] .close,
+.panel:not(.claude)[data-slider-style] .help{color:var(--v-label);background:var(--v-control-bg);border-color:var(--v-control-border)}
+.panel:not(.claude)[data-slider-style] .close:hover,
+.panel:not(.claude)[data-slider-style] .help:hover,
+.panel:not(.claude)[data-slider-style] .helpExpanded{color:var(--v-text);background:var(--v-control-hover);border-color:var(--v-control-border-hover,var(--v-border))}
+.panel:not(.claude)[data-slider-style] .helpHint{
+  color:var(--v-text);background:var(--v-popover,var(--v-surface));border-color:var(--v-border);
+  box-shadow:var(--v-popover-shadow,0 8px 22px rgba(15,23,42,.16))
+}
+.panel:not(.claude)[data-slider-style] .emptyOverlay,
+.panel:not(.claude)[data-slider-style] .overlayHint{color:var(--v-label)}
+.panel:not(.claude)[data-slider-style] .retry{color:var(--v-text);background:var(--v-control-bg);border-color:var(--v-border)}
+.panel:not(.claude)[data-slider-style] .retry:hover{background:var(--v-control-hover);border-color:var(--v-control-border-hover,var(--v-border))}
+
+.panel:not(.claude)[data-slider-style] .trackWrapper{
+  background:var(--v-track);border:1px solid var(--v-track-border);border-radius:var(--v-track-radius,999px);
+  box-shadow:var(--v-track-shadow);transition:box-shadow .25s ease,border-color .25s ease
+}
+.panel:not(.claude)[data-slider-style] .trackBg{background:var(--v-track-bg,transparent)}
+.panel:not(.claude)[data-slider-style] .dotsLayer{z-index:2}
+.panel:not(.claude)[data-slider-style] .dot{
+  background:var(--v-dot);box-shadow:var(--v-dot-shadow,none);transition:background-color .2s ease,box-shadow .2s ease
+}
+.panel:not(.claude)[data-slider-style] .dotActive{
+  background:var(--v-dot-active);box-shadow:var(--v-dot-glow,none)
+}
+.panel:not(.claude)[data-slider-style] .variantFill{
+  pointer-events:none;position:absolute;left:calc(var(--effort-thumb-w,28px) / 2);top:50%;z-index:1;
+  height:var(--v-fill-height,5px);translate:0 -50%;border-radius:var(--v-fill-radius,999px);
+  background:var(--v-fill-bg);box-shadow:var(--v-fill-shadow,none);opacity:.96;overflow:hidden;
+  transition:opacity .25s ease,box-shadow .3s ease,height .25s ease
+}
+.panel:not(.claude)[data-slider-style][data-effort-stage="idle"] .variantFill{opacity:.22}
+.panel:not(.claude)[data-slider-style][data-effort-stage="apex"] .variantFill{
+  height:var(--v-fill-height-apex,var(--v-fill-height,5px));
+  box-shadow:var(--v-fill-shadow-apex,var(--v-fill-shadow,none))
+}
+.variantDecor{pointer-events:none;position:absolute;inset:0;z-index:3}
+.variantSweep{
+  pointer-events:none;position:absolute;left:-35%;top:calc(50% - 1px);width:28%;height:2px;border-radius:999px;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.95) 45%,#e0e7ff 62%,transparent);
+  box-shadow:0 0 10px rgba(196,181,253,.95),0 0 18px rgba(56,189,248,.55);
+  animation:effort-aurora-sweep 1.15s cubic-bezier(.22,.61,.36,1) 1 both
+}
+.variantWave{
+  pointer-events:none;position:absolute;left:var(--effort-thumb-x,14px);top:50%;width:24px;height:24px;translate:-50% -50%
+}
+.variantWave i{
+  position:absolute;inset:0;border:1.5px solid var(--v-wave,#d96b50);border-radius:50%;opacity:0;
+  animation:effort-coral-ripple .66s cubic-bezier(.22,.61,.36,1) 1 both
+}
+.variantWave i:last-child{animation-delay:.09s;animation-duration:.74s}
+.variantOrbit{
+  pointer-events:none;position:absolute;left:var(--effort-thumb-x,14px);top:50%;width:38px;height:38px;
+  translate:-50% -50%;border:1.5px solid rgba(165,180,252,.6);border-radius:50%;
+  box-shadow:0 0 12px rgba(99,102,241,.42),inset 0 0 8px rgba(56,189,248,.18);
+  animation:effort-orbit-spin 7s linear infinite
+}
+.variantOrbit::before{
+  content:"";position:absolute;left:50%;top:-3px;width:6px;height:6px;margin-left:-3px;border-radius:50%;
+  background:#7dd3fc;box-shadow:0 0 8px #38bdf8,0 0 14px rgba(125,211,252,.7)
+}
+.variantOrbit i{
+  position:absolute;left:50%;top:50%;width:14px;height:14px;translate:-50% -50%;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffffff 0%,#bae6fd 30%,#818cf8 64%,#4f46e5 100%);
+  box-shadow:0 0 10px rgba(129,140,248,.9),0 0 18px rgba(56,189,248,.45),inset 0 1px rgba(255,255,255,.8)
+}
+
+.panel:not(.claude)[data-slider-style] .range::-webkit-slider-thumb{
+  cursor:grab;box-sizing:border-box;width:var(--effort-thumb-w,28px);height:var(--effort-thumb-w,28px);
+  background:var(--v-knob-bg);border:var(--v-knob-border,1px solid rgba(255,255,255,.78));
+  border-radius:var(--v-knob-radius,50%);box-shadow:var(--v-knob-shadow);
+  transition:box-shadow .25s ease,transform .25s var(--v-ease),background-color .25s ease
+}
+.panel:not(.claude)[data-slider-style] .range::-moz-range-thumb{
+  cursor:grab;box-sizing:border-box;width:var(--effort-thumb-w,28px);height:var(--effort-thumb-w,28px);
+  background:var(--v-knob-bg);border:var(--v-knob-border,1px solid rgba(255,255,255,.78));
+  border-radius:var(--v-knob-radius,50%);box-shadow:var(--v-knob-shadow);
+  transition:box-shadow .25s ease,transform .25s var(--v-ease),background-color .25s ease
+}
+.panel:not(.claude)[data-slider-style] .rangeGlow::-webkit-slider-thumb,
+.panel:not(.claude)[data-slider-style] .rangeGlow::-moz-range-thumb{
+  box-shadow:var(--v-knob-shadow-glow,var(--v-knob-shadow))
+}
+.panel:not(.claude)[data-slider-style] .range:disabled{cursor:not-allowed}
+.panel:not(.claude)[data-slider-style] .trackWrapper:has(.range:focus-visible){
+  outline:2px solid var(--v-focus,var(--v-active));outline-offset:2px
+}
+
+/* Aurora flow — a cool blue → violet rail with a glassy highlight and one short sweep at MAX. */
+.panel:not(.claude)[data-slider-style="aurora"]{
+  --v-text:#1f2a44;--v-label:#586981;--v-status:#4f46e5;--v-status-strong:#7c3aed;
+  --v-status-glow:0 0 14px rgba(139,92,246,.32);--v-caption:#7a89a3;--v-active:#4338ca;--v-focus:#6366f1;
+  --v-surface:linear-gradient(150deg,#ffffff 0%,#f4f6ff 56%,#eefbff 100%);
+  --v-border:#d5dcf5;
+  --v-shadow:0 12px 34px rgba(67,56,202,.16),0 2px 6px rgba(59,130,246,.08),inset 0 1px rgba(255,255,255,.9);
+  --v-glow:linear-gradient(135deg,rgba(96,165,250,.34),rgba(139,92,246,.22) 52%,rgba(34,211,238,.24));
+  --v-glow-opacity:.5;
+  --v-control-bg:rgba(99,102,241,.08);--v-control-hover:rgba(99,102,241,.16);--v-control-border:rgba(99,102,241,.18);
+  --v-popover:#f7f8ff;--v-popover-shadow:0 8px 24px rgba(67,56,202,.18);
+  --v-track:linear-gradient(180deg,#edf1ff,#e8eafb);--v-track-border:#cdd5f3;
+  --v-track-shadow:inset 0 1px 2px rgba(30,41,59,.12),0 1px 0 rgba(255,255,255,.85);
+  --v-dot:rgba(99,102,241,.34);--v-dot-active:#ffffff;
+  --v-dot-glow:0 0 0 1px rgba(99,102,241,.38),0 0 8px rgba(99,102,241,.55);
+  --v-fill-bg:linear-gradient(90deg,#38bdf8 0%,#6366f1 52%,#a855f7 100%);
+  --v-fill-height:6px;--v-fill-shadow:0 0 12px rgba(99,102,241,.42);
+  --v-fill-shadow-apex:0 0 14px rgba(99,102,241,.62),0 0 24px rgba(34,211,238,.28);
+  --v-knob-bg:radial-gradient(circle at 35% 30%,#ffffff 0%,#e0e7ff 45%,#818cf8 100%);
+  --v-knob-border:1px solid rgba(255,255,255,.9);
+  --v-knob-shadow:0 3px 10px rgba(67,56,202,.3),0 0 0 1px rgba(129,140,248,.28),0 0 14px rgba(99,102,241,.26),inset 0 1px 1px rgba(255,255,255,.95);
+  --v-knob-shadow-glow:0 3px 12px rgba(67,56,202,.32),0 0 0 2px rgba(129,140,248,.38),0 0 20px rgba(99,102,241,.55),0 0 34px rgba(34,211,238,.25),inset 0 1px 1px #fff
+}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="aurora"]{
+  --v-text:#eef2ff;--v-label:#a7b4d0;--v-status:#a5b4fc;--v-status-strong:#e0e7ff;
+  --v-status-glow:0 0 14px rgba(129,140,248,.45);--v-caption:#8796b5;--v-active:#c4b5fd;--v-focus:#a5b4fc;
+  --v-surface:linear-gradient(150deg,#10162b 0%,#141631 54%,#0b1c2c 100%);
+  --v-border:rgba(129,140,248,.28);
+  --v-shadow:0 14px 36px rgba(2,6,23,.55),0 2px 8px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.09);
+  --v-control-bg:rgba(129,140,248,.13);--v-control-hover:rgba(129,140,248,.24);--v-control-border:rgba(129,140,248,.22);
+  --v-popover:#151a33;--v-popover-shadow:0 10px 28px rgba(0,0,0,.55);
+  --v-track:linear-gradient(180deg,#0b1124,#151a35);--v-track-border:rgba(129,140,248,.26);
+  --v-track-shadow:inset 0 1px 2px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.06);
+  --v-dot:rgba(165,180,252,.36);--v-dot-active:#eef2ff;
+  --v-dot-glow:0 0 0 1px rgba(129,140,248,.45),0 0 9px rgba(129,140,248,.9)
+}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="aurora"] .levelLabelActive{color:#e0e7ff}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="aurora"] .levelLabel{color:#8796b5}
+
+/* Pixel scale — square pips, stepped blocks and a scan that speeds up with the tier. */
+.panel:not(.claude)[data-slider-style="pixel"]{
+  --v-radius:10px;--v-text:#1e293b;--v-label:#475569;--v-status:#2563eb;--v-status-strong:#1d4ed8;
+  --v-status-glow:0 0 10px rgba(37,99,235,.22);--v-caption:#64748b;--v-active:#1d4ed8;--v-focus:#2563eb;
+  --v-status-font:ui-monospace,"Cascadia Mono",Consolas,monospace;--v-status-weight:700;--v-status-tracking:.07em;
+  --v-label-tracking:.07em;--v-small-font:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --v-surface:linear-gradient(155deg,#f8fafc,#eef2f8 55%,#f4f7fb);--v-border:#cbd5e1;
+  --v-shadow:4px 4px 0 rgba(51,65,85,.16),0 12px 26px rgba(15,23,42,.12),inset 0 1px #fff;
+  --v-glow:linear-gradient(135deg,rgba(96,165,250,.28),rgba(148,163,184,.16),rgba(129,140,248,.2));
+  --v-glow-opacity:.3;--v-glow-blur:12px;
+  --v-control-bg:#e2e8f0;--v-control-hover:#dbe3ef;--v-control-border:#cbd5e1;
+  --v-popover:#f8fafc;--v-popover-shadow:4px 4px 0 rgba(51,65,85,.15),0 8px 22px rgba(15,23,42,.12);
+  --v-track:#e8edf5;--v-track-border:#bac5d6;--v-track-radius:5px;
+  --v-track-shadow:inset 0 2px 4px rgba(15,23,42,.12),inset 0 0 0 1px rgba(255,255,255,.5);
+  --v-dot:#94a3b8;--v-dot-active:#1d4ed8;
+  --v-dot-glow:0 0 0 2px rgba(59,130,246,.2),0 0 7px rgba(37,99,235,.45);
+  --v-fill-bg:repeating-linear-gradient(90deg,#1d4ed8 0 6px,#60a5fa 6px 8px);
+  --v-fill-height:8px;--v-fill-radius:1px;--v-fill-shadow:2px 2px 0 rgba(30,64,175,.22);
+  --v-fill-shadow-apex:2px 2px 0 rgba(30,64,175,.28),0 0 14px rgba(37,99,235,.55),0 0 22px rgba(56,189,248,.32);
+  --v-knob-bg:linear-gradient(135deg,#ffffff 0%,#e8eef8 45%,#93c5fd 100%);
+  --v-knob-border:1px solid rgba(255,255,255,.85);--v-knob-radius:3px;
+  --v-knob-shadow:3px 3px 0 rgba(15,23,42,.72),0 0 0 1px rgba(37,99,235,.36),inset 2px 2px 0 rgba(255,255,255,.9);
+  --v-knob-shadow-glow:3px 3px 0 rgba(15,23,42,.8),0 0 0 2px rgba(37,99,235,.38),0 0 16px rgba(56,189,248,.52),inset 2px 2px 0 #fff
+}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="pixel"]{
+  --v-text:#f1f5f9;--v-label:#94a3b8;--v-status:#60a5fa;--v-status-strong:#bfdbfe;
+  --v-status-glow:0 0 11px rgba(96,165,250,.34);--v-caption:#7c8da6;--v-active:#bfdbfe;--v-focus:#60a5fa;
+  --v-surface:linear-gradient(155deg,#111827,#172033 54%,#0b1220);--v-border:#334155;
+  --v-shadow:4px 4px 0 rgba(0,0,0,.4),0 12px 30px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.07);
+  --v-control-bg:#1e293b;--v-control-hover:#293548;--v-control-border:#334155;
+  --v-popover:#111827;--v-popover-shadow:4px 4px 0 rgba(0,0,0,.4),0 10px 26px rgba(0,0,0,.5);
+  --v-track:#0b1220;--v-track-border:#3b4b63;
+  --v-track-shadow:inset 0 2px 5px rgba(0,0,0,.48),inset 0 0 0 1px rgba(255,255,255,.03);
+  --v-dot:#64748b;--v-dot-active:#93c5fd;
+  --v-dot-glow:0 0 0 2px rgba(59,130,246,.25),0 0 8px rgba(96,165,250,.65)
+}
+.panel:not(.claude)[data-slider-style="pixel"] .trackBg{
+  background-image:linear-gradient(rgba(71,85,105,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(71,85,105,.1) 1px,transparent 1px);
+  background-size:8px 8px
+}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="pixel"] .trackBg{
+  background-image:linear-gradient(rgba(148,163,184,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.075) 1px,transparent 1px)
+}
+.panel:not(.claude)[data-slider-style="pixel"] .dot{width:4px;height:8px;border-radius:1px}
+.panel:not(.claude)[data-slider-style="pixel"] .variantFill::before{
+  content:"";pointer-events:none;position:absolute;top:0;bottom:0;left:-32%;width:28%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.78),transparent);
+  animation:effort-pixel-scan 1.8s steps(8) infinite
+}
+.panel:not(.claude)[data-slider-style="pixel"] .variantFill::after{
+  content:"";pointer-events:none;position:absolute;inset:0;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.26) 0 1px,transparent 1px 3px)
+}
+.panel:not(.claude)[data-slider-style="pixel"][data-effort-stage="high"] .variantFill::before{animation-duration:.9s}
+.panel:not(.claude)[data-slider-style="pixel"][data-effort-stage="apex"] .variantFill::before{animation-duration:.55s}
+.panel:not(.claude)[data-slider-style="pixel"] .levelLabelActive{text-shadow:0 0 10px rgba(37,99,235,.26)}
+
+/* Coral dial — an editorial warm surface, ticked knob and a double ripple on every committed tier. */
+.panel:not(.claude)[data-slider-style="coral"]{
+  --v-radius:15px;--v-text:#3e2924;--v-label:#805a50;--v-status:#c4553b;--v-status-strong:#a9442e;
+  --v-status-glow:0 0 12px rgba(239,111,80,.28);--v-caption:#96756b;--v-active:#b5472e;--v-focus:#d96b50;
+  --v-status-font:Georgia,"Times New Roman",serif;--v-status-style:italic;--v-status-weight:700;--v-status-tracking:.01em;
+  --v-label-tracking:.02em;
+  --v-surface:linear-gradient(155deg,#fffaf7 0%,#fff3ec 52%,#fbeee9 100%);--v-border:#f3cfc1;
+  --v-shadow:0 12px 34px rgba(180,83,9,.13),0 2px 6px rgba(120,53,15,.08),inset 0 1px rgba(255,255,255,.8);
+  --v-glow:linear-gradient(135deg,rgba(251,146,60,.28),rgba(244,114,182,.16),rgba(251,113,133,.2));
+  --v-glow-opacity:.42;
+  --v-control-bg:rgba(217,107,80,.09);--v-control-hover:rgba(217,107,80,.17);--v-control-border:rgba(217,107,80,.2);
+  --v-popover:#fff8f4;--v-popover-shadow:0 8px 24px rgba(180,83,9,.17);
+  --v-track:linear-gradient(180deg,#f8e5dc,#f4d9cd);--v-track-border:#e9c0b1;--v-track-radius:12px;
+  --v-track-shadow:inset 0 2px 4px rgba(120,53,15,.14),0 1px 0 rgba(255,255,255,.65);
+  --v-dot:rgba(180,96,75,.38);--v-dot-active:#c4553b;
+  --v-dot-glow:0 0 0 1px rgba(217,107,80,.3),0 0 8px rgba(239,111,80,.5);
+  --v-fill-bg:linear-gradient(90deg,#ffb48f 0%,#ff8f6b 52%,#e35d44 100%);
+  --v-fill-height:6px;--v-fill-shadow:0 0 10px rgba(239,111,80,.32);
+  --v-fill-shadow-apex:0 0 14px rgba(239,111,80,.55),0 0 24px rgba(255,140,105,.28);
+  --v-knob-bg:radial-gradient(circle at 38% 34%,#fffaf4 0%,#ffe0cf 42%,#f39a79 68%,transparent 69.5%),repeating-conic-gradient(from 0deg,#a84a36 0deg 5deg,transparent 5deg 30deg),radial-gradient(circle at 38% 34%,#ffd9c6 0%,#f59d7b 48%,#c6543b 100%);
+  --v-knob-border:1px solid rgba(255,255,255,.8);
+  --v-knob-shadow:0 3px 9px rgba(120,53,15,.24),0 0 0 1px rgba(196,85,59,.28),0 0 14px rgba(239,111,80,.28),inset 0 1px 2px rgba(255,255,255,.9);
+  --v-knob-shadow-glow:0 3px 10px rgba(120,53,15,.26),0 0 0 2px rgba(224,107,76,.38),0 0 18px rgba(239,111,80,.5),0 0 30px rgba(255,158,124,.25),inset 0 1px 2px #fff;
+  --v-wave:#d96b50
+}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="coral"]{
+  --v-text:#fff1e8;--v-label:#d3aa9d;--v-status:#ffb69e;--v-status-strong:#ffcab6;
+  --v-caption:#b89287;--v-active:#ffd0bd;--v-focus:#ff9a7b;
+  --v-surface:linear-gradient(155deg,#2a1813 0%,#211310 52%,#1a100e 100%);--v-border:rgba(255,154,122,.26);
+  --v-shadow:0 14px 36px rgba(12,5,4,.6),0 2px 8px rgba(0,0,0,.28),inset 0 1px rgba(255,233,223,.09);
+  --v-control-bg:rgba(255,154,122,.1);--v-control-hover:rgba(255,154,122,.19);--v-control-border:rgba(255,154,122,.22);
+  --v-popover:#251612;--v-popover-shadow:0 10px 28px rgba(0,0,0,.55);
+  --v-track:linear-gradient(180deg,#241310,#321b16 55%,#21120f);--v-track-border:rgba(255,154,122,.22);
+  --v-track-shadow:inset 0 2px 4px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.06);
+  --v-dot:rgba(255,180,151,.34);--v-dot-active:#ffd0bd;
+  --v-dot-glow:0 0 0 1px rgba(255,154,122,.34),0 0 9px rgba(255,154,122,.68);
+  --v-wave:#ffab8c
+}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="coral"] .levelLabelActive{color:#ffd0bd}
+
+/* Inset groove — a machined recess and convex key that follow the host light/dark theme. */
+.panel:not(.claude)[data-slider-style="inset"]{
+  --v-text:#2b2f36;--v-label:#626874;--v-status:#3f4652;--v-status-strong:#1f2937;
+  --v-status-glow:0 0 10px rgba(15,23,42,.12);--v-caption:#7d8490;--v-active:#1f2937;--v-focus:#475569;
+  --v-surface:linear-gradient(160deg,#f4f4f6 0%,#e9e9ed 58%,#f7f7f8 100%);--v-border:rgba(255,255,255,.7);
+  --v-shadow:0 10px 26px rgba(15,23,42,.12),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(15,23,42,.08);
+  --v-glow:linear-gradient(135deg,rgba(148,163,184,.2),rgba(255,255,255,.12),rgba(100,116,139,.14));
+  --v-glow-opacity:.35;--v-glow-blur:12px;
+  --v-control-bg:rgba(15,23,42,.045);--v-control-hover:rgba(15,23,42,.08);--v-control-border:rgba(15,23,42,.07);
+  --v-popover:#f6f6f8;--v-popover-shadow:0 8px 22px rgba(15,23,42,.18),0 1px 0 #fff;
+  --v-track:linear-gradient(180deg,#d4d7de,#eef0f4 55%,#dce0e6);--v-track-border:rgba(15,23,42,.11);--v-track-radius:9px;
+  --v-track-shadow:inset 0 3px 8px rgba(15,23,42,.27),inset 0 1px 2px rgba(15,23,42,.2),0 1px 0 rgba(255,255,255,.84);
+  --v-dot:rgba(51,65,85,.55);--v-dot-active:#3f4652;
+  --v-dot-shadow:0 1px 0 rgba(255,255,255,.65);
+  --v-dot-glow:0 0 0 1.5px rgba(255,255,255,.42),0 1px 2px rgba(15,23,42,.32);
+  --v-fill-bg:linear-gradient(180deg,#ffffff,#cbd2dd);--v-fill-height:3px;
+  --v-fill-shadow:0 1px 2px rgba(15,23,42,.2),inset 0 1px #fff;
+  --v-knob-bg:linear-gradient(145deg,#ffffff 0%,#e3e5ea 45%,#a9adb7 78%,#858a95 100%);
+  --v-knob-border:1px solid rgba(255,255,255,.85);--v-knob-radius:8px;
+  --v-knob-shadow:0 2px 3px rgba(0,0,0,.28),0 5px 10px rgba(15,23,42,.15),inset 0 2px 2px rgba(255,255,255,.9),inset 0 -2px 3px rgba(15,23,42,.25);
+  --v-knob-shadow-glow:0 1px 1px rgba(0,0,0,.3),0 0 0 1px rgba(255,255,255,.45),inset 0 2px 5px rgba(15,23,42,.28),inset 0 1px 1px rgba(255,255,255,.5)
+}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="inset"]{
+  --v-text:#edf0f4;--v-label:#a4acb9;--v-status:#cbd2dd;--v-status-strong:#f3f5f8;
+  --v-status-glow:0 0 11px rgba(203,210,221,.18);--v-caption:#8b93a1;--v-active:#f3f5f8;--v-focus:#cbd2dd;
+  --v-surface:linear-gradient(160deg,#20232a,#15171d 58%,#1c1f26);--v-border:rgba(255,255,255,.09);
+  --v-shadow:0 12px 30px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.08),inset 0 -1px rgba(0,0,0,.55);
+  --v-control-bg:rgba(255,255,255,.06);--v-control-hover:rgba(255,255,255,.11);--v-control-border:rgba(255,255,255,.08);
+  --v-popover:#1b1e25;--v-popover-shadow:0 10px 26px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.06);
+  --v-track:linear-gradient(180deg,#0e1014,#1c2027 55%,#121419);--v-track-border:rgba(255,255,255,.07);
+  --v-track-shadow:inset 0 3px 8px rgba(0,0,0,.75),inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.07);
+  --v-dot:rgba(255,255,255,.3);--v-dot-active:#e2e5ec;--v-dot-shadow:0 1px 0 rgba(0,0,0,.65);
+  --v-dot-glow:0 0 0 1.5px rgba(0,0,0,.45),0 0 6px rgba(226,232,240,.26);
+  --v-fill-bg:linear-gradient(180deg,#f2f4f8,#87909f);--v-fill-shadow:0 1px 4px rgba(0,0,0,.45),inset 0 1px rgba(255,255,255,.8);
+  --v-knob-bg:linear-gradient(145deg,#f1f3f7 0%,#cdd2dc 44%,#828a99 78%,#5d6472 100%);
+  --v-knob-border:1px solid rgba(255,255,255,.3);
+  --v-knob-shadow:0 2px 4px rgba(0,0,0,.55),0 6px 12px rgba(0,0,0,.28),inset 0 2px 2px rgba(255,255,255,.66),inset 0 -2px 3px rgba(0,0,0,.48);
+  --v-knob-shadow-glow:0 1px 2px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.17),0 0 12px rgba(226,232,240,.15),inset 0 2px 5px rgba(0,0,0,.46),inset 0 1px 1px rgba(255,255,255,.28)
+}
+.panel:not(.claude)[data-slider-style="inset"] .dot{width:3px;height:3px}
+
+/* Orbit ring — a deep-space card with a clear node; the ring and second orbit intensify at MAX. */
+.panel:not(.claude)[data-slider-style="orbit"]{
+  --v-radius:16px;--v-text:#eef0ff;--v-label:#aab4df;--v-status:#c4b5fd;--v-status-strong:#e0e7ff;
+  --v-status-glow:0 0 14px rgba(129,140,248,.5);--v-caption:#8290c4;--v-active:#e0e7ff;--v-focus:#a5b4fc;
+  --v-label-tracking:.04em;--v-status-tracking:.03em;
+  --v-surface:linear-gradient(155deg,#0f172a 0%,#18183a 52%,#11122b 100%);--v-border:rgba(139,155,255,.32);
+  --v-shadow:0 14px 36px rgba(10,14,42,.45),0 2px 8px rgba(10,14,42,.25),inset 0 1px rgba(255,255,255,.1);
+  --v-glow:linear-gradient(135deg,rgba(56,189,248,.38),rgba(99,102,241,.34),rgba(168,85,247,.3));
+  --v-glow-opacity:.55;--v-glow-blur:16px;
+  --v-control-bg:rgba(129,140,248,.13);--v-control-hover:rgba(129,140,248,.24);--v-control-border:rgba(129,140,248,.22);
+  --v-popover:#151735;--v-popover-shadow:0 10px 28px rgba(2,6,23,.55);
+  --v-track:linear-gradient(90deg,#0b1027,#1c2054 50%,#0d1238);--v-track-border:rgba(139,155,255,.35);
+  --v-track-shadow:inset 0 1px rgba(255,255,255,.08),0 0 22px rgba(99,102,241,.22);
+  --v-dot:rgba(165,180,252,.45);--v-dot-active:#ffffff;
+  --v-dot-glow:0 0 10px rgba(129,140,248,.9),0 0 18px rgba(56,189,248,.45);
+  --v-fill-bg:linear-gradient(90deg,#38bdf8 0%,#6366f1 46%,#c084fc 100%);
+  --v-fill-height:4px;--v-fill-shadow:0 0 10px rgba(99,102,241,.55);
+  --v-fill-shadow-apex:0 0 12px rgba(99,102,241,.72),0 0 24px rgba(56,189,248,.32);
+  --v-knob-bg:transparent;--v-knob-border:0 solid transparent;--v-knob-shadow:none;--v-knob-shadow-glow:none
+}
+.panel:not(.claude)[data-slider-style="orbit"] .trackWrapper{overflow:visible}
+.panel:not(.claude)[data-slider-style="orbit"] .trackBg::before{
+  content:"";pointer-events:none;position:absolute;inset:7px 8%;border:1px solid rgba(165,180,252,.16);border-radius:999px
+}
+.panel:not(.claude)[data-slider-style="orbit"] .dot{width:3px;height:3px}
+.panel:not(.claude)[data-slider-style="orbit"] .range::-webkit-slider-thumb,
+.panel:not(.claude)[data-slider-style="orbit"] .range::-moz-range-thumb{transform:none;box-shadow:none}
+.panel:not(.claude)[data-slider-style="orbit"] .range::-webkit-slider-thumb:active,
+.panel:not(.claude)[data-slider-style="orbit"] .range::-moz-range-thumb:active{transform:none;box-shadow:none}
+.panel:not(.claude)[data-slider-style="orbit"][data-effort-stage="high"] .variantOrbit{animation-duration:3.8s}
+.panel:not(.claude)[data-slider-style="orbit"][data-effort-stage="apex"] .variantOrbit{
+  animation-duration:2.1s;border-color:#a5b4fc;box-shadow:0 0 16px rgba(129,140,248,.78),0 0 28px rgba(56,189,248,.3),inset 0 0 8px rgba(56,189,248,.26)
+}
+.panel:not(.claude)[data-slider-style="orbit"][data-effort-stage="apex"] .variantOrbit::after{
+  content:"";position:absolute;inset:-6px;border:1px dashed rgba(165,180,252,.62);border-radius:50%;
+  animation:effort-orbit-spin 9s linear infinite reverse
+}
+
+/* Glass capsule — a real translucent, blurred shell with a blue → violet → pink light tube. */
+.panel:not(.claude)[data-slider-style="glass"]{
+  --v-text:#24304a;--v-label:#52617d;--v-status:#5b4fcf;--v-status-strong:#7c3aed;
+  --v-status-glow:0 0 14px rgba(139,92,246,.28);--v-caption:#6b7a96;--v-active:#4f46e5;--v-focus:#6366f1;
+  --v-surface:rgba(255,255,255,.56);--v-border:rgba(255,255,255,.72);
+  --v-shadow:0 14px 36px rgba(71,85,105,.16),0 2px 6px rgba(71,85,105,.08),inset 0 1px rgba(255,255,255,.85);
+  --v-backdrop:blur(18px) saturate(165%);
+  --v-glow:linear-gradient(135deg,rgba(96,165,250,.38),rgba(168,85,247,.26) 52%,rgba(244,114,182,.3));
+  --v-glow-opacity:.55;--v-glow-blur:16px;
+  --v-control-bg:rgba(255,255,255,.38);--v-control-hover:rgba(255,255,255,.62);--v-control-border:rgba(255,255,255,.58);
+  --v-popover:#f4f6ff;--v-popover-shadow:0 10px 26px rgba(71,85,105,.18);
+  --v-track:rgba(255,255,255,.24);--v-track-border:rgba(255,255,255,.58);
+  --v-track-shadow:inset 0 1px 2px rgba(255,255,255,.4),inset 0 -1px 2px rgba(100,116,139,.16),0 1px 0 rgba(255,255,255,.35);
+  --v-dot:rgba(100,116,139,.36);--v-dot-active:#ffffff;
+  --v-dot-glow:0 0 0 1px rgba(139,92,246,.24),0 0 8px rgba(244,114,182,.55);
+  --v-fill-bg:linear-gradient(90deg,#60a5fa 0%,#8b5cf6 52%,#f0abfc 100%);
+  --v-fill-height:10px;--v-fill-shadow:0 0 14px rgba(139,92,246,.48);
+  --v-fill-shadow-apex:0 0 18px rgba(139,92,246,.68),0 0 28px rgba(244,114,182,.34);
+  --v-knob-bg:radial-gradient(circle at 34% 26%,rgba(255,255,255,.98) 0%,rgba(255,255,255,.62) 30%,rgba(203,213,225,.5) 64%,rgba(148,163,184,.58) 100%);
+  --v-knob-border:1px solid rgba(255,255,255,.84);
+  --v-knob-shadow:0 4px 12px rgba(30,41,59,.26),0 0 0 1px rgba(255,255,255,.22),inset 0 1px 2px rgba(255,255,255,.95),inset 0 -2px 4px rgba(99,102,241,.24),0 0 16px rgba(139,92,246,.32);
+  --v-knob-shadow-glow:0 4px 14px rgba(30,41,59,.28),0 0 0 2px rgba(255,255,255,.4),0 0 22px rgba(139,92,246,.6),0 0 34px rgba(244,114,182,.28),inset 0 1px 2px #fff
+}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="glass"]{
+  --v-text:#f6f7ff;--v-label:#bdc8e0;--v-status:#c4b5fd;--v-status-strong:#e9d5ff;
+  --v-status-glow:0 0 14px rgba(139,92,246,.5);--v-caption:#96a4c2;--v-active:#e9d5ff;--v-focus:#c4b5fd;
+  --v-surface:rgba(19,23,38,.58);--v-border:rgba(255,255,255,.16);
+  --v-shadow:0 14px 38px rgba(2,6,23,.46),0 2px 8px rgba(2,6,23,.25),inset 0 1px rgba(255,255,255,.16);
+  --v-control-bg:rgba(255,255,255,.07);--v-control-hover:rgba(255,255,255,.14);--v-control-border:rgba(255,255,255,.14);
+  --v-popover:#171c30;--v-popover-shadow:0 10px 28px rgba(2,6,23,.55);
+  --v-track:rgba(15,23,42,.22);--v-track-border:rgba(255,255,255,.16);
+  --v-track-shadow:inset 0 1px 2px rgba(255,255,255,.1),inset 0 -1px 2px rgba(0,0,0,.25),0 1px 0 rgba(255,255,255,.05);
+  --v-dot:rgba(226,232,240,.36);--v-dot-active:#ffffff;
+  --v-dot-glow:0 0 0 1px rgba(196,181,253,.26),0 0 9px rgba(196,181,253,.7);
+  --v-knob-bg:radial-gradient(circle at 34% 26%,rgba(255,255,255,.96) 0%,rgba(224,231,255,.56) 32%,rgba(148,163,184,.42) 64%,rgba(99,102,241,.48) 100%);
+  --v-knob-border:1px solid rgba(255,255,255,.58);
+  --v-knob-shadow:0 4px 14px rgba(2,6,23,.48),0 0 0 1px rgba(255,255,255,.16),inset 0 1px 2px rgba(255,255,255,.8),inset 0 -2px 4px rgba(79,70,229,.36),0 0 18px rgba(139,92,246,.4);
+  --v-knob-shadow-glow:0 4px 16px rgba(2,6,23,.48),0 0 0 2px rgba(255,255,255,.24),0 0 24px rgba(139,92,246,.64),0 0 36px rgba(56,189,248,.3),inset 0 1px 2px #fff
+}
+.panel:not(.claude)[data-slider-style="glass"] .trackWrapper{
+  -webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%)
+}
+.panel:not(.claude)[data-slider-style="glass"] .trackBg{
+  background:linear-gradient(105deg,rgba(255,255,255,.16),rgba(191,219,254,.2) 48%,rgba(245,208,254,.16))
+}
+.panel:not(.claude)[data-slider-style="glass"] .variantFill::after{
+  content:"";pointer-events:none;position:absolute;left:2px;right:2px;top:1px;height:3px;border-radius:999px;
+  background:linear-gradient(90deg,rgba(255,255,255,.25),rgba(255,255,255,.78) 48%,rgba(255,255,255,.24))
+}
+.panel:not(.claude)[data-slider-style="glass"] .range::-webkit-slider-thumb{-webkit-backdrop-filter:blur(8px) saturate(140%);backdrop-filter:blur(8px) saturate(140%)}
+
+/* Vinyl record — brushed amber grooves on smoked vinyl inside a warm record sleeve. */
+.panel:not(.claude)[data-slider-style="vinyl"]{
+  --v-radius:16px;--v-text:#332218;--v-label:#74533e;--v-status:#a5551b;--v-status-strong:#7e3e11;
+  --v-status-glow:0 0 14px rgba(217,119,6,.26);--v-caption:#896b55;--v-active:#7e3e11;--v-focus:#b3692d;
+  --v-status-font:Georgia,"Times New Roman",serif;--v-status-weight:700;--v-status-tracking:.045em;
+  --v-label-tracking:.13em;
+  --v-surface:radial-gradient(ellipse at 88% 8%,rgba(255,247,222,.65),transparent 44%),linear-gradient(148deg,#fbf5e9 0%,#f1e1c9 54%,#e7cfb1 100%);
+  --v-border:rgba(126,82,42,.24);
+  --v-shadow:0 14px 36px rgba(81,48,21,.18),0 2px 6px rgba(81,48,21,.10),inset 0 1px rgba(255,255,255,.86);
+  --v-glow:linear-gradient(135deg,rgba(245,158,11,.30),rgba(146,64,14,.22) 55%,rgba(251,191,36,.20));
+  --v-glow-opacity:.44;
+  --v-control-bg:rgba(126,73,32,.08);--v-control-hover:rgba(126,73,32,.15);--v-control-border:rgba(126,73,32,.17);
+  --v-popover:#faefd9;--v-popover-shadow:0 8px 24px rgba(81,48,21,.22);
+  --v-track:linear-gradient(180deg,#211918 0%,#2e2420 50%,#171211 100%);--v-track-border:rgba(232,184,116,.40);
+  --v-track-shadow:inset 0 1px 3px rgba(0,0,0,.80),0 1px 0 rgba(255,255,255,.70),0 3px 8px rgba(81,48,21,.20);
+  --v-dot:rgba(244,210,154,.34);--v-dot-active:#ffe8b0;
+  --v-dot-glow:0 0 0 1px rgba(255,226,168,.32),0 0 8px rgba(245,158,11,.70);
+  --v-fill-bg:linear-gradient(90deg,#8a4a1e 0%,#d89645 30%,#ffe2a1 54%,#d99a4b 76%,#b97431 100%);
+  --v-fill-height:8px;--v-fill-shadow:0 0 10px rgba(245,158,11,.34),inset 0 1px rgba(255,246,214,.55);
+  --v-fill-shadow-apex:0 0 15px rgba(245,158,11,.60),0 0 24px rgba(251,191,36,.24),inset 0 1px rgba(255,251,231,.76);
+  --v-knob-bg:radial-gradient(circle at 50% 50%,#ffe6a3 0 11%,#b86d2b 12% 17%,#432616 18% 23%,transparent 24%),radial-gradient(circle at 34% 28%,rgba(255,255,255,.28) 0%,transparent 28%),repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.14) 0 .6px,transparent .8px 2.4px),conic-gradient(from 205deg,#1a1b20 0 20deg,#3c3e45 30deg,#101115 58deg,#332d2b 120deg,#0e0f12 190deg,#3c3d43 275deg,#121317 325deg,#1a1b20);
+  --v-knob-border:1px solid rgba(255,224,166,.66);--v-knob-radius:14px;
+  --v-knob-shadow:0 3px 8px rgba(38,19,7,.48),0 0 0 1px rgba(223,163,83,.44),0 0 14px rgba(245,158,11,.36),inset 0 1px rgba(255,255,255,.22);
+  --v-knob-shadow-glow:0 3px 9px rgba(38,19,7,.48),0 0 0 2px rgba(255,218,146,.48),0 0 20px rgba(245,158,11,.64),0 0 32px rgba(251,191,36,.26),inset 0 1px rgba(255,255,255,.30)
+}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="vinyl"]{
+  --v-text:#fff1dc;--v-label:#d8bfa5;--v-status:#f4c177;--v-status-strong:#ffe1ac;
+  --v-status-glow:0 0 14px rgba(245,158,11,.36);--v-caption:#b59b84;--v-active:#ffe0a3;--v-focus:#f4c177;
+  --v-surface:radial-gradient(ellipse at 88% 8%,rgba(245,158,11,.13),transparent 44%),linear-gradient(148deg,#2b211c 0%,#1f1714 54%,#15100e 100%);
+  --v-border:rgba(244,196,124,.23);
+  --v-shadow:0 14px 36px rgba(0,0,0,.58),0 2px 8px rgba(0,0,0,.28),inset 0 1px rgba(255,232,197,.09);
+  --v-control-bg:rgba(244,196,124,.10);--v-control-hover:rgba(244,196,124,.18);--v-control-border:rgba(244,196,124,.20);
+  --v-popover:#211815;--v-popover-shadow:0 10px 28px rgba(0,0,0,.58);
+  --v-track:linear-gradient(180deg,#080606,#1d1614 52%,#0a0807);--v-track-border:rgba(244,196,124,.28);
+  --v-track-shadow:inset 0 1px 3px rgba(0,0,0,.86),0 1px 0 rgba(255,255,255,.07),0 3px 10px rgba(0,0,0,.32);
+  --v-dot:rgba(255,222,166,.30);--v-dot-active:#fff0c9;
+  --v-dot-glow:0 0 0 1px rgba(255,225,170,.32),0 0 9px rgba(245,158,11,.86);
+  --v-knob-border:1px solid rgba(255,226,177,.58);
+  --v-knob-shadow:0 3px 9px rgba(0,0,0,.60),0 0 0 1px rgba(240,178,98,.50),0 0 17px rgba(245,158,11,.48),inset 0 1px rgba(255,255,255,.28);
+  --v-knob-shadow-glow:0 3px 9px rgba(0,0,0,.60),0 0 0 2px rgba(255,226,177,.58),0 0 24px rgba(245,158,11,.74),0 0 36px rgba(251,191,36,.28),inset 0 1px rgba(255,255,255,.32)
+}
+.panel:not(.claude)[data-slider-style="vinyl"] .trackBg{
+  background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(255,255,255,.035) 9px 10px)
+}
+.panel:not(.claude)[data-slider-style="vinyl"] .dot{width:3px;height:3px}
+.panel:not(.claude)[data-slider-style="vinyl"] .variantFill::before{
+  content:"";pointer-events:none;position:absolute;left:2px;right:2px;top:1px;height:1.5px;border-radius:999px;
+  background:linear-gradient(90deg,transparent,rgba(255,251,231,.78) 48%,transparent)
+}
+.panel:not(.claude)[data-slider-style="vinyl"] .variantFill::after{
+  content:"";pointer-events:none;position:absolute;left:-24%;top:-2px;bottom:-2px;width:22%;transform:skewX(-24deg);
+  background:linear-gradient(90deg,transparent,rgba(255,248,222,.88),transparent);opacity:0;
+  animation:effort-vinyl-glint 3.6s cubic-bezier(.22,.61,.36,1) infinite
+}
+.panel:not(.claude)[data-slider-style="vinyl"][data-effort-stage="high"] .variantFill::after{animation-duration:2.7s}
+.panel:not(.claude)[data-slider-style="vinyl"][data-effort-stage="apex"] .variantFill::after{animation-duration:1.9s}
+.panel:not(.claude)[data-slider-style="vinyl"][data-effort-stage="idle"] .variantFill::after{animation:none;opacity:0}
+
+/* Ink seal — xuan-paper grain, a wet brush-stroke rail and a carved vermilion stamp knob. */
+.panel:not(.claude)[data-slider-style="ink"]{
+  --v-radius:14px;--v-text:#2d211e;--v-label:#6d5b51;--v-status:#a33328;--v-status-strong:#83241c;
+  --v-status-glow:0 0 12px rgba(179,49,39,.18);--v-caption:#887367;--v-active:#9c2f24;--v-focus:#b03a2e;
+  --v-status-font:"Palatino Linotype","Book Antiqua",Georgia,serif;--v-status-weight:700;--v-status-tracking:.045em;
+  --v-label-tracking:.13em;
+  --v-surface:radial-gradient(circle at 50% 50%,rgba(117,91,63,.115) 0 1px,transparent 1.5px),radial-gradient(circle at 50% 50%,rgba(117,91,63,.075) 0 1px,transparent 1.5px),linear-gradient(150deg,#faf5e8 0%,#f2e8d4 54%,#ede0c9 100%);
+  --v-border:rgba(104,80,59,.22);
+  --v-shadow:0 12px 34px rgba(86,61,38,.15),0 2px 6px rgba(86,61,38,.08),inset 0 1px rgba(255,255,255,.74);
+  --v-glow:linear-gradient(135deg,rgba(196,154,104,.24),rgba(164,46,39,.12) 48%,rgba(100,112,109,.18));
+  --v-glow-opacity:.34;
+  --v-control-bg:rgba(80,62,48,.065);--v-control-hover:rgba(80,62,48,.13);--v-control-border:rgba(80,62,48,.15);
+  --v-popover:#f6efdf;--v-popover-shadow:0 8px 24px rgba(66,48,35,.20);
+  --v-track:linear-gradient(180deg,#d7ccb8,#e8dfce 55%,#d3c7ae);--v-track-border:#bbaa90;
+  --v-track-shadow:inset 0 2px 4px rgba(75,57,42,.20),0 1px 0 rgba(255,255,255,.64);
+  --v-dot:rgba(78,63,52,.34);--v-dot-active:#9c2f24;
+  --v-dot-glow:0 0 0 1px rgba(179,49,39,.18),0 0 6px rgba(179,49,39,.30);
+  --v-fill-bg:linear-gradient(90deg,rgba(39,45,53,.26) 0%,#565b60 20%,#252b33 54%,#0e1218 100%);
+  --v-fill-height:7px;--v-fill-shadow:0 1px 2px rgba(17,24,39,.28),inset 0 1px rgba(255,255,255,.14);
+  --v-fill-shadow-apex:0 1px 2px rgba(17,24,39,.28),0 0 10px rgba(15,23,42,.16),inset 0 1px rgba(255,255,255,.20);
+  --v-knob-bg:radial-gradient(circle at 30% 32%,#ffe9c9 0 1.3px,transparent 1.7px),radial-gradient(circle at 70% 32%,#ffe9c9 0 1.3px,transparent 1.7px),radial-gradient(circle at 50% 51%,#ffe9c9 0 1.3px,transparent 1.7px),radial-gradient(circle at 30% 69%,#ffe9c9 0 1.3px,transparent 1.7px),radial-gradient(circle at 70% 69%,#ffe9c9 0 1.3px,transparent 1.7px),linear-gradient(135deg,#f47a5d 0%,#cb4435 48%,#93231d 100%);
+  --v-knob-border:1px solid rgba(255,232,198,.46);--v-knob-radius:6px;
+  --v-knob-shadow:0 2px 5px rgba(112,26,19,.34),0 0 0 1px rgba(255,232,198,.40),inset 0 0 0 2px rgba(255,221,186,.18),inset 0 1px rgba(255,255,255,.22);
+  --v-knob-shadow-glow:0 2px 6px rgba(112,26,19,.34),0 0 0 2px rgba(255,230,192,.46),0 0 15px rgba(190,58,39,.38),inset 0 0 0 2px rgba(255,225,195,.24),inset 0 1px rgba(255,255,255,.30);
+  --v-ink-aura:rgba(24,31,39,.35);--v-ink-streak:rgba(255,255,255,.11);--v-ink-edge:rgba(255,255,255,.20)
+}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="ink"]{
+  --v-text:#f4e9d9;--v-label:#cbb9a4;--v-status:#ff9b82;--v-status-strong:#ffc1a8;
+  --v-status-glow:0 0 12px rgba(255,130,105,.22);--v-caption:#ac9886;--v-active:#ffd0bb;--v-focus:#ff9b82;
+  --v-surface:radial-gradient(circle at 50% 50%,rgba(255,239,212,.075) 0 1px,transparent 1.5px),radial-gradient(circle at 50% 50%,rgba(255,239,212,.045) 0 1px,transparent 1.5px),radial-gradient(circle at 82% 0%,rgba(196,72,55,.10),transparent 46%),linear-gradient(150deg,#282227 0%,#1e1a20 54%,#17151b 100%);
+  --v-border:rgba(245,225,198,.14);
+  --v-shadow:0 14px 36px rgba(0,0,0,.56),0 2px 8px rgba(0,0,0,.26),inset 0 1px rgba(255,242,220,.09);
+  --v-control-bg:rgba(255,240,214,.065);--v-control-hover:rgba(255,240,214,.12);--v-control-border:rgba(255,240,214,.13);
+  --v-popover:#262028;--v-popover-shadow:0 10px 28px rgba(0,0,0,.58);
+  --v-track:linear-gradient(180deg,#121016,#26222b 55%,#141217);--v-track-border:rgba(239,220,194,.17);
+  --v-track-shadow:inset 0 2px 4px rgba(0,0,0,.54),0 1px 0 rgba(255,255,255,.055);
+  --v-dot:rgba(244,228,205,.28);--v-dot-active:#ffb7a1;
+  --v-dot-glow:0 0 0 1px rgba(255,158,139,.26),0 0 7px rgba(255,130,105,.42);
+  --v-fill-bg:linear-gradient(90deg,rgba(229,206,168,.24) 0%,#cbb994 20%,#f5ead4 54%,#e9d6ad 100%);
+  --v-fill-shadow:0 1px 2px rgba(0,0,0,.40),inset 0 1px rgba(255,255,255,.42);
+  --v-fill-shadow-apex:0 1px 3px rgba(0,0,0,.38),0 0 12px rgba(255,204,140,.30),inset 0 1px rgba(255,255,255,.64);
+  --v-knob-bg:radial-gradient(circle at 30% 32%,#ffe9c9 0 1.3px,transparent 1.7px),radial-gradient(circle at 70% 32%,#ffe9c9 0 1.3px,transparent 1.7px),radial-gradient(circle at 50% 51%,#ffe9c9 0 1.3px,transparent 1.7px),radial-gradient(circle at 30% 69%,#ffe9c9 0 1.3px,transparent 1.7px),radial-gradient(circle at 70% 69%,#ffe9c9 0 1.3px,transparent 1.7px),linear-gradient(135deg,#ff8a6c 0%,#db4d39 48%,#9c2820 100%);
+  --v-knob-border:1px solid rgba(255,233,205,.56);
+  --v-knob-shadow:0 2px 6px rgba(0,0,0,.48),0 0 0 1px rgba(255,230,196,.44),0 0 14px rgba(255,119,90,.24),inset 0 0 0 2px rgba(255,225,195,.20),inset 0 1px rgba(255,255,255,.28);
+  --v-knob-shadow-glow:0 2px 6px rgba(0,0,0,.48),0 0 0 2px rgba(255,233,203,.56),0 0 17px rgba(255,119,90,.46),0 0 26px rgba(255,196,140,.18),inset 0 0 0 2px rgba(255,225,195,.26),inset 0 1px rgba(255,255,255,.34);
+  --v-ink-aura:rgba(250,224,182,.30);--v-ink-streak:rgba(73,52,28,.19);--v-ink-edge:rgba(255,246,214,.34)
+}
+.panel:not(.claude)[data-slider-style="ink"] .inner{background-size:23px 19px,37px 29px,auto;background-position:0 0,11px 7px,0 0}
+.panel:not(.claude)[data-slider-style="ink"] .variantFill::before{
+  content:"";pointer-events:none;position:absolute;inset:1px 3px;border-radius:999px;
+  background:repeating-linear-gradient(104deg,transparent 0 5px,var(--v-ink-streak) 5px 6px,transparent 6px 11px)
+}
+.panel:not(.claude)[data-slider-style="ink"] .variantFill::after{
+  content:"";pointer-events:none;position:absolute;right:0;top:0;bottom:0;width:12px;border-radius:0 999px 999px 0;
+  background:linear-gradient(90deg,transparent,var(--v-ink-edge))
+}
+.variantInk{
+  pointer-events:none;position:absolute;left:var(--effort-thumb-x,14px);top:50%;width:42px;height:32px;translate:-50% -50%;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 50%,var(--v-ink-aura,#1f2937) 0%,transparent 68%);filter:blur(2px);opacity:.46;
+  animation:effort-ink-breathe 5.6s ease-in-out infinite
+}
+
+/* Ocean tide — a deep-sea rail with flowing foam highlights and a sea-glass pebble that releases bubbles. */
+.panel:not(.claude)[data-slider-style="tide"]{
+  --v-radius:16px;--v-text:#123f47;--v-label:#3e6d75;--v-status:#087f8c;--v-status-strong:#0d6875;
+  --v-status-glow:0 0 14px rgba(34,211,238,.22);--v-caption:#608a92;--v-active:#0e7490;--v-focus:#0891b2;
+  --v-status-tracking:.035em;--v-label-tracking:.10em;
+  --v-surface:radial-gradient(ellipse at 12% 0%,rgba(125,211,252,.23),transparent 46%),linear-gradient(150deg,#f3fdfb 0%,#e5f8f6 48%,#def3f1 100%);
+  --v-border:#bce4e1;
+  --v-shadow:0 14px 34px rgba(8,101,116,.17),0 2px 6px rgba(14,116,144,.08),inset 0 1px rgba(255,255,255,.90);
+  --v-glow:linear-gradient(135deg,rgba(45,212,191,.34),rgba(56,189,248,.22) 50%,rgba(20,184,166,.25));
+  --v-glow-opacity:.48;
+  --v-control-bg:rgba(8,145,178,.08);--v-control-hover:rgba(8,145,178,.15);--v-control-border:rgba(8,145,178,.18);
+  --v-popover:#edfaf9;--v-popover-shadow:0 8px 24px rgba(8,82,100,.19);
+  --v-track:linear-gradient(180deg,#083d49 0%,#0b606c 48%,#083c48 100%);--v-track-border:#7bcfcc;
+  --v-track-shadow:inset 0 2px 5px rgba(2,27,37,.56),0 1px 0 rgba(255,255,255,.74),0 0 12px rgba(45,212,191,.16);
+  --v-dot:rgba(183,241,236,.40);--v-dot-active:#ffffff;
+  --v-dot-glow:0 0 0 1px rgba(103,232,249,.34),0 0 8px rgba(34,211,238,.78);
+  --v-fill-bg:linear-gradient(90deg,#0d9488 0%,#22d3c5 38%,#67e8f9 68%,#d5fff7 100%);
+  --v-fill-height:11px;--v-fill-shadow:0 0 12px rgba(34,211,238,.52),inset 0 1px rgba(255,255,255,.72);
+  --v-fill-shadow-apex:0 0 18px rgba(34,211,238,.72),0 0 28px rgba(45,212,191,.34),inset 0 1px rgba(255,255,255,.82);
+  --v-knob-bg:radial-gradient(circle at 34% 28%,#ffffff 0%,#d5fff8 24%,#7deeea 55%,#10a7b8 100%);
+  --v-knob-border:1px solid rgba(255,255,255,.86);--v-knob-radius:56% 44% 52% 48% / 60% 56% 44% 40%;
+  --v-knob-shadow:0 3px 10px rgba(8,88,105,.36),0 0 0 1px rgba(125,232,227,.38),0 0 15px rgba(34,211,238,.44),inset 0 2px 3px rgba(255,255,255,.95),inset 0 -3px 5px rgba(8,108,121,.30);
+  --v-knob-shadow-glow:0 3px 12px rgba(8,88,105,.38),0 0 0 2px rgba(186,250,244,.48),0 0 22px rgba(34,211,238,.62),0 0 32px rgba(45,212,191,.28),inset 0 2px 3px rgba(255,255,255,.98),inset 0 -3px 5px rgba(8,108,121,.26)
+}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="tide"]{
+  --v-text:#e1fffa;--v-label:#9bd2d3;--v-status:#67e8f9;--v-status-strong:#b6f6ff;
+  --v-status-glow:0 0 14px rgba(34,211,238,.38);--v-caption:#7eb8bd;--v-active:#ccfbf1;--v-focus:#67e8f9;
+  --v-surface:radial-gradient(ellipse at 12% 0%,rgba(34,211,238,.13),transparent 46%),linear-gradient(150deg,#092831 0%,#0a303a 48%,#082630 100%);
+  --v-border:rgba(103,232,249,.22);
+  --v-shadow:0 14px 36px rgba(0,0,0,.56),0 2px 8px rgba(0,0,0,.28),inset 0 1px rgba(207,250,254,.09);
+  --v-control-bg:rgba(103,232,249,.09);--v-control-hover:rgba(103,232,249,.17);--v-control-border:rgba(103,232,249,.19);
+  --v-popover:#0a2b34;--v-popover-shadow:0 10px 28px rgba(0,0,0,.58);
+  --v-track:linear-gradient(180deg,#03161d,#08313b 52%,#04212b);--v-track-border:rgba(103,232,249,.30);
+  --v-track-shadow:inset 0 2px 5px rgba(0,0,0,.62),0 1px 0 rgba(255,255,255,.07),0 0 14px rgba(34,211,238,.10);
+  --v-dot:rgba(165,243,252,.34);--v-dot-active:#ffffff;
+  --v-dot-glow:0 0 0 1px rgba(103,232,249,.34),0 0 9px rgba(34,211,238,.90);
+  --v-fill-bg:linear-gradient(90deg,#0b9b94 0%,#2dd4bf 34%,#67e8f9 66%,#d1fff6 100%);
+  --v-knob-border:1px solid rgba(224,255,253,.62);
+  --v-knob-shadow:0 3px 12px rgba(0,0,0,.54),0 0 0 1px rgba(125,232,240,.42),0 0 18px rgba(34,211,238,.48),inset 0 2px 3px rgba(255,255,255,.95),inset 0 -3px 5px rgba(4,92,108,.38);
+  --v-knob-shadow-glow:0 3px 12px rgba(0,0,0,.54),0 0 0 2px rgba(203,251,247,.52),0 0 24px rgba(34,211,238,.72),0 0 36px rgba(45,212,191,.30),inset 0 2px 3px rgba(255,255,255,.98),inset 0 -3px 5px rgba(4,92,108,.32)
+}
+.panel:not(.claude)[data-slider-style="tide"] .trackBg{
+  background:radial-gradient(ellipse at 72% 28%,rgba(255,255,255,.10),transparent 38%)
+}
+.panel:not(.claude)[data-slider-style="tide"] .variantFill{overflow:hidden}
+.panel:not(.claude)[data-slider-style="tide"] .variantFill::before{
+  content:"";pointer-events:none;position:absolute;left:-24px;right:-24px;top:0;bottom:0;
+  background:radial-gradient(ellipse at 50% 140%,transparent 52%,rgba(255,255,255,.48) 55% 61%,transparent 64%) 0 0/18px 100% repeat-x;
+  opacity:.78;animation:effort-tide-wave 3.2s linear infinite
+}
+.panel:not(.claude)[data-slider-style="tide"] .variantFill::after{
+  content:"";pointer-events:none;position:absolute;left:3px;right:3px;top:1px;height:2px;border-radius:999px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.78) 46%,transparent)
+}
+.panel:not(.claude)[data-slider-style="tide"][data-effort-stage="high"] .variantFill::before{animation-duration:2.2s}
+.panel:not(.claude)[data-slider-style="tide"][data-effort-stage="apex"] .variantFill::before{animation-duration:1.45s}
+.panel:not(.claude)[data-slider-style="tide"][data-effort-stage="idle"] .variantFill::before{animation:none}
+.variantTide{
+  pointer-events:none;position:absolute;left:var(--effort-thumb-x,14px);top:50%;width:42px;height:32px;translate:-50% -50%;z-index:0
+}
+.variantTide i{
+  position:absolute;left:50%;top:67%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;opacity:0;
+  border:1px solid rgba(255,255,255,.66);background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.96),rgba(165,243,252,.30) 50%,transparent 78%);
+  box-shadow:0 0 4px rgba(165,243,252,.36);animation:effort-tide-bubble 3.6s cubic-bezier(.25,.46,.45,.94) infinite
+}
+.variantTide i:nth-child(1){width:5px;height:5px;margin-left:5px;--tide-drift:5px}
+.variantTide i:nth-child(2){width:4px;height:4px;margin-left:-11px;animation-delay:1.2s;--tide-drift:-4px}
+.variantTide i:nth-child(3){width:3px;height:3px;margin-left:1px;animation-delay:2.35s;--tide-drift:2px}
+
+/* Origami facets — layered paper planes, a folded ribbon rail and a gem-cut kite knob. */
+.panel:not(.claude)[data-slider-style="origami"]{
+  --v-radius:13px;--v-text:#2a294a;--v-label:#636386;--v-status:#5546c9;--v-status-strong:#4338ca;
+  --v-status-glow:0 0 12px rgba(129,140,248,.30);--v-caption:#8180a0;--v-active:#4338ca;--v-focus:#6366f1;
+  --v-status-weight:700;--v-status-tracking:.045em;--v-label-tracking:.12em;
+  --v-surface:linear-gradient(128deg,rgba(255,255,255,.66) 0 28%,transparent 28.2% 100%),linear-gradient(232deg,rgba(196,181,253,.20) 0 32%,transparent 32.2% 100%),linear-gradient(152deg,#f9f8ff 0%,#eef0ff 55%,#edf9ff 100%);
+  --v-border:#d2d3f2;
+  --v-shadow:0 3px 0 rgba(99,102,241,.12),0 14px 30px rgba(67,56,202,.13),inset 0 1px rgba(255,255,255,.95);
+  --v-glow:linear-gradient(135deg,rgba(96,165,250,.28),rgba(167,139,250,.22) 52%,rgba(244,114,182,.18));
+  --v-glow-opacity:.40;--v-glow-blur:14px;
+  --v-control-bg:rgba(99,102,241,.07);--v-control-hover:rgba(99,102,241,.14);--v-control-border:rgba(99,102,241,.17);
+  --v-popover:#f6f5ff;--v-popover-shadow:0 8px 24px rgba(67,56,202,.18);
+  --v-track:linear-gradient(135deg,#d9e4ff 0%,#e3ddff 38%,#f3e5ff 68%,#dceeff 100%);--v-track-border:#c2c8ef;--v-track-radius:6px;
+  --v-track-shadow:inset 0 1px 2px rgba(30,41,59,.16),0 1px 0 rgba(255,255,255,.92),0 2px 4px rgba(67,56,202,.08);
+  --v-dot:rgba(79,70,229,.28);--v-dot-active:#4f46e5;
+  --v-dot-glow:0 0 0 1px rgba(79,70,229,.24),0 0 7px rgba(129,140,248,.48);
+  --v-fill-bg:linear-gradient(118deg,#38bdf8 0%,#60a5fa 16%,#818cf8 34%,#c084fc 58%,#f0abfc 78%,#fda4af 100%);
+  --v-fill-height:9px;--v-fill-radius:3px;--v-fill-shadow:0 1px 0 rgba(255,255,255,.62),0 2px 5px rgba(99,102,241,.24);
+  --v-fill-shadow-apex:0 1px 0 rgba(255,255,255,.72),0 3px 8px rgba(99,102,241,.28),0 0 15px rgba(167,139,250,.46);
+  --v-knob-bg:radial-gradient(circle at 28% 22%,rgba(255,255,255,.96),transparent 42%),conic-gradient(from 130deg at 50% 50%,#ffffff 0 18%,#bfdbfe 18% 40%,#c7d2fe 40% 58%,#f5d0fe 58% 78%,#e0e7ff 78% 100%);
+  --v-knob-border:1px solid rgba(255,255,255,.94);--v-knob-radius:4px 15px 4px 15px;
+  --v-knob-shadow:0 2px 0 rgba(67,56,202,.32),0 5px 10px rgba(67,56,202,.24),0 0 0 1px rgba(129,140,248,.28),inset 0 2px 2px rgba(255,255,255,.96);
+  --v-knob-shadow-glow:0 2px 0 rgba(67,56,202,.34),0 5px 11px rgba(67,56,202,.26),0 0 0 2px rgba(165,180,252,.44),0 0 17px rgba(167,139,250,.54),0 0 26px rgba(244,114,182,.22),inset 0 2px 2px #fff
+}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="origami"]{
+  --v-text:#f2efff;--v-label:#bab6df;--v-status:#c4b5fd;--v-status-strong:#ede9fe;
+  --v-status-glow:0 0 13px rgba(167,139,250,.38);--v-caption:#918fbd;--v-active:#ede9fe;--v-focus:#a5b4fc;
+  --v-surface:linear-gradient(128deg,rgba(129,140,248,.14) 0 28%,transparent 28.2% 100%),linear-gradient(232deg,rgba(192,132,252,.12) 0 32%,transparent 32.2% 100%),linear-gradient(152deg,#1b1932 0%,#1b2340 55%,#23203c 100%);
+  --v-border:rgba(165,180,252,.25);
+  --v-shadow:0 3px 0 rgba(0,0,0,.28),0 14px 34px rgba(0,0,0,.52),inset 0 1px rgba(224,231,255,.12);
+  --v-control-bg:rgba(165,180,252,.10);--v-control-hover:rgba(165,180,252,.18);--v-control-border:rgba(165,180,252,.21);
+  --v-popover:#201d3d;--v-popover-shadow:0 10px 28px rgba(0,0,0,.58);
+  --v-track:linear-gradient(135deg,#10132a 0%,#1c1b3f 38%,#252044 68%,#101c31 100%);--v-track-border:rgba(165,180,252,.28);
+  --v-track-shadow:inset 0 1px 2px rgba(0,0,0,.48),0 1px 0 rgba(255,255,255,.08),0 2px 8px rgba(0,0,0,.24);
+  --v-dot:rgba(196,181,253,.36);--v-dot-active:#ffffff;
+  --v-dot-glow:0 0 0 1px rgba(196,181,253,.34),0 0 9px rgba(167,139,250,.80);
+  --v-knob-bg:radial-gradient(circle at 28% 22%,rgba(255,255,255,.94),transparent 42%),conic-gradient(from 130deg at 50% 50%,#ffffff 0 16%,#93c5fd 16% 38%,#a5b4fc 38% 57%,#f0abfc 57% 77%,#c4b5fd 77% 100%);
+  --v-knob-border:1px solid rgba(255,255,255,.70);
+  --v-knob-shadow:0 2px 0 rgba(30,27,75,.56),0 5px 12px rgba(0,0,0,.40),0 0 0 1px rgba(165,180,252,.44),0 0 15px rgba(129,140,248,.36),inset 0 2px 2px rgba(255,255,255,.86);
+  --v-knob-shadow-glow:0 2px 0 rgba(30,27,75,.58),0 5px 13px rgba(0,0,0,.42),0 0 0 2px rgba(196,181,253,.62),0 0 22px rgba(167,139,250,.72),0 0 32px rgba(244,114,182,.28),inset 0 2px 2px rgba(255,255,255,.92)
+}
+.panel:not(.claude)[data-slider-style="origami"] .trackBg{
+  background:linear-gradient(120deg,transparent 0 23%,rgba(255,255,255,.34) 23.2% 24%,transparent 24.2% 100%),linear-gradient(60deg,transparent 0 61%,rgba(99,102,241,.10) 61.2% 62%,transparent 62.2% 100%)
+}
+:global(body[data-ds-dark-theme]) .panel:not(.claude)[data-slider-style="origami"] .trackBg{
+  background:linear-gradient(120deg,transparent 0 23%,rgba(224,231,255,.09) 23.2% 24%,transparent 24.2% 100%),linear-gradient(60deg,transparent 0 61%,rgba(196,181,253,.075) 61.2% 62%,transparent 62.2% 100%)
+}
+.panel:not(.claude)[data-slider-style="origami"] .variantFill::before{
+  content:"";pointer-events:none;position:absolute;inset:0;
+  background:repeating-linear-gradient(116deg,transparent 0 11px,rgba(255,255,255,.32) 11px 12px,transparent 12px 24px,rgba(43,47,102,.13) 24px 25px)
+}
+.panel:not(.claude)[data-slider-style="origami"] .variantFill::after{
+  content:"";pointer-events:none;position:absolute;left:-26%;top:-3px;bottom:-3px;width:20%;transform:skewX(28deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.82),transparent);opacity:0;
+  animation:effort-origami-glint 4.2s cubic-bezier(.22,.61,.36,1) infinite
+}
+.panel:not(.claude)[data-slider-style="origami"][data-effort-stage="high"] .variantFill::after{animation-duration:3s}
+.panel:not(.claude)[data-slider-style="origami"][data-effort-stage="apex"] .variantFill::after{animation-duration:2.1s}
+.panel:not(.claude)[data-slider-style="origami"][data-effort-stage="idle"] .variantFill::after{animation:none;opacity:0}
+.panel:not(.claude)[data-slider-style="origami"] .variantSweep{
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.96) 44%,#dbeafe 62%,transparent);
+  box-shadow:0 0 10px rgba(165,180,252,.85),0 0 18px rgba(244,114,182,.38)
+}
+
+@keyframes effort-aurora-sweep{0%{left:-35%;opacity:0}12%{opacity:1}72%{opacity:.8}100%{left:125%;opacity:0}}
+@keyframes effort-pixel-scan{0%{left:-32%}100%{left:108%}}
+@keyframes effort-coral-ripple{0%{opacity:.8;transform:scale(.9)}65%{opacity:.38}100%{opacity:0;transform:scale(2.4)}}
+@keyframes effort-orbit-spin{to{rotate:360deg}}
+@keyframes effort-vinyl-glint{0%{transform:translateX(0) skewX(-24deg);opacity:0}12%{opacity:1}62%{opacity:.78}100%{transform:translateX(520%) skewX(-24deg);opacity:0}}
+@keyframes effort-ink-breathe{0%,100%{opacity:.28;scale:.92}50%{opacity:.58;scale:1.10}}
+@keyframes effort-tide-wave{0%{transform:translateX(0)}100%{transform:translateX(-18px)}}
+@keyframes effort-tide-bubble{0%{opacity:0;transform:translate(0,3px) scale(.65)}14%{opacity:.8}66%{opacity:.55}100%{opacity:0;transform:translate(var(--tide-drift,0px),-15px) scale(1.12)}}
+@keyframes effort-origami-glint{0%{transform:translateX(0) skewX(28deg);opacity:0}14%{opacity:1}64%{opacity:.72}100%{transform:translateX(530%) skewX(28deg);opacity:0}}
+
+@media(max-width:420px){
+  .panel:not(.claude)[data-slider-style] .inner{padding:12px 12px 10px}
+  .panel:not(.claude)[data-slider-style] .trackWrapper{height:30px}
+  .panel:not(.claude)[data-slider-style] .levelLabel{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .variantSweep,.variantWave i{opacity:0}
+  .variantOrbit{animation:none;rotate:0deg}
+  .variantInk{animation:none;opacity:.36}
+  .variantTide i{animation:none;opacity:0}
+  .panel:not(.claude)[data-slider-style="vinyl"] .variantFill::after,
+  .panel:not(.claude)[data-slider-style="origami"] .variantFill::after{animation:none;opacity:0}
+  .panel:not(.claude)[data-slider-style="tide"] .variantFill::before{animation:none;transform:none}
+}

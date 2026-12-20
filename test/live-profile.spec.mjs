@@ -298,8 +298,19 @@ try {
   const firstSettings = await openStyleSettings()
   assert.equal(await firstSettings.settingsPage.getAttribute('data-current-style'), 'fire',
     'the real Settings dialog exposes the default fire choice')
-  assert.equal(await firstSettings.settingsPage.locator('input[type="radio"]').count(), 5,
-    'the real Settings dialog renders all five slider styles')
+  assert.equal(await firstSettings.settingsPage.locator('input[type="radio"]').count(), 15,
+    'the real Settings dialog renders all fifteen slider styles')
+  for (const [style, name] of [
+    ['aurora', /极光流线|Aurora flow/], ['pixel', /像素刻度|Pixel scale/],
+    ['coral', /珊瑚暖光|Coral warmth/], ['inset', /嵌入凹槽|Inset groove/],
+    ['orbit', /轨道环|Orbit ring/], ['glass', /玻璃透镜|Glass lens/],
+    ['vinyl', /黑胶唱片|Vinyl record/], ['ink', /水墨朱印|Ink seal/],
+    ['tide', /潮汐波光|Ocean tide/], ['origami', /折纸棱光|Origami facets/],
+  ]) {
+    const radio = firstSettings.settingsPage.getByRole('radio', { name })
+    assert.equal(await radio.count(), 1, `the real Settings dialog exposes the ${style} choice`)
+    assert.equal(await radio.isChecked(), false, `${style} starts unselected`)
+  }
   assert.equal(await firstSettings.settingsPage.getByRole('radio', { name: /火焰/ }).isChecked(), true,
     'the fire radio reflects the live ConfigForm default')
   assert.equal(await firstSettings.settingsPage.getByRole('radio', { name: /Codex/ }).isChecked(), false,
@@ -590,8 +601,22 @@ try {
     const host = document.querySelector('[data-effort-ripple="true"]')
     const stage = host?.shadowRoot?.querySelector('.stage')
     const play = stage?.getAttribute('data-play')
-    return Boolean(play) && play === host.getAttribute('data-effort-fx')
-      && (expected === 'any' || expected === play)
+    if (!host || !stage || !play || play !== host.getAttribute('data-effort-fx')
+      || (expected !== 'any' && expected !== play)) return false
+    // Capture the transient animation state in the same frame that observes
+    // it. Waiting for a host persistence round-trip first can outlive the burst.
+    const animated = [...host.shadowRoot.querySelectorAll('.halo, .halo2, .spark, .beam, .beam2, .wash')]
+      .filter((element) => element.getAnimations().length > 0).length
+    const opacity = (selector) => Number.parseFloat(getComputedStyle(host.shadowRoot.querySelector(selector)).opacity)
+    return {
+      tier: host.getAttribute('data-effort-fx'),
+      play,
+      animated,
+      sparks: host.shadowRoot.querySelectorAll('.spark').length,
+      washOpacity: opacity('.wash'),
+      beamOpacity: opacity('.beam'),
+      haloOpacity: opacity('.halo'),
+    }
   }, tier, { timeout: 1500 })
   const rippleWaitForClear = () => page.waitForFunction(() => {
     const host = document.querySelector('[data-effort-ripple="true"]')
@@ -773,10 +798,12 @@ try {
   const beforeReleaseAgain = await rippleMatrix()
   assert.notEqual(beforeReleaseAgain?.hash, beforeRelease.hash, 'apex matrix frames change while dragging, before release')
   await page.screenshot({ path: join(runRoot, 'ripple-drag-apex.png') })
+  // The release burst is transient. Observe and snapshot it before waiting
+  // for the host round-trip, which can outlast the burst on a slow profile.
+  const apexPlay = rippleWaitForPlay('apex')
   await page.mouse.up()
   await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', 'Real ripple drag did not persist max')
-  await rippleWaitForPlay('apex')
-  const apexFx = await rippleFx()
+  const apexFx = await (await apexPlay).jsonValue()
   assert.ok(apexFx && apexFx.animated >= 10,
     `releasing at MAX plays the apex halo, second halo and eight spark trails: ${JSON.stringify(apexFx)}`)
   assert.ok(Number(await slider.inputValue()) >= 99, 'real ripple drag snaps its visible range to MAX')
@@ -1117,6 +1144,216 @@ try {
   await restoreLightDialog.waitFor({ state: 'detached' })
   await page.waitForFunction(() => !document.body.hasAttribute('data-ds-dark-theme'))
 
+  // ---- Ten added appearances: real settings round-trip, keyboard commit, theme surfaces, motion and reduced motion ----
+  const openCompactPanel = async (style) => {
+    if (!(await panel.isVisible().catch(() => false))) {
+      const row = page.getByRole('menuitem', { name: /^(?:推理等级|Effort)/ })
+      if (!(await row.isVisible().catch(() => false))) await modelTrigger.click({ timeout: 60000 })
+      await row.click()
+    }
+    await panel.waitFor({ state: 'visible' })
+    await panel.locator('input[type=range]:enabled').waitFor({ state: 'visible', timeout: 30000 })
+    assert.equal(await panel.getAttribute('data-slider-style'), style)
+  }
+  const readCompactVisual = (style) => panel.evaluate((root) => {
+    const surface = root.querySelector('[data-effort-surface="true"]')
+    const fill = root.querySelector('[data-effort-variant-fill="true"]')
+    const decor = root.querySelector('[data-effort-variant-decor="true"]')
+    const wave = decor.querySelector('[data-effort-variant="wave"] i')
+    const orbit = decor.querySelector('[data-effort-variant="orbit"]')
+    const sweep = decor.querySelector('[data-effort-variant="sweep"]')
+    const ink = decor.querySelector('[data-effort-variant="ink"]')
+    const tide = decor.querySelector('[data-effort-variant="tide"]')
+    const tideBubble = tide?.querySelector('i') ?? null
+    const computed = getComputedStyle(root)
+    const surfaceStyle = getComputedStyle(surface)
+    const fillStyle = getComputedStyle(fill)
+    const running = root.getAnimations({ subtree: true })
+      .filter((animation) => animation.playState === 'running')
+      .map((animation) => animation.animationName ?? animation.transitionProperty ?? 'unknown')
+    return {
+      style: root.getAttribute('data-slider-style'),
+      stage: root.getAttribute('data-effort-stage'),
+      isDark: document.body.hasAttribute('data-ds-dark-theme'),
+      canvases: root.querySelectorAll('canvas').length,
+      fillWidth: fill.style.width,
+      fillBackground: fillStyle.backgroundImage,
+      fillScanAnimation: getComputedStyle(fill, '::before').animationName,
+      sweepCount: decor.querySelectorAll('[data-effort-variant="sweep"]').length,
+      sweepAnimation: sweep === null ? null : getComputedStyle(sweep).animationName,
+      sweepPlayState: sweep === null ? null : sweep.getAnimations()[0]?.playState ?? null,
+      waveCount: decor.querySelectorAll('[data-effort-variant="wave"] i').length,
+      waveAnimation: wave === null ? null : getComputedStyle(wave).animationName,
+      orbitCount: decor.querySelectorAll('[data-effort-variant="orbit"]').length,
+      orbitAnimation: orbit === null ? null : getComputedStyle(orbit).animationName,
+      glintAnimation: getComputedStyle(fill, '::after').animationName,
+      inkCount: decor.querySelectorAll('[data-effort-variant="ink"]').length,
+      inkAnimation: ink === null ? null : getComputedStyle(ink).animationName,
+      tideCount: decor.querySelectorAll('[data-effort-variant="tide"]').length,
+      tideBubbles: tide?.querySelectorAll('i').length ?? 0,
+      tideAnimation: tideBubble === null ? null : getComputedStyle(tideBubble).animationName,
+      surfaceColor: surfaceStyle.backgroundColor,
+      surfaceBackground: surfaceStyle.backgroundImage,
+      surfaceBorderRadius: surfaceStyle.borderRadius,
+      surfaceShadow: surfaceStyle.boxShadow,
+      surfaceBackdrop: surfaceStyle.backdropFilter,
+      knobRadius: computed.getPropertyValue('--v-knob-radius').trim(),
+      running,
+      reducedPreference: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      animations: root.getAnimations({ subtree: true }).map((animation) => ({
+        name: animation.animationName ?? null,
+        playState: animation.playState,
+        currentTime: animation.currentTime,
+        target: animation.effect?.target?.getAttribute?.('data-effort-variant') ?? animation.effect?.target?.className ?? null,
+      })),
+    }
+  })
+  const newStyles = ['aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass', 'vinyl', 'ink', 'tide', 'origami']
+  const newStyleVisuals = []
+  const replayApex = async (style) => {
+    const range = panel.locator('input[type=range]:enabled')
+    // Re-enter MAX through the real keyboard control so finite sweep/ripple
+    // effects start during this observation rather than before a slow reload.
+    await range.press('Home')
+    await waitProfile((value) => defaultOf(value).reasoningEffort === 'off', `${style} Home did not persist off`)
+    await page.waitForFunction((wanted) => {
+      const root = document.querySelector('[data-effort-panel="true"]')
+      return root?.getAttribute('data-slider-style') === wanted && root?.getAttribute('data-effort-stage') === 'low'
+        && root.querySelector('[data-effort-variant="sweep"]') === null
+    }, style)
+    await range.press('End')
+    await page.waitForFunction((wanted) => {
+      const root = document.querySelector('[data-effort-panel="true"]')
+      return root?.getAttribute('data-slider-style') === wanted && root?.getAttribute('data-effort-stage') === 'apex'
+    }, style)
+    await page.waitForTimeout(240)
+  }
+  const captureNewStyle = async (style, theme) => {
+    const before = await readCompactVisual(style)
+    assert.equal(before.style, style, `${theme} ${style} is the rendered panel style`)
+    assert.equal(before.stage, 'apex', `${theme} ${style} shows its maximum-tier state`)
+    assert.equal(before.isDark, theme === 'dark', `${theme} ${style} follows the selected host theme`)
+    assert.equal(before.canvases, 0, `${style} reuses the DOM range instead of mounting Fire WebGL`)
+    assert.match(before.fillWidth, /^calc\((?:1(?:\.0+)? \* )?\(?100% - 28px\)?\)$/,
+      `${theme} ${style} fill reaches the far thumb stop`)
+    switch (style) {
+      case 'aurora':
+        assert.equal(before.sweepCount, 1, 'aurora plays its sweep at apex')
+        assert.match(before.fillBackground, /linear-gradient/, 'aurora paints a gradient fill')
+        assert.ok(before.sweepAnimation.endsWith('effort-aurora-sweep') && before.sweepPlayState === 'running',
+          'aurora sweep is running in the real host')
+        break
+      case 'pixel':
+        assert.equal(before.knobRadius, '3px', 'pixel uses the square knob')
+        assert.match(before.fillBackground, /repeating-linear-gradient/, 'pixel paints striped blocks')
+        assert.ok(before.fillScanAnimation.endsWith('effort-pixel-scan'), 'pixel scanning light runs on the fill')
+        assert.ok(before.running.some((name) => name.endsWith('effort-pixel-scan')), 'pixel scan is active in the real host')
+        break
+      case 'coral':
+        assert.equal(before.waveCount, 2, 'coral renders a paired ripple at the committed tier')
+        assert.ok(before.waveAnimation.endsWith('effort-coral-ripple'))
+        assert.ok(before.running.some((name) => name.endsWith('effort-coral-ripple')),
+          'coral ripple is active in the real host')
+        break
+      case 'inset':
+        assert.equal(before.knobRadius, '8px', 'inset uses its machined raised knob geometry')
+        assert.match(before.surfaceShadow, /\binset\b/, 'inset surface has real recessed shadow layers')
+        break
+      case 'orbit':
+        assert.equal(before.orbitCount, 1, 'orbit renders its active-node ring')
+        assert.ok(before.orbitAnimation.endsWith('effort-orbit-spin'))
+        assert.ok(before.running.some((name) => name.endsWith('effort-orbit-spin')),
+          'orbit ring rotation is active in the real host')
+        assert.match(before.surfaceBackground, /rgb\(15, 23, 42\)/, 'orbit keeps its deep-space card in either theme')
+        break
+      case 'glass':
+        assert.match(before.surfaceBackdrop, /blur\(18px\)/, 'glass blurs the real surface behind it')
+        assert.match(before.surfaceColor, /^rgba\(/, 'glass keeps its translucent fill')
+        assert.match(before.fillBackground, /linear-gradient/, 'glass paints its blue-violet-pink tube')
+        break
+      case 'vinyl':
+        assert.equal(before.knobRadius, '14px', 'vinyl keeps its round record knob geometry')
+        assert.match(before.surfaceBackground, /radial-gradient/, 'vinyl warms its sleeve with a soft lamp glow')
+        assert.match(before.fillBackground, /linear-gradient/, 'vinyl paints the brushed amber rail')
+        assert.ok(before.glintAnimation.endsWith('effort-vinyl-glint'), 'vinyl runs a light glint across its grooves')
+        assert.ok(before.running.some((name) => name.endsWith('effort-vinyl-glint')),
+          'vinyl glint is active in the real host')
+        break
+      case 'ink':
+        assert.equal(before.knobRadius, '6px', 'ink uses a carved square seal knob')
+        assert.equal(before.inkCount, 1, 'ink renders its breathing wash halo above the default tier')
+        assert.match(before.surfaceBackground, /radial-gradient/, 'ink lays down paper grain as a real background')
+        assert.match(before.fillBackground, /linear-gradient/, 'ink paints the tapered brush strokes')
+        assert.ok(before.inkAnimation.endsWith('effort-ink-breathe'), 'ink breathes its wash halo')
+        assert.ok(before.running.some((name) => name.endsWith('effort-ink-breathe')),
+          'ink halo is active in the real host')
+        break
+      case 'tide':
+        assert.match(before.knobRadius, /^56% 44% 52% 48% \/ 60%/, 'tide shapes an organic sea-glass pebble')
+        assert.equal(before.tideCount, 1, 'tide renders its bubble field above the default tier')
+        assert.equal(before.tideBubbles, 3, 'tide shows three rising bubbles')
+        assert.match(before.surfaceBackground, /radial-gradient/, 'tide adds light from the surface above')
+        assert.match(before.fillBackground, /linear-gradient/, 'tide paints the luminous teal rail')
+        assert.ok(before.fillScanAnimation.endsWith('effort-tide-wave'), 'tide streams foam waves along its fill')
+        assert.ok(before.tideAnimation.endsWith('effort-tide-bubble'), 'tide bubbles rise around the pebble')
+        assert.ok(before.running.some((name) => name.endsWith('effort-tide-wave'))
+          && before.running.some((name) => name.endsWith('effort-tide-bubble')),
+        'tide waves and bubbles are active in the real host')
+        break
+      case 'origami':
+        assert.equal(before.knobRadius, '4px 15px 4px 15px', 'origami folds a gem-cut kite knob')
+        assert.equal(before.sweepCount, 1, 'origami plays an iridescent sweep at apex')
+        assert.ok(before.sweepAnimation.endsWith('effort-aurora-sweep') && before.sweepPlayState === 'running',
+          'origami reuses the running apex sweep with its own facets')
+        assert.match(before.surfaceBackground, /linear-gradient/, 'origami layers folded paper planes')
+        assert.match(before.fillBackground, /linear-gradient/, 'origami paints its faceted ribbon')
+        assert.ok(before.glintAnimation.endsWith('effort-origami-glint'), 'origami glints diagonally across its folds')
+        assert.ok(before.running.some((name) => name.endsWith('effort-origami-glint')),
+          'origami glint is active in the real host')
+        break
+    }
+    const file = join(runRoot, `live-style-${style}-${theme}-max.png`)
+    await panel.screenshot({ path: file })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const reduced = await readCompactVisual(style)
+    assert.deepEqual(reduced.running, [], `${style} stops decorative animations under prefers-reduced-motion`)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    newStyleVisuals.push({ style, theme, file, before, reduced })
+    console.log(`ok: real host ${theme} ${style} MAX paints its own styled surface and respects reduced motion`)
+  }
+  for (const style of newStyles) {
+    await styleConfig(style)
+    await openCompactPanel(style)
+    await replayApex(style)
+    await captureNewStyle(style, 'light')
+    await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', `${style} End did not persist max`)
+    await page.keyboard.press('Escape')
+    await panel.waitFor({ state: 'detached' })
+  }
+  const darkNewStylesDialog = await openSettingsDialog()
+  await darkNewStylesDialog.getByRole('button', { name: /^(深色|Dark)$/ }).click()
+  await page.waitForFunction(() => document.body.hasAttribute('data-ds-dark-theme'))
+  await waitProfile((value) => value.find((entry) => entry.id === 'ui-theme')?.config.preference === 'dark',
+    'Dark theme preference did not persist before the ten-style appearance check')
+  await page.keyboard.press('Escape')
+  await darkNewStylesDialog.waitFor({ state: 'detached' })
+  for (const style of newStyles) {
+    await styleConfig(style)
+    await openCompactPanel(style)
+    await replayApex(style)
+    await captureNewStyle(style, 'dark')
+    await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', `${style} dark End did not persist max`)
+    await page.keyboard.press('Escape')
+    await panel.waitFor({ state: 'detached' })
+  }
+  const finalLightDialog = await openSettingsDialog()
+  await finalLightDialog.getByRole('button', { name: /^(浅色|Light)$/ }).click()
+  await waitProfile((value) => value.find((entry) => entry.id === 'ui-theme')?.config.preference === 'light',
+    'Light theme preference did not persist after the ten-style appearance check')
+  await page.keyboard.press('Escape')
+  await finalLightDialog.waitFor({ state: 'detached' })
+  await page.waitForFunction(() => !document.body.hasAttribute('data-ds-dark-theme'))
+
   await styleConfig('native')
   await page.screenshot({ path: join(runRoot, 'settings-after-changing.png') })
   assert.equal(await panel.count(), 0, 'native mode removes the custom panel')
@@ -1174,9 +1411,10 @@ try {
     codexStyleReload: true, codexPointerPreview: true, codexKeyboardReset: true, codexReducedMotion: true,
     codexPalette: { lightMax: codexLightPalette, lightMedium: codexLightMedium, darkMax: codexDarkPalette },
     codexReduced: codexReducedMotion,
+    newStyleVisuals,
     modelPreserved: true, narrowViewport: true, liveDialectUpdate: true, mouseSelection: true,
     outsideClick: true, coinstalled: process.env.DSH_TEST_COINSTALL === '1', browserErrors: pageErrors,
-    scope: 'Plugin configuration, DSH native Effort selection, Fire/Matrix/Ripple/Codex appearance, theme tokens, model directory and Session selection; no model generation request was sent.',
+    scope: 'Plugin configuration, DSH native Effort selection, Fire/Matrix/Ripple/Codex/Aurora/Pixel/Coral/Inset/Orbit/Glass/Vinyl/Ink/Tide/Origami appearance in light and dark themes, theme tokens, model directory and Session selection; no model generation request was sent.',
   }, null, 2), 'utf8')
   console.log(`ALL LIVE DSH ${dshVersion} PROFILE CHECKS PASSED`)
 } catch (error) {

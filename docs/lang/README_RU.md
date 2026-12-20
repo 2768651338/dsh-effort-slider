@@ -7,7 +7,7 @@
 
 > ※ Этот документ — перевод [китайского оригинала](../../README.md); при расхождениях приоритет у китайской версии. Правки через Issue / PR приветствуются.
 
-> **Примечание о статусе синхронизации (2026-12-20):** Перевод обновляется; актуальными являются [китайская основная версия](../../README.md) и [английская версия](README_EN.md). Доступны пять стилей: `fire` (по умолчанию), `claude`, `ripple`, `codex` и `native`. `sliderStyle` сохраняется в профиле и применяется без повторного монтирования плагина. `codex` — компактная карточка с поддержкой темы, синей шкалой и белым круглым ползунком; на MAX появляются сине-фиолетовый градиент, дрейфующие звёзды и фиолетовое свечение. Перетаскивание лишь показывает предпросмотр, значение записывается при отпускании или с клавиатуры; при уменьшении движения сохраняется статический градиент MAX. Остальные разделы также будут синхронизированы.
+> **Примечание о статусе синхронизации (2026-12-20):** Перевод обновляется; актуальными являются [китайская основная версия](../../README.md) и [английская версия](README_EN.md). Теперь доступны пятнадцать стилей: прежние `fire` (по умолчанию), `claude`, `ripple`, `codex`, `native` и десять новых `aurora`, `pixel`, `coral`, `inset`, `orbit`, `glass`, `vinyl`, `ink`, `tide`, `origami`. Описания десяти новых стилей ещё не переведены на этой странице. `sliderStyle` сохраняется в профиле и применяется без повторного монтирования плагина. `codex` — компактная карточка с поддержкой темы, синей шкалой и белым круглым ползунком; на MAX появляются сине-фиолетовый градиент, дрейфующие звёзды и фиолетовое свечение. Перетаскивание лишь показывает предпросмотр, значение записывается при отпускании или с клавиатуры; при уменьшении движения сохраняется статический градиент MAX. Остальные разделы также будут синхронизированы.
 
 <div align="center">
 
@@ -17,7 +17,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.8.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.9.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -88,7 +88,7 @@
 | Пункт | Значение |
 | --- | --- |
 | Версия DSH | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); типы для разработки закреплены на 0.3.0-rc.1; реальный изолированный профиль `dsh web` проверен на Windows |
-| Не работает на | DSH ≤ 0.1.5 — v0.4.0 нацелена на сервис settings `SettingsForms`, появившийся в 0.2.0 (для DSH 0.1.5 используйте v0.3.0; v0.2.5 и ранее также импортируют `@deepseek-ai/dsh-client-runtime`, удалённый после 0.1.1-rc.2). **v0.8.0 не поддерживает DSH 0.2.x — оставайтесь на v0.5.2.** |
+| Не работает на | DSH ≤ 0.1.5 — v0.4.0 нацелена на сервис settings `SettingsForms`, появившийся в 0.2.0 (для DSH 0.1.5 используйте v0.3.0; v0.2.5 и ранее также импортируют `@deepseek-ai/dsh-client-runtime`, удалённый после 0.1.1-rc.2). **v0.9.0 не поддерживает DSH 0.2.x — оставайтесь на v0.5.2.** |
 | Механизм установки | `dsh plugin --profile web add` (патч бандла + две половины) |
 | Зависимости | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) и `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); хост: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Модульные запросы клиента | никаких сверх базовой платформы (`react`, `react-dom/client`, `react/jsx-runtime`) — все импорты DSH типовые и стираются при сборке |
@@ -96,8 +96,8 @@
 ## Установка / Удаление
 
 ```sh
-# Целевая версия npm; 0.8.0 ещё не опубликована (см. docs/verification-slider-style.md §18). После публикации:
-# dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.8.0
+# npm
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.9.0
 
 # Или установка с GitHub (собранные артефакты lib/ закоммичены, локальная сборка не нужна)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main

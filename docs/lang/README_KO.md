@@ -7,7 +7,7 @@
 
 > ※ 이 문서는 [중국어판](../../README.md)의 번역본입니다. 내용이 다르면 중국어판이 기준입니다. 오역·오래된 내용은 Issue / PR로 수정을 환영합니다.
 
-> **동기화 안내(2026-12-20):** 이 번역은 현재 갱신 중입니다. 최신 기준은 [중국어 원본](../../README.md)과 [영어판](README_EN.md)입니다. 스타일은 `fire`(기본), `claude`, `ripple`, `codex`, `native` 다섯 가지이며 `sliderStyle`은 프로필에 저장되고 플러그인을 다시 마운트하지 않아도 적용됩니다. `codex`는 테마 대응 컴팩트 카드에 파란 막대와 흰 원형 손잡이를 갖추고, MAX에서 파랑에서 보라로 가는 그라데이션, 떠다니는 별, 보라색 글로우를 보여 줍니다. 드래그는 미리 보기만 하며 놓거나 키보드로 확정해야 저장됩니다. 동작 줄이기에서는 정적인 MAX 그라데이션을 유지합니다. 나머지 절도 곧 동기화합니다.
+> **동기화 안내(2026-12-20):** 이 번역은 현재 갱신 중입니다. 최신 기준은 [중국어 원본](../../README.md)과 [영어판](README_EN.md)입니다. 현재 스타일은 기존의 `fire`(기본), `claude`, `ripple`, `codex`, `native`와 새로운 `aurora`, `pixel`, `coral`, `inset`, `orbit`, `glass`, `vinyl`, `ink`, `tide`, `origami`까지 열다섯 가지입니다. 새로운 열 스타일의 설명은 아직 이 페이지에 번역되지 않았습니다. `sliderStyle`은 프로필에 저장되고 플러그인을 다시 마운트하지 않아도 적용됩니다. `codex`는 테마 대응 컴팩트 카드에 파란 막대와 흰 원형 손잡이를 갖추고, MAX에서 파랑에서 보라로 가는 그라데이션, 떠다니는 별, 보라색 글로우를 보여 줍니다. 드래그는 미리 보기만 하며 놓거나 키보드로 확정해야 저장됩니다. 동작 줄이기에서는 정적인 MAX 그라데이션을 유지합니다. 나머지 절도 곧 동기화합니다.
 
 <div align="center">
 
@@ -17,7 +17,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.8.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.9.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -86,7 +86,7 @@
 | 항목 | 값 |
 | --- | --- |
 | DSH 버전 | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); 개발 타입은 0.3.0-rc.1로 고정; Windows에서 격리된 실제 `dsh web` 프로필로 검증 |
-| 미지원 | DSH ≤ 0.1.5 — v0.4.0은 0.2.0에서 도입된 `SettingsForms` settings 서비스를 대상으로 함（DSH 0.1.5에는 v0.3.0 사용. v0.2.5 이하는 추가로 `@deepseek-ai/dsh-client-runtime`을 import하며 이 패키지는 0.1.1-rc.2 이후 제거됨). **v0.8.0은 DSH 0.2.x를 지원하지 않습니다. v0.5.2에 머무르세요.** |
+| 미지원 | DSH ≤ 0.1.5 — v0.4.0은 0.2.0에서 도입된 `SettingsForms` settings 서비스를 대상으로 함（DSH 0.1.5에는 v0.3.0 사용. v0.2.5 이하는 추가로 `@deepseek-ai/dsh-client-runtime`을 import하며 이 패키지는 0.1.1-rc.2 이후 제거됨). **v0.9.0은 DSH 0.2.x를 지원하지 않습니다. v0.5.2에 머무르세요.** |
 | 설치 방식 | `dsh plugin --profile web add`（번들 패치 + 호스트/브라우저 더블 하프） |
 | 의존 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）와 `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）. 호스트: `ctx.llm`, `ctx.settings`（`SettingsForms`） |
 | 클라이언트 모듈 요청 | 플랫폼 기반（`react` / `react-dom/client` / `react/jsx-runtime`） 외 없음 — DSH import은 전부 타입 전용이며 번들 시 소거됨 |
@@ -94,8 +94,8 @@
 ## 설치 / 제거
 
 ```sh
-# npm 대상 버전. 0.8.0은 아직 게시되지 않았습니다(docs/verification-slider-style.md §18 참조). 게시 후에는:
-# dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.8.0
+# npm
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.9.0
 
 # 또는 GitHub에서 설치（lib/ 빌드 산출물이 커밋되어 있어 로컬 빌드 불필요）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main

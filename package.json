@@ -1,7 +1,7 @@
 {
   "name": "@txc2768651338/dsh-effort-slider",
-  "description": "可配置的 DSH 推理强度控制插件 / Configurable DeepSeek Harness reasoning-effort control with Fire, Matrix, Ripple, Codex Glow, Native styles, wire-dialect provisioning, and third-party model support.",
-  "version": "0.8.0",
+  "description": "可配置的 DSH 推理强度控制插件 / Configurable DeepSeek Harness reasoning-effort control with Fire, Matrix, Ripple, Codex Glow, Aurora, Pixel, Coral, Inset, Orbit, Glass, Vinyl, Ink Seal, Ocean Tide, Origami, Native styles, wire-dialect provisioning, and third-party model support.",
+  "version": "0.9.0",
   "type": "module",
   "packageManager": "pnpm@10.34.5",
   "main": "lib/index.js",

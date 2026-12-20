@@ -3,11 +3,11 @@
 
 # dsh-effort-slider
 
-> **A configurable reasoning-effort control for DeepSeek Harness** — choose among the `fire`, `claude` (Matrix), `ripple`, `codex` (Codex glow), and `native` slider styles, keep the selected style across reloads, and give third-party models real wire-level effort control.
+> **A configurable reasoning-effort control for DeepSeek Harness** — choose among the `fire`, `claude` (Matrix), `ripple`, `codex` (Codex glow), `aurora`, `pixel`, `coral`, `inset`, `orbit`, `glass`, `vinyl`, `ink`, `tide`, `origami`, and `native` slider styles, keep the selected style across reloads, and give third-party models real wire-level effort control.
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.8.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.9.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -20,11 +20,11 @@
 
 > ※ This document is an English translation of the [Chinese README](../../README.md); where they differ, the Chinese version is authoritative. Corrections via Issue / PR are welcome.
 
-Click the **Effort** row (second row of the official model menu) to open the plugin panel. Choose the visual style in DSH settings, drag between OFF and MAX, and let the control snap to a supported level on release. `fire` provides the WebGL flame treatment, `claude` provides the Matrix slider, `ripple` adds tier-specific bursts and an apex energy matrix, `codex` provides a blue-to-purple rail with a white knob, drifting stars and an apex bloom, and `native` hands the row back to DSH. The host can provision effort metadata and wire dialects for custom third-party models, with optional `debugReport` diagnostics.
+Click the **Effort** row (second row of the official model menu) to open the plugin panel. Choose the visual style in DSH settings, drag between OFF and MAX, and let the control snap to a supported level on release. `fire` provides the WebGL flame treatment, `claude` provides the Matrix slider, `ripple` adds tier-specific bursts and an apex energy matrix, `codex` provides a blue-to-purple rail with a white knob, drifting stars and an apex bloom, `aurora` is a cyan-blue-to-violet rail with an apex sweep, `pixel` is a pixel grid with a scanning light, `coral` is a warm coral dial with confirmation ripples, `inset` is a machined recessed groove, `orbit` is an orbital ring around the active node, `glass` is a frosted glass capsule, `vinyl` pairs brushed amber grooves with a miniature record knob, `ink` pairs an ink-wash rail with a carved cinnabar seal, `tide` brings a deep-sea rail, sea-glass knob and rising bubbles, `origami` folds a faceted ribbon with a kite-cut knob, and `native` hands the row back to DSH. The host can provision effort metadata and wire dialects for custom third-party models, with optional `debugReport` diagnostics.
 
 [Features](#features) · [Compatibility](#compatibility) · [Install / Uninstall](#install--uninstall) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Permissions & Data](#permissions--data) · [How It Works](#how-it-works) · [Troubleshooting](#troubleshooting) · [Development](#development) · [Project Documentation](#project-documentation)
 
-**Demo screenshots** — the five effort-slider styles, all shown at max:
+**Demo screenshots** — the five existing effort-slider styles, all shown at max:
 
 | `fire` — WebGL flame | `claude` — Matrix slider |
 | --- | --- |
@@ -38,6 +38,24 @@ Click the **Effort** row (second row of the official model menu) to open the plu
 | --- |
 | <img src="../../assets/screenshots/slider-codex.png" alt="codex style: blue-to-purple rail, drifting stars and violet bloom at max effort" width="360"> |
 
+**Ten new styles, captured in the real app** — light theme at max, from the isolated DSH `0.3.0-rc.1` Chromium session:
+
+| `aurora` — Aurora flow | `pixel` — Pixel scale | `coral` — Coral warmth |
+| --- | --- | --- |
+| <img src="../../assets/screenshots/slider-aurora.png" alt="Aurora flow: cyan-to-violet gradient rail and a pale round knob" width="281"> | <img src="../../assets/screenshots/slider-pixel.png" alt="Pixel scale: a pixel grid, blue segmented rail and square white knob" width="281"> | <img src="../../assets/screenshots/slider-coral.png" alt="Coral warmth: peach surface, coral gradient rail and warm round knob" width="281"> |
+| `inset` — Inset groove | `orbit` — Orbit ring | `glass` — Glass lens |
+| <img src="../../assets/screenshots/slider-inset.png" alt="Inset groove: silver-gray recessed rail and raised metal knob" width="281"> | <img src="../../assets/screenshots/slider-orbit.png" alt="Orbit ring: deep navy card, blue-violet node and surrounding halo" width="281"> | <img src="../../assets/screenshots/slider-glass.png" alt="Glass lens: milky translucent surface, blue-violet-pink tube and translucent knob" width="281"> |
+
+The next four:
+
+| `vinyl` — Vinyl record | `ink` — Ink seal | `tide` — Ocean tide |
+| --- | --- | --- |
+| <img src="../../assets/screenshots/slider-vinyl.png" alt="Vinyl record: a warm record sleeve, brushed amber groove rail and vinyl-record knob" width="281"> | <img src="../../assets/screenshots/slider-ink.png" alt="Ink seal: warm xuan-paper surface, ink-dark rail and cinnabar square seal knob" width="281"> | <img src="../../assets/screenshots/slider-tide.png" alt="Ocean tide: deep teal sea rail, moving foam highlights and sea-glass pebble knob" width="281"> |
+| `origami` — Origami facets | | |
+| <img src="../../assets/screenshots/slider-origami.png" alt="Origami facets: soft paper surface, colored folded-paper rail and kite-shaped faceted knob" width="281"> | | |
+
+The matching real dark-theme captures are stored in [`assets/screenshots`](../../assets/screenshots) with a `-dark.png` suffix. The keyboard captures retain the visible focus outline; colours, composition and motion remain subject to the real-host verification noted below.
+
 ---
 
 ## Features
@@ -49,6 +67,8 @@ Click the **Effort** row (second row of the official model menu) to open the plu
 | 🔥 WebGL fire trail | Three-pass shaders (ignite → blur → composite); the fire front follows the thumb with spring damping |
 | 🌊 Ripple matrix | Separate appearance (`ripple`): confirming a new level (click, drag release or keyboard) fires a tier-specific selection burst of rings, sweeps, sparks and light; the maximum level unfolds an energy matrix. The existing `fire`, `claude` and `native` appearances stay unchanged |
 | ✨ Codex glow | Fifth appearance (`codex`): a compact rounded card with a white surface, near-black type and neutral secondary text in light mode, or charcoal surfaces and near-white type in dark mode. The ordinary level uses a blue fill track; only an active level with `id === 'max'` fades into a blue-to-purple rail with 18 drifting stars and a flowing violet bloom. Entering the apex releases 12 particles around the white round knob. Pointer dragging only previews; release or a keyboard commit writes the effort. Reduced motion keeps the static apex rail |
+| 🎨 Six compact appearances | `aurora`: cyan-blue-to-violet rail, glassy highlight and one sweep at MAX; `pixel`: pixel grid, square ticks and knob, and a scan that speeds up by tier; `coral`: warm coral/peach surface, ticked knob and two fading ripple rings when a non-default tier is confirmed; `inset`: a recessed groove and raised metallic knob with light/dark themes; `orbit`: spinning rings on a fixed deep-space card, with a faster apex orbit, a second dashed ring and blue-violet glow; `glass`: a frosted capsule with backdrop blur, blue-violet-pink light tube and translucent round knob. All six reuse the native range input, keyboard handling and accessibility semantics |
+| 🎨 Four new appearances | `vinyl`: amber grooves inside a warm record sleeve with a miniature vinyl knob and a glint that accelerates by tier; `ink`: xuan-paper grain, an ink-wash rail and a cinnabar square knob with a softly breathing ink halo; `tide`: a deep-sea teal rail with moving foam highlights, a sea-glass pebble knob and bubbles rising beside it; `origami`: a layered colored-paper faceted rail, kite-cut knob and iridescent glint that accelerates by tier. All four reuse the native range input, keyboard handling and accessibility semantics |
 | 🏁 OFF/MAX ticks | First/last levels always show `OFF` / `MAX`; middle levels show the API-returned name |
 | 🎨 Level status | Effort name shown in the panel header, colored/glowing per level; menu row and model-seat trigger keep the same color after closing (v0.2.3) |
 | 🌐 Universal effort | Third-party models without `reasoning` metadata automatically get the universal 5-level scale; pi-ai models get wire-level dictionaries patched in, **hot-applied** (v0.2.0) |
@@ -90,7 +110,7 @@ has no wire effect there:
 | Item | Value |
 | --- | --- |
 | DSH version | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); development types pinned to 0.3.0-rc.1; real isolated `dsh web` profile tested on Windows Edge |
-| Broken on | DSH ≤ 0.1.5 — v0.4.0 targets the `SettingsForms` settings service introduced in 0.2.0 (use v0.3.0 for DSH 0.1.5; v0.2.5 and earlier also import `@deepseek-ai/dsh-client-runtime`, which was removed after 0.1.1-rc.2). **DSH 0.2.x is not supported by v0.8.0 — stay on v0.5.2.** |
+| Broken on | DSH ≤ 0.1.5 — v0.4.0 targets the `SettingsForms` settings service introduced in 0.2.0 (use v0.3.0 for DSH 0.1.5; v0.2.5 and earlier also import `@deepseek-ai/dsh-client-runtime`, which was removed after 0.1.1-rc.2). **DSH 0.2.x is not supported by v0.9.0 — stay on v0.5.2.** |
 | Install mechanism | `dsh plugin --profile web add` (bundle patch + dual half) |
 | Depends on | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) and `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Client module requests | none beyond the platform baseline (`react`, `react-dom/client`, `react/jsx-runtime`) — all DSH imports are type-only and erased |
@@ -98,10 +118,10 @@ has no wire effect there:
 ## Install / Uninstall
 
 ```sh
-# npm target version; 0.8.0 is not yet published (this machine had no usable publish credentials — see docs/verification-slider-style.md §18). Once published, use:
-# dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.8.0
+# npm
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.9.0
 
-# For now, install directly from GitHub (the committed lib/ artifacts need no local build)
+# Or install directly from GitHub (the committed lib/ artifacts need no local build)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
 
 # Or build locally and install from a checkout
@@ -134,7 +154,7 @@ A `[effort-slider] intercept row: ...` line in DevTools Console means intercepti
 
 | Item | Details |
 | --- | --- |
-| Plugin options | The plugin's profile entry config (`enabled` / `sliderStyle` / `defaultDialect` / `routes` / `debugReport`); DSH exposes volatile fields through SettingsForms. `sliderStyle` is persisted and updates the client live: `fire` keeps the existing WebGL flame panel (default), `native` hands the Effort row back to DSH, `claude` (persisted key) keeps the existing theme-aware Matrix slider, `ripple` selects the separate Ripple matrix appearance, and `codex` selects the Codex glow card. `codex` uses a white or charcoal card according to the light/dark theme, a blue ordinary fill, and activates the blue-to-purple rail, drifting stars and violet bloom only when the active level has `max` as its id. Changes take effect without a plugin remount. |
+| Plugin options | The plugin's profile entry config (`enabled` / `sliderStyle` / `defaultDialect` / `routes` / `debugReport`); DSH exposes volatile fields through SettingsForms. `sliderStyle` is persisted and updates the client live: `fire` keeps the existing WebGL flame panel (default), `native` hands the Effort row back to DSH, `claude` (persisted key) keeps the existing theme-aware Matrix slider, `ripple` selects the separate Ripple matrix appearance, `codex` selects the Codex glow card, `aurora` selects the cyan-violet gradient glow, `pixel` selects the pixel-grid treatment, `coral` selects the warm coral treatment, `inset` selects the recessed groove, `orbit` selects the orbital-ring treatment, `glass` selects the frosted-glass treatment, `vinyl` selects the vinyl-record sleeve, `ink` selects the ink seal and xuan-paper wash, `tide` selects the deep-sea tide with rising bubbles, and `origami` selects the folded-paper facets. `codex` uses a white or charcoal card according to the light/dark theme, a blue ordinary fill, and activates the blue-to-purple rail, drifting stars and violet bloom only when the active level has `max` as its id. Changes take effect without a plugin remount. |
 | Defaults | `enabled: true`, `sliderStyle: fire`, `defaultDialect: effort`, `debugReport: false` |
 | Environment variables | None of its own; follows DSH's `DSH_HOME` resolution |
 | Sensitive items | None — no keys, tokens, or credentials are read or stored |
@@ -142,7 +162,7 @@ A `[effort-slider] intercept row: ...` line in DevTools Console means intercepti
 ```yaml
 effort-slider:
   enabled: true          # provisioning master switch
-  sliderStyle: fire      # fire (original), native (DSH menu), claude (existing Matrix slider), ripple (Ripple matrix), codex (Codex glow)
+  sliderStyle: fire      # fire (original), native (DSH menu), claude (existing Matrix slider), ripple (Ripple matrix), codex (Codex glow), aurora, pixel, coral, inset, orbit, glass, vinyl, ink, tide, origami
   defaultDialect: effort # global default wire dialect
   routes:
     my-gateway: deepseek # per-route override
@@ -156,6 +176,10 @@ Choose **Slider style** in this plugin's DSH settings form. The choice is saved 
 **Codex glow** (`codex`) is the fifth appearance. Its reasoning-effort card draws on the visual language of [DSH-Codex-Style](https://github.com/xinxing1708/DSH-Codex-Style) (MIT), independently integrated with this plugin's model directory and accessible slider. The panel uses a compact rounded card with a 16px radius, 12px padding, a 1px border and a soft elevation shadow. In light mode the card is white with near-black primary and neutral gray secondary text; in dark mode it uses a `#2d2d2d` charcoal surface with `#fcfcfc` primary text. Ordinary levels use a `#2b68cb` blue title and fill, while the apex title becomes `#7744c4` (sharpened to `#4c9bfe` for the dark fill and `#b98cff` for the dark apex title). The white round knob has no blue outline and gains tactile depth and hover emphasis through layered shadows. A compact 22px square reset control with a 6px corner radius sits at the card's top right; the rail position and knob follow the interaction through separate easing curves. Keyboard focus keeps a clear visible outline as an intentional accessibility addition over the reference motion treatment.
 
 The blue fill fades into the blue-to-purple rail with 18 drifting stars only when the active level's `id === 'max'`. A reordered model directory or a final stop with a non-max id does not light the violet apex treatment. Entering the apex releases 12 radial violet particles around the white knob; leaving it fades the apex layers back to the ordinary blue fill. Pointer dragging previews the value in real time, but `reasoningEffort` is written only on release or a keyboard commit, and an external cancel, model change or failed write returns to the actually applied effort. The reset button returns to the model's actual default effort. Under `prefers-reduced-motion`, motion, flowing glow and particles are disabled while the static apex gradient and stars remain. `fire` stays the default, and the four original appearances, persisted keys and write protocol are unchanged.
+
+The six new compact styles reuse the native range input, the same effort-level writer, a visible focus outline and the same accessibility semantics. `aurora` fills the rail with a cyan-blue-to-violet gradient and soft glow, and plays one short sweep only at the maximum tier. `pixel` combines a dotted-grid track, striped blue fill, staggered square ticks and a square knob; its scan accelerates at high and maximum tiers. `coral` is a warm dial whose round knob carries radial tick marks. Releasing on a committed non-default tier answers with two fading ripple rings; the default tier does not show the ripples, and dragging a preview hides them. `inset` pairs a machined recessed groove with a raised knob using light and dark theme variables: a soft neutral metallic finish in light mode and a dark groove with a silver knob in dark mode. `orbit` stays on a deep-space card; a fine ring rotates steadily around the active node, speeds up at high tier, and adds a counter-rotating dashed outer ring with stronger cyan-violet glow at maximum. `glass` combines a translucent shell, `backdrop-filter` background blur and a colored light tube in light and dark palettes. All except the deliberately dark `orbit` follow the host theme; under `prefers-reduced-motion`, decorative animation stops while static rails, effects and ticks remain.
+
+The four newer appearances continue to use the same native range, effort-level writer and accessibility structure, adding decorative layers without changing pointer, keyboard or snapping behavior. `vinyl` turns the rail into smoked vinyl inside a warm record sleeve: brushed amber grooves surround a miniature record-shaped knob, and a diagonal glint sweeps from leisurely to fast by tier, staying off at the idle tier. `ink` uses xuan-paper grain as its surface, spreads an ink-wash gradient along the rail and carves the square knob like a cinnabar seal; its ink halo softly breathes. `tide` places a flowing tide line on a deep teal sea, with foam highlights drifting continuously and accelerating at high and maximum tiers; three staggered bubbles rise beside the sea-glass pebble knob. `origami` fills the rail with layered colored-paper planes and gives the kite-shaped, faceted knob a crisp ridge highlight; its diagonal sweep accelerates from slow at ordinary tiers to fast at maximum and stays off at idle. All four adapt their surface, type and rail colors to DSH's light and dark themes. Under `prefers-reduced-motion`, the glint, ink-halo breathing, tide line and bubbles stop while the static facets, grain and rail remain.
 
 ## Permissions & Data
 
