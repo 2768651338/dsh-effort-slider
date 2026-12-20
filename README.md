@@ -26,7 +26,7 @@
 
 [功能](#功能) · [兼容性](#兼容性) · [安装 / 卸载](#安装--卸载) · [快速开始](#快速开始) · [配置](#配置) · [权限与数据](#权限与数据) · [工作原理](#工作原理) · [常见问题](#常见问题) · [开发](#开发) · [项目文档](#项目文档)<br>
 
-**演示截图**——以下为既有五种滑块样式（均取最高档）：
+**演示截图**——（均取最高档）：
 
 | `fire` — WebGL 火焰 | `claude` — 矩阵滑块 |
 | --- | --- |
@@ -40,15 +40,11 @@
 | --- |
 | <img src="assets/screenshots/slider-codex.png" alt="codex 样式：最高档的蓝紫流光轨道、星点与紫色绽光" width="360"> |
 
-**十种新增样式实机截图**——浅色主题、最高档；取自隔离 DSH `0.3.0-rc.1` 的真实 Chromium 界面：
-
 | `aurora` — 极光流线 | `pixel` — 像素刻度 | `coral` — 珊瑚暖光 |
 | --- | --- | --- |
 | <img src="assets/screenshots/slider-aurora.png" alt="极光流线：青蓝至紫色渐变轨道与浅色圆钮" width="281"> | <img src="assets/screenshots/slider-pixel.png" alt="像素刻度：像素网格、蓝色分段轨道与方形白色旋钮" width="281"> | <img src="assets/screenshots/slider-coral.png" alt="珊瑚暖光：桃色表面、珊瑚渐变轨道与暖色圆钮" width="281"> |
 | `inset` — 嵌入凹槽 | `orbit` — 轨道环 | `glass` — 玻璃透镜 |
 | <img src="assets/screenshots/slider-inset.png" alt="嵌入凹槽：银灰内嵌轨道与凸起金属旋钮" width="281"> | <img src="assets/screenshots/slider-orbit.png" alt="轨道环：深蓝底卡片、蓝紫节点与环绕光环" width="281"> | <img src="assets/screenshots/slider-glass.png" alt="玻璃透镜：乳白半透明表面、蓝紫粉光管与半透明圆钮" width="281"> |
-
-第二批四款：
 
 | `vinyl` — 黑胶唱片 | `ink` — 水墨朱印 | `tide` — 潮汐波光 |
 | --- | --- | --- |
@@ -56,7 +52,7 @@
 | `origami` — 折纸棱光 | | |
 | <img src="assets/screenshots/slider-origami.png" alt="折纸棱光：柔和纸面、彩纸渐变轨道与风筝形切面旋钮" width="281"> | | |
 
-同组深色主题的真实截图以 `-dark.png` 为后缀保存在 [`assets/screenshots`](assets/screenshots)。键盘操作后截图保留了焦点描边；颜色、构图和动效仍以上述真实宿主验证为准。
+同组深色主题的真实截图以 `-dark.png` 为后缀保存在 [`assets/screenshots`](assets/screenshots)。
 
 
 
@@ -81,9 +77,9 @@
 
 只写 `reasoningEffort`，不动模型选择；无多档推理等级的模型显示「当前模型不提供多档推理等级」。
 
-### 通用思考强度（v0.2.0，v0.3.0 简化）
+### 通用思考强度
 
-**任何自定义的第三方模型/提供商都支持思考强度调节，且产生线上实际作用**：
+**任何自定义的第三方模型/提供商都支持思考强度调节，且有实际作用**：
 
 - **线级供给（宿主，pi-ai）**：自动为 `llm-pi-ai` 设置里缺少 `reasoningEfforts` 的自定义模型
   补写 `reasoningEfforts` 字典与 `compat` 线方言（**热生效，无需重启**），由 pi-ai 按方言把档位
