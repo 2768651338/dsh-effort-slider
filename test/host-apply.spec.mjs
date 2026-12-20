@@ -98,12 +98,14 @@ assert(mod.Config !== undefined && (typeof mod.Config === 'object' || typeof mod
 const styleSchema = mod.Config.dict.sliderStyle
 assert(styleSchema?.meta.default === 'fire', 'persisted sliderStyle defaults to the existing fire appearance')
 assert(styleSchema?.meta.volatile === true, 'sliderStyle is a Host-synced volatile field')
-assert(JSON.stringify(styleSchema?.list?.map((entry) => entry.value)) === JSON.stringify(['fire', 'native', 'claude', 'ripple']),
+assert(JSON.stringify(styleSchema?.list?.map((entry) => entry.value)) === JSON.stringify(['fire', 'native', 'claude', 'ripple', 'codex']),
   'sliderStyle schema exposes exactly the supported variants')
 assert(styleSchema?.list?.find((entry) => entry.value === 'claude')?.meta?.description === '矩阵滑块 / Matrix slider',
   'sliderStyle schema labels the compact slider as the matrix slider')
 assert(styleSchema?.list?.find((entry) => entry.value === 'ripple')?.meta?.description === '涟漪矩阵 / Ripple matrix',
   'sliderStyle schema labels the fourth appearance as the Ripple matrix')
+assert(styleSchema?.list?.find((entry) => entry.value === 'codex')?.meta?.description === 'Codex 流光 / Codex glow',
+  'sliderStyle schema labels the fifth appearance as the Codex glow')
 
 // ---- apply：pi-ai 条目尚未挂载 ----
 mod.apply(ctx, {})

@@ -1,0 +1,481 @@
+/* Codex-style reasoning slider, adapted from xinxing1708/DSH-Codex-Style (MIT).
+   The reference palette follows DSH's light/dark state instead of a second theme switch. */
+.card {
+  --codex-surface: #fff;
+  --codex-border: rgba(0, 0, 0, 0.12);
+  --codex-text: #0d0d0d;
+  --codex-muted: #898989;
+  --codex-hover: rgba(0, 0, 0, 0.045);
+  --codex-error: #c93634;
+  --codex-focus: #2b68cb;
+  --codex-ease: ease;
+  --codex-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --codex-ease-scroll: cubic-bezier(0.22, 1, 0.36, 1);
+  --codex-title: #2b68cb;
+  --codex-blue: #2b68cb;
+  --codex-track: #e5e4e4;
+  --codex-max-text: #7744c4;
+  --codex-max-blue: #3a4ebd;
+  --codex-purple: #844fcc;
+  --codex-violet: #5134ad;
+  --codex-max-glow: #bd8dff;
+  --codex-max-ice: #adaaff;
+  --codex-model: #777;
+  --codex-model-hover-bg: #eee;
+  --codex-model-hover-text: #303030;
+  --codex-tick: #adadad;
+  --codex-tick-on: #ffffff4d;
+  --codex-tick-hover: #7f7f7f;
+  --codex-tick-hover-on: #ffffff73;
+  --codex-knob: #fff;
+  --codex-knob-shadow: 0 1px 4px rgb(0 0 0 / 0.47), 0 0 0 1px rgb(0 0 0 / 0.06);
+  --codex-knob-hover-shadow: 0 1px 6px rgb(0 0 0 / 0.53), 0 0 0 1px rgb(0 0 0 / 0.06);
+  --codex-shadow: 0 8px 24px rgb(0 0 0 / 0.10);
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid var(--codex-border);
+  border-radius: 16px;
+  background: var(--codex-surface);
+  box-shadow: var(--codex-shadow);
+  color: var(--codex-text);
+  font-family: var(--dsw-font-family, inherit);
+  animation: codex-fade-in 130ms ease both;
+}
+
+:global(body[data-ds-dark-theme]) .card {
+  --codex-surface: #2d2d2d;
+  --codex-border: rgba(255, 255, 255, 0.08);
+  --codex-text: #fcfcfc;
+  --codex-muted: rgba(255, 255, 255, 0.5);
+  --codex-hover: rgba(255, 255, 255, 0.045);
+  --codex-error: #ff6764;
+  --codex-focus: #339cff;
+  --codex-title: #4c9bfe;
+  --codex-blue: #4c9bfe;
+  --codex-track: #3e3e3e;
+  --codex-max-text: #b98cff;
+  --codex-model: #ffffff9e;
+  --codex-model-hover-bg: #3c3b3b;
+  --codex-model-hover-text: #fff;
+  --codex-tick: #ffffff38;
+  --codex-tick-on: #ffffff4d;
+  --codex-tick-hover: #ffffff73;
+  --codex-tick-hover-on: #ffffff73;
+  --codex-shadow: 0 16px 32px -8px rgb(0 0 0 / 0.19);
+}
+
+.codex {
+  position: relative;
+  min-width: 0;
+  corner-shape: round;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0 20px 10px;
+  text-align: center;
+}
+
+.title {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--codex-title);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 150ms ease;
+}
+
+.title[data-error] {
+  color: var(--codex-error);
+}
+
+.codex[data-max] .title {
+  color: var(--codex-max-text);
+}
+
+.codex[data-max] .title[data-error] {
+  color: var(--codex-error);
+}
+
+.model {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  corner-shape: round;
+  background: transparent;
+  color: var(--codex-model);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.modelName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.model svg {
+  flex: none;
+}
+
+.model:hover:not(:disabled) {
+  background: var(--codex-model-hover-bg);
+  color: var(--codex-model-hover-text);
+}
+
+.model:disabled,
+.reset:disabled {
+  cursor: default;
+}
+
+.reset {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--codex-muted);
+  cursor: pointer;
+}
+
+.reset:hover:not(:disabled) {
+  background: var(--codex-hover);
+  color: var(--codex-text);
+}
+
+.slider {
+  position: relative;
+  height: 32px;
+  margin: 0 2px;
+  border-radius: 999px;
+  corner-shape: round;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+  user-select: none;
+}
+
+.slider:focus-visible {
+  outline: 2px solid var(--codex-focus);
+  outline-offset: 2px;
+}
+
+.model:focus-visible,
+.reset:focus-visible,
+.retry:focus-visible {
+  outline: 2px solid var(--codex-focus);
+  outline-offset: 2px;
+}
+
+.slider[aria-disabled="true"] {
+  cursor: default;
+  opacity: 1;
+}
+
+.slider[aria-disabled="true"] .thumb {
+  pointer-events: none;
+}
+
+.track {
+  position: absolute;
+  inset: 4px 0;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--codex-track);
+}
+
+.fill,
+.max,
+.stars,
+.stars i,
+.thumb,
+.tick::after,
+.burst i {
+  corner-shape: round;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--codex-blue);
+  transform-origin: left center;
+  transition: transform 140ms var(--codex-ease-scroll);
+}
+
+.max {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--codex-max-blue), var(--codex-purple) 52%, var(--codex-violet));
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.codex[data-max] .max {
+  opacity: 1;
+}
+
+.max::before,
+.max::after {
+  content: "";
+  position: absolute;
+  animation-play-state: paused;
+}
+
+.max::before {
+  inset: -50% -25%;
+  background: radial-gradient(ellipse, var(--codex-max-ice), #a095ffd9 22%, transparent 58%);
+  animation: codex-max-flow 2.8s linear -0.45s infinite;
+}
+
+.max::after {
+  inset: -40% -30%;
+  background: radial-gradient(ellipse, #d6a2ff, var(--codex-max-glow) 20%, transparent 55%);
+  animation: codex-max-bloom 4.2s linear -1.65s infinite;
+}
+
+.codex[data-max] .max::before,
+.codex[data-max] .max::after {
+  animation-play-state: running;
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.codex[data-max] .stars {
+  opacity: 1;
+}
+
+.stars i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 3px #e0d6ff8c;
+  animation: codex-star-drift var(--pdur) linear var(--pdelay) infinite;
+  animation-play-state: paused;
+}
+
+.codex[data-max] .stars i {
+  animation-play-state: running;
+}
+
+.ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tick {
+  position: absolute;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  transition: opacity 150ms ease;
+}
+
+.tick::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--codex-tick);
+  transform: translate(-50%, -50%);
+  transition: transform 120ms ease, background-color 120ms ease;
+  pointer-events: none;
+}
+
+.tickOn::after {
+  background: var(--codex-tick-on);
+}
+
+.slider:not([aria-disabled="true"]) .tick:hover::after {
+  background: var(--codex-tick-hover);
+  transform: translate(-50%, -50%) scale(1.6);
+}
+
+.slider:not([aria-disabled="true"]) .tickOn:hover::after {
+  background: var(--codex-tick-hover-on);
+}
+
+.codex[data-max] .tick {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.thumbPosition {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: transform 140ms var(--codex-ease-scroll);
+}
+
+.thumb {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  z-index: 1;
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50% !important;
+  background: var(--codex-knob);
+  box-shadow: var(--codex-knob-shadow);
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  transition: transform 140ms var(--codex-ease-out), box-shadow 140ms var(--codex-ease);
+}
+
+.thumb:hover {
+  box-shadow: var(--codex-knob-hover-shadow);
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.burst {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  pointer-events: none;
+}
+
+.burst i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #b98cff;
+  box-shadow: 0 0 3px #b98cff40;
+  animation: codex-burst 280ms ease-out 140ms both;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.empty {
+  padding: 4px 7px 1px;
+  color: var(--codex-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.emptyHint {
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.retry {
+  margin-top: 4px;
+  padding: 2px 12px;
+  border: 1px solid var(--codex-border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--codex-text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.retry:hover {
+  background: var(--codex-hover);
+}
+
+@keyframes codex-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes codex-max-flow {
+  0% { transform: translateX(65%) scale(0.82, 1); opacity: 0; }
+  12% { opacity: 0.95; }
+  88% { opacity: 0.8; }
+  100% { transform: translateX(-65%) scale(1.02, 1); opacity: 0; }
+}
+
+@keyframes codex-max-bloom {
+  0% { transform: translateX(65%) scale(0.7, 1); opacity: 0; }
+  12% { opacity: 0.9; }
+  88% { opacity: 1; }
+  100% { transform: translateX(-65%) scale(1, 1); opacity: 0; }
+}
+
+@keyframes codex-star-drift {
+  0% { transform: translate(-50%, -50%) translate(calc(var(--dx) * 0.5), calc(var(--dy) * -0.5)); opacity: 0; }
+  20% { opacity: 0.7; }
+  80% { opacity: 0.8; }
+  100% { transform: translate(-50%, -50%) translate(calc(var(--dx) * -0.5), calc(var(--dy) * 0.5)); opacity: 0; }
+}
+
+@keyframes codex-burst {
+  0% { transform: translate(-50%, -50%) translate(calc(var(--bx) * 0.45), calc(var(--by) * 0.45)) scale(0.5); opacity: 0; }
+  18% { transform: translate(-50%, -50%) translate(calc(var(--bx) * 0.72), calc(var(--by) * 0.72)) scale(1); opacity: 0.65; }
+  100% { transform: translate(-50%, -50%) translate(var(--bx), var(--by)) scale(0.5); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card *,
+  .card *::before,
+  .card *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .burst {
+    display: none;
+  }
+}

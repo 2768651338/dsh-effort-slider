@@ -7,26 +7,28 @@
 
 > ※ Dieses Dokument ist eine Übersetzung des [chinesischen Originals](../../README.md); bei Abweichungen gilt die chinesische Fassung. Korrekturen per Issue / PR sind willkommen.
 
+> **Hinweis zum Synchronisierungsstand (2026-12-20):** Diese Übersetzung wird derzeit nachgezogen; verbindlich sind die aktuelle [chinesische Hauptversion](../../README.md) und die [englische Fassung](README_EN.md). Es gibt fünf Stile: `fire` (Standard), `claude`, `ripple`, `codex` und `native`. `sliderStyle` wird im Profil gespeichert und wirkt ohne Remount. `codex` ist eine kompakte, themefähige Karte mit blauer Schiene und weißem Knopf; erst bei MAX erscheinen der blau-violette Verlauf, driftende Sterne und violettes Glühen. Ziehen zeigt nur eine Vorschau; geschrieben wird beim Loslassen oder per Tastatur. Reduzierte Bewegung behält den statischen MAX-Verlauf. Weitere Abschnitte werden noch angeglichen.
+
 <div align="center">
 
 # dsh-effort-slider
 
-> **Eine konfigurierbare Reasoning-Effort-Steuerung für DeepSeek Harness** — wähle die Stile `fire`, `claude` (Matrix), `ripple` oder `native`, behalte die Auswahl über Reloads hinweg und gib Drittanbieter-Modellen echte Effort-Steuerung auf Wire-Ebene.
+> **Eine konfigurierbare Reasoning-Effort-Steuerung für DeepSeek Harness** — wähle die Stile `fire`, `claude` (Matrix), `ripple`, `codex` (Codex-Leuchten) oder `native`, behalte die Auswahl über Reloads hinweg und gib Drittanbieter-Modellen echte Effort-Steuerung auf Wire-Ebene.
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.7.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.8.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
 
 <br>
 
-Klicke auf die **Effort**-Zeile (zweite Zeile des offiziellen Modellmenüs), um das Plugin-Panel zu öffnen. Wähle den Stil in den DSH-Einstellungen, ziehe zwischen OFF und MAX und lasse los, damit der Wert auf eine unterstützte Stufe einrastet. `fire` zeigt die WebGL-Flamme, `claude` den Matrix-Schieberegler, `ripple` stufenspezifische Effekte und eine Energiematrix auf der höchsten Stufe, während `native` die Zeile an DSH zurückgibt. Für benutzerdefinierte Modelle kann der Host außerdem Metadaten und Wire-Dialekte bereitstellen; `debugReport` liefert optionale Diagnosen.
+Klicke auf die **Effort**-Zeile (zweite Zeile des offiziellen Modellmenüs), um das Plugin-Panel zu öffnen. Wähle den Stil in den DSH-Einstellungen, ziehe zwischen OFF und MAX und lasse los, damit der Wert auf eine unterstützte Stufe einrastet. `fire` zeigt die WebGL-Flamme, `claude` den Matrix-Schieberegler, `ripple` stufenspezifische Effekte und eine Energiematrix auf der höchsten Stufe, `codex` zeigt eine kompakte, themefähige Karte mit blauer Schiene und weißem Knopf, die bei MAX zu einem blau-violetten Verlauf mit driftenden Sternen und violettem Glühen wird, während `native` die Zeile an DSH zurückgibt. Für benutzerdefinierte Modelle kann der Host außerdem Metadaten und Wire-Dialekte bereitstellen; `debugReport` liefert optionale Diagnosen.
 
 [Funktionen](#funktionen) · [Kompatibilität](#kompatibilität) · [Installation / Deinstallation](#installation--deinstallation) · [Schnellstart](#schnellstart) · [Konfiguration](#konfiguration) · [Berechtigungen & Daten](#berechtigungen--daten) · [Funktionsweise](#funktionsweise) · [Fehlerbehebung](#fehlerbehebung) · [Entwicklung](#entwicklung)
 
-**Demo-Screenshots** — die vier Effort-Slider-Stile, alle bei MAX:
+**Demo-Screenshots** — die fünf Effort-Slider-Stile, alle bei MAX:
 
 | `fire` — WebGL-Flamme | `claude` — Matrix-Regler |
 | --- | --- |
@@ -35,6 +37,10 @@ Klicke auf die **Effort**-Zeile (zweite Zeile des offiziellen Modellmenüs), um 
 | `ripple` — Korallfarbene Matrix | `native` — DSH-Standardmenü |
 | --- | --- |
 | <img src="../../assets/screenshots/slider-ripple.png" alt="ripple-Stil: korallfarbene Matrix bei MAX" width="360"> | <img src="../../assets/screenshots/slider-native.png" alt="native-Stil: DSH-Standardmenü für Effort" width="360"> |
+
+| `codex` — Codex-Leuchten |
+| --- |
+| <img src="../../assets/screenshots/slider-codex.png" alt="codex-Stil: blau-violetter Verlauf, driftende Sterne und violettes Glühen bei MAX" width="360"> |
 
 </div>
 
@@ -50,6 +56,7 @@ Klicke auf die **Effort**-Zeile (zweite Zeile des offiziellen Modellmenüs), um 
 | 🏁 OFF/MAX-Marken | Erste und letzte Stufe zeigen immer `OFF` / `MAX`; mittlere Stufen zeigen den von der API zurückgegebenen Namen |
 | 🎨 Stufenstatus | Der Effort-Name steht live im Panel-Kopf, farbig/leuchtend je nach Stufe; Menüzeile und Modell-Seat-Trigger behalten die Farbe nach dem Schließen (v0.2.3) |
 | 🌐 Universeller Effort | Drittanbieter-Modelle ohne `reasoning`-Metadaten erhalten automatisch die universelle 5-Stufen-Skala; pi-ai-Modelle bekommen ihre Wire-Wörterbücher eingepatcht, **per Hot-Apply** (v0.2.0) |
+| ✨ Codex-Leuchten | Fünfter Stil (`codex`): eine kompakte, themefähige Karte mit blauer Schiene und weißem Knopf; bei MAX blau-violetter Verlauf, driftende Sterne und violettes Glühen. Ziehen zeigt nur eine Vorschau, Loslassen oder Tastatur schreiben den Wert; reduzierte Bewegung behält den statischen MAX-Verlauf |
 
 Geschrieben wird nur `reasoningEffort` — die Modellauswahl bleibt unberührt. Modelle ohne mehrstufiges Reasoning zeigen 「当前模型不提供多档推理等级」 (kein mehrstufiges Reasoning verfügbar).
 
@@ -81,7 +88,7 @@ Dialekt hat dort also keine Draht-Wirkung:
 | Punkt | Wert |
 | --- | --- |
 | DSH-Version | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); Entwicklungstypen auf 0.3.0-rc.1 festgelegt; echtes isoliertes `dsh web`-Profil unter Windows geprüft |
-| Kaputt auf | DSH ≤ 0.1.5 — v0.4.0 zielt auf den in 0.2.0 eingeführten `SettingsForms`-Settings-Dienst (für DSH 0.1.5 v0.3.0 verwenden; v0.2.5 und früher importieren zusätzlich `@deepseek-ai/dsh-client-runtime`, das nach 0.1.1-rc.2 entfernt wurde). **v0.7.0 unterstützt DSH 0.2.x nicht — bleibt bei v0.5.2.** |
+| Kaputt auf | DSH ≤ 0.1.5 — v0.4.0 zielt auf den in 0.2.0 eingeführten `SettingsForms`-Settings-Dienst (für DSH 0.1.5 v0.3.0 verwenden; v0.2.5 und früher importieren zusätzlich `@deepseek-ai/dsh-client-runtime`, das nach 0.1.1-rc.2 entfernt wurde). **v0.8.0 unterstützt DSH 0.2.x nicht — bleibt bei v0.5.2.** |
 | Installationsmechanismus | `dsh plugin --profile web add` (Bundle-Patch + doppelte Hälfte) |
 | Abhängigkeiten | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) und `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); Host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Client-Modulanfragen | keine über die Plattformbasis hinaus (`react`, `react-dom/client`, `react/jsx-runtime`) — alle DSH-Imports sind reine Typimports und werden beim Bundling entfernt |
@@ -89,8 +96,8 @@ Dialekt hat dort also keine Draht-Wirkung:
 ## Installation / Deinstallation
 
 ```sh
-# Von npm installieren (das auf deepseek1024.com gelistete Paket)
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.7.0
+# npm-Zielversion; 0.8.0 ist noch nicht veröffentlicht (siehe docs/verification-slider-style.md §18). Nach der Veröffentlichung:
+# dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.8.0
 
 # Oder von GitHub installieren (die committeten lib/-Artefakte brauchen keinen lokalen Build)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
@@ -183,6 +190,8 @@ src/
       shaders.ts            Vertex- / Zünd- / Weichzeichnungs- / Kompositions-Shader
       effortColors.ts       Stufe → Farbmapping (Panel und Menüzeile teilen es)
       effort.module.css     Panel-Stile (inline via lightningcss)
+      codex-slider.tsx     Codex-Leuchten: Karte, Vorschau, Schreiben und reduzierte Bewegung
+      codex.module.css     Codex-Leuchten: Verlauf, driftende Sterne und violette Glut (inline via lightningcss)
 cordis.patch.yml           Bundle-Patch (fügt die ui-effort-slider-Zeile ein)
 lib/                       Build-Artefakte (client.js mit Sourcemap)
 test/                      host.spec.mjs Unit-Tests + host-apply.spec.mjs + client.smoke.mjs
@@ -216,6 +225,8 @@ CI führt typecheck, Unit-Tests, das Build-Freshness-Gate und die Live-DSH-Prüf
 **Lizenz**: BSD-3-Clause — siehe [LICENSE](../../LICENSE).
 Die UI-Implementierung referenziert den Aurora-Skin des Community-Projekts dsh-ui-web (BSD-3-Clause); vollständige Upstream-Hinweise und Lizenztexte in
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
+
+Das Codex-Leuchten orientiert sich außerdem an [DSH-Codex-Style](https://github.com/xinxing1708/DSH-Codex-Style) (MIT); die vollständigen Hinweise stehen in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 **Sicherheit**: dieses Plugin liest keine Zugangsdaten und sendet nichts über das Netzwerk (spricht nur mit dem lokalen DSH). Sicherheitsprobleme bitte privat melden über GitHubs **Report a vulnerability** im Security-Tab — keine öffentlichen Issues mit Exploit-Details.
 

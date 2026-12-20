@@ -5,11 +5,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { ClaudeMatrix } from './claude-matrix.tsx'
+import { CodexSlider, type CodexEmptyState } from './codex-slider.tsx'
 import { RippleRange } from './RippleRange.tsx'
 import { rippleTier } from './ripple-fx.ts'
 import { useWebglFire } from './useWebglFire.ts'
 import { effortWriter, snapshotOf, type DirectorySelection, type DirectoryState, type EffortLevel, type ModelDirectoryLike } from './directory.ts'
-import { PANEL_W, THUMB_W } from './metrics.ts'
+import { CODEX_PANEL_W, PANEL_W, THUMB_W } from './metrics.ts'
 import type { SliderStyle } from '../../slider-style.ts'
 import css from './effort.module.css'
 
@@ -59,6 +60,8 @@ const STRINGS = {
     unsupportedHint: '若为自定义模型：请检查插件的 enabled 与方言配置；开启 debugReport 可在宿主日志查看供给明细',
     slider: '思考强度',
     help: '排查帮助',
+    reset: '重置为默认推理强度',
+    chooseModel: '更改模型',
     // {route} 会替换为当前模型所在路由（routes.<路由>）；路由未知时回退为 routes。
     helpHint: '拖动了但模型思考行为没变？可能是线方言没配对：在插件设置检查 {route} 或 defaultDialect（对照 README 方言表）；开启 debugReport 可在宿主日志核对插件写入了什么、请求携带了哪档。',
   },
@@ -76,6 +79,8 @@ const STRINGS = {
     unsupportedHint: 'For a custom model, check the plugin\u2019s enabled & dialect config; enable debugReport for a provisioning report in the host log',
     slider: 'Reasoning effort',
     help: 'Troubleshooting',
+    reset: 'Reset to default reasoning effort',
+    chooseModel: 'Change model',
     helpHint: 'Dragged but the model\u2019s thinking didn\u2019t change? The wire dialect may be wrong: check {route} or defaultDialect in the plugin settings (see the README dialect table); enable debugReport to verify in the host log what the plugin wrote and which effort requests carry.',
   },
 } as const
@@ -159,6 +164,7 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
   const { sessionId, directory, onClose, onEffortChange, sliderStyle = 'fire' } = props
   const ripple = sliderStyle === 'ripple'
   const claude = sliderStyle === 'claude' || ripple
+  const codex = sliderStyle === 'codex'
   const thumbWidth = claude ? 16 : THUMB_W
   const prefersReducedMotion = usePrefersReducedMotion()
   const [keyboardInput, setKeyboardInput] = useState(false)
@@ -446,10 +452,10 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
     writeEffort(v)
   }
 
-  const restoreProviderDefault = (): void => {
-    if (!usable || !hasDefaultChoice || current === null || isDefaultChoice) return
+  const restoreProviderDefault = async (): Promise<boolean> => {
+    if (!usable || !hasDefaultChoice || current === null || isDefaultChoice) return false
     const latest = snapshotOf(directory)
-    if (latest?.current != null && (latest.current.provider !== current.provider || latest.current.model !== current.model)) return
+    if (latest?.current != null && (latest.current.provider !== current.provider || latest.current.model !== current.model)) return false
     writtenEffortRef.current = null
     syncedEffortRef.current = null
     onEffortChange?.(null)
@@ -460,15 +466,82 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
       clearTimeout(writeErrorTimerRef.current)
       writeErrorTimerRef.current = null
     }
-    void saveEffort({ provider: current.provider, model: current.model }).catch((error: unknown) => {
+    try {
+      await saveEffort({ provider: current.provider, model: current.model })
+      return true
+    } catch (error: unknown) {
       console.warn('[effort-slider] selectModel failed:', error)
-      if (seq !== writeSeqRef.current) return
+      if (seq !== writeSeqRef.current) return false
       setWriteError(true)
       writeErrorTimerRef.current = setTimeout(() => {
         writeErrorTimerRef.current = null
         setWriteError(false)
       }, WRITE_ERROR_VISIBLE_MS)
-    })
+      return false
+    }
+  }
+
+  if (codex) {
+    const codexName = (entry: EffortLevel): string =>
+      entry.id === 'off' ? 'OFF' : entry.id === 'max' ? 'Max' : entry.name
+    const codexLevels = [
+      ...(hasDefaultChoice ? [{ id: null, name: t.defaultLabel }] : []),
+      ...efforts.map((entry) => ({ id: entry.id, name: codexName(entry) })),
+    ]
+    const codexOffset = hasDefaultChoice ? 1 : 0
+    const codexAppliedIndex = usable && !isDefaultChoice && rawIndex >= 0 ? rawIndex + codexOffset : 0
+    const declaredDefault = model?.reasoning?.defaultEffort
+    const defaultIndex = declaredDefault === undefined ? -1 : efforts.findIndex((entry) => entry.id === declaredDefault)
+    const codexResetIndex = hasDefaultChoice ? 0 : defaultIndex >= 0 ? defaultIndex : null
+    const codexContext = `${current?.provider ?? ''}\0${current?.model ?? ''}\0${usable ? 'ready' : 'not-ready'}\0${hasDefaultChoice ? 'default' : 'declared'}\0${efforts.map((entry) => entry.id).join('\0')}`
+    const codexModelName = model?.name ?? current?.model ?? ''
+    const codexEmpty: CodexEmptyState | undefined = usable ? undefined : dirErrored ? {
+      kind: 'failed', message: t.loadFailed, retryLabel: t.retry, onRetry: reload,
+    } : dirLoading ? {
+      kind: 'loading', message: t.loading,
+    } : {
+      kind: 'unsupported', message: t.unsupported, hint: t.unsupportedHint,
+    }
+    const codexReset = async (): Promise<boolean> => {
+      if (!usable || current === null) return false
+      if (hasDefaultChoice) return isDefaultChoice || await restoreProviderDefault()
+      if (defaultIndex < 0 || defaultIndex >= efforts.length) return false
+      if (current.reasoningEffort === efforts[defaultIndex]?.id) return true
+      return writeEffort(defaultIndex * step100)
+    }
+    const codexVars = { '--effort-panel-w': `${CODEX_PANEL_W}px` } as React.CSSProperties
+    return (
+      <div className={css.panel} style={codexVars} data-effort-panel="true" data-session={sessionId}
+        data-slider-style={sliderStyle} data-codex-panel="true">
+        <CodexSlider
+          levels={codexLevels}
+          appliedIndex={codexAppliedIndex}
+          resetIndex={codexResetIndex}
+          contextKey={codexContext}
+          modelName={codexModelName}
+          disabled={!usable}
+          writeError={usable && writeError}
+          labels={{ slider: t.slider, reset: t.reset, chooseModel: t.chooseModel, writeFailed: t.writeFailed }}
+          emptyState={codexEmpty}
+          onCommit={async (index, chosen) => {
+            if (hasDefaultChoice && chosen.id === null) return restoreProviderDefault()
+            const effortIndex = index - codexOffset
+            if (effortIndex < 0 || effortIndex >= efforts.length) return false
+            return writeEffort(effortIndex * step100)
+          }}
+          onReset={codexReset}
+          onSelectModel={onClose}
+          onGestureStart={() => {
+            draggingRef.current = true
+            gestureModel.current = current === null ? null : { provider: current.provider, model: current.model }
+          }}
+          onGestureEnd={() => {
+            draggingRef.current = false
+            gestureModel.current = null
+          }}
+        />
+      </div>
+    )
   }
 
   // 面板/轨道的共享尺寸经自定义属性喂给 CSS（单一来源见 metrics.ts）。
@@ -543,7 +616,7 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
                  type="button"
                  className={css.claudeDefault}
                  aria-pressed={isDefaultChoice}
-                 onClick={restoreProviderDefault}
+                  onClick={() => { void restoreProviderDefault() }}
                >{t.defaultLabel}</button>}
             </div>
             <div className={css.claudeEnds} data-effort-ends="true" aria-hidden="true">

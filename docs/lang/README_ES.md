@@ -7,26 +7,28 @@
 
 > ※ Este documento es una traducción del [original en chino](../../README.md); en caso de discrepancia prevalece la versión china. Las correcciones vía Issue / PR son bienvenidas.
 
+> **Nota de sincronización (2026-12-20):** Esta traducción está en proceso de actualización; las versiones vigentes son la [principal en chino](../../README.md) y la [inglesa](README_EN.md). Hay cinco estilos: `fire` (predeterminado), `claude`, `ripple`, `codex` y `native`. `sliderStyle` se guarda en el perfil y surte efecto sin remontar el plugin. `codex` es una tarjeta compacta adaptada al tema con riel azul y botón blanco; al llegar a MAX aparecen el degradado azul-violeta, estrellas a la deriva y un resplandor violeta. Arrastrar solo previsualiza; soltar o usar el teclado confirma el valor, y con movimiento reducido se conserva el degradado estático de MAX. El resto de las secciones se sincronizará próximamente.
+
 <div align="center">
 
 # dsh-effort-slider
 
-> **Un control configurable del esfuerzo de razonamiento para DeepSeek Harness** — elige los estilos `fire`, `claude` (Matrix), `ripple` o `native`, conserva el estilo entre recargas y proporciona control real del esfuerzo a modelos de terceros a nivel de protocolo.
+> **Un control configurable del esfuerzo de razonamiento para DeepSeek Harness** — elige los estilos `fire`, `claude` (Matrix), `ripple`, `codex` (resplandor Codex) o `native`, conserva el estilo entre recargas y proporciona control real del esfuerzo a modelos de terceros a nivel de protocolo.
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.7.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.8.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
 
 <br>
 
-Haz clic en la fila **Effort** (segunda fila del menú oficial) para abrir el panel del plugin. Selecciona el estilo en la configuración de DSH, arrastra entre OFF y MAX y suelta para ajustar el nivel. `fire` muestra la llama WebGL, `claude` ofrece el deslizador Matrix, `ripple` añade efectos por nivel y una matriz de energía en el máximo, y `native` devuelve la fila al selector nativo de DSH. El host también puede completar metadatos y dialectos de protocolo para modelos personalizados, con diagnósticos opcionales mediante `debugReport`.
+Haz clic en la fila **Effort** (segunda fila del menú oficial) para abrir el panel del plugin. Selecciona el estilo en la configuración de DSH, arrastra entre OFF y MAX y suelta para ajustar el nivel. `fire` muestra la llama WebGL, `claude` ofrece el deslizador Matrix, `ripple` añade efectos por nivel y una matriz de energía en el máximo, `codex` ofrece una tarjeta compacta adaptada al tema, con riel azul y botón blanco que al llegar a MAX pasan a un degradado azul-violeta con estrellas a la deriva y resplandor violeta, y `native` devuelve la fila al selector nativo de DSH. El host también puede completar metadatos y dialectos de protocolo para modelos personalizados, con diagnósticos opcionales mediante `debugReport`.
 
 [Características](#características) · [Compatibilidad](#compatibilidad) · [Instalación / Desinstalación](#instalación--desinstalación) · [Inicio rápido](#inicio-rápido) · [Configuración](#configuración) · [Permisos y datos](#permisos-y-datos) · [Cómo funciona](#cómo-funciona) · [Solución de problemas](#solución-de-problemas) · [Desarrollo](#desarrollo)
 
-**Capturas de demostración** — los cuatro estilos del control de Effort, todos en MAX:
+**Capturas de demostración** — los cinco estilos del control de Effort, todos en MAX:
 
 | `fire` — Llama WebGL | `claude` — Deslizador Matrix |
 | --- | --- |
@@ -35,6 +37,10 @@ Haz clic en la fila **Effort** (segunda fila del menú oficial) para abrir el pa
 | `ripple` — Matriz coral | `native` — Menú nativo de DSH |
 | --- | --- |
 | <img src="../../assets/screenshots/slider-ripple.png" alt="Estilo ripple: matriz coral en MAX" width="360"> | <img src="../../assets/screenshots/slider-native.png" alt="Estilo native: menú nativo de Effort de DSH" width="360"> |
+
+| `codex` — Resplandor Codex |
+| --- |
+| <img src="../../assets/screenshots/slider-codex.png" alt="Estilo codex: degradado azul-violeta, estrellas a la deriva y resplandor violeta en MAX" width="360"> |
 
 </div>
 
@@ -50,6 +56,7 @@ Haz clic en la fila **Effort** (segunda fila del menú oficial) para abrir el pa
 | 🏁 Marcas OFF/MAX | El primer y el último nivel muestran siempre `OFF` / `MAX`; los niveles intermedios muestran el nombre devuelto por la API |
 | 🎨 Estado del nivel | El nombre del esfuerzo se muestra en la cabecera del panel, coloreado/brillante según el nivel; la fila del menú y el disparador del asiento de modelos conservan el mismo color al cerrar (v0.2.3) |
 | 🌐 Esfuerzo universal | Los modelos de terceros sin metadatos `reasoning` obtienen automáticamente la escala universal de 5 niveles; los modelos pi-ai reciben los diccionarios a nivel de cable parcheados, **aplicado en caliente** (v0.2.0) |
+| ✨ Resplandor Codex | Quinto estilo (`codex`): tarjeta compacta adaptada al tema con riel azul y botón blanco; al llegar a MAX muestra un degradado azul-violeta, estrellas a la deriva y resplandor violeta. Arrastrar solo previsualiza; soltar o usar el teclado escribe el valor, y con movimiento reducido se conserva el degradado estático de MAX |
 
 Solo se escribe `reasoningEffort` — la selección de modelo no se toca. Los modelos sin razonamiento multinivel muestran 「当前模型不提供多档推理等级」 (el modelo actual no ofrece varios niveles de razonamiento).
 
@@ -81,7 +88,7 @@ pi-ai, así que el dialecto no tiene efecto en el cable allí:
 | Elemento | Valor |
 | --- | --- |
 | Versión de DSH | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); tipos de desarrollo fijados en 0.3.0-rc.1; perfil real aislado de `dsh web` probado en Windows |
-| No funciona en | DSH ≤ 0.1.5 — la v0.4.0 apunta al servicio de settings `SettingsForms` introducido en 0.2.0 (usa la v0.3.0 para DSH 0.1.5; la v0.2.5 y anteriores también importan `@deepseek-ai/dsh-client-runtime`, eliminado tras 0.1.1-rc.2). **La v0.7.0 no admite DSH 0.2.x: quédate en la v0.5.2.** |
+| No funciona en | DSH ≤ 0.1.5 — la v0.4.0 apunta al servicio de settings `SettingsForms` introducido en 0.2.0 (usa la v0.3.0 para DSH 0.1.5; la v0.2.5 y anteriores también importan `@deepseek-ai/dsh-client-runtime`, eliminado tras 0.1.1-rc.2). **La v0.8.0 no admite DSH 0.2.x: quédate en la v0.5.2.** |
 | Mecanismo de instalación | `dsh plugin --profile web add` (parche de bundle + doble mitad) |
 | Depende de | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) y `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Peticiones de módulos del cliente | ninguna más allá de la base de la plataforma (`react`, `react-dom/client`, `react/jsx-runtime`) — todos los import de DSH son solo de tipos y se eliminan al empaquetar |
@@ -89,8 +96,8 @@ pi-ai, así que el dialecto no tiene efecto en el cable allí:
 ## Instalación / Desinstalación
 
 ```sh
-# Instalar desde npm (el paquete listado en deepseek1024.com)
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.7.0
+# Versión objetivo de npm; 0.8.0 aún no está publicada (véase docs/verification-slider-style.md §18). Cuando se publique:
+# dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.8.0
 
 # O instalar desde GitHub (los artefactos de lib/ están comprometidos, no hace falta compilar)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
@@ -183,6 +190,8 @@ src/
       shaders.ts            shaders de vértices / ignición / desenfoque / composición
       effortColors.ts       mapeo nivel → color (compartido por panel y fila del menú)
       effort.module.css     estilos del panel (incrustados vía lightningcss)
+      codex-slider.tsx     Resplandor Codex: tarjeta, vista previa, confirmación y movimiento reducido
+      codex.module.css     Resplandor Codex: degradado, estrellas a la deriva y resplandor violeta (inline vía lightningcss)
 cordis.patch.yml           parche de bundle (inserta la fila ui-effort-slider)
 lib/                       artefactos compilados (client.js incluye sourcemap)
 test/                      pruebas unitarias host.spec.mjs + host-apply.spec.mjs + client.smoke.mjs
@@ -216,6 +225,8 @@ CI ejecuta ambos comandos. El entorno, perfil y capturas se guardan en `output/`
 **Licencia**: BSD-3-Clause — ver [LICENSE](../../LICENSE).
 La implementación de la interfaz referencia la piel aurora del proyecto comunitario dsh-ui-web (BSD-3-Clause); los avisos completos de origen y los textos de licencia están en
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
+
+El resplandor Codex también se inspira en [DSH-Codex-Style](https://github.com/xinxing1708/DSH-Codex-Style) (MIT); los avisos completos están en [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 **Seguridad**: este plugin no lee credenciales ni envía nada por la red (solo habla con el DSH local). Para reportar un problema de seguridad de forma privada, usa **Report a vulnerability** en la pestaña Security de GitHub — no abras un issue público con detalles de explotación.
 

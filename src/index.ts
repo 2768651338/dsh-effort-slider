@@ -66,6 +66,7 @@ export const Config = z.object({
     z.const('native').description('DSH 原生菜单 / Native DSH menu'),
     z.const('claude').description('矩阵滑块 / Matrix slider'),
     z.const('ripple').description('涟漪矩阵 / Ripple matrix'),
+    z.const('codex').description('Codex 流光 / Codex glow'),
   ]).default(DEFAULT_SLIDER_STYLE).description('滑块样式 / Slider style')),
   defaultDialect: liveField(z.union(DIALECT_KEYS).default('effort')),
   routes: liveField(z.dict(z.union(DIALECT_KEYS)).default({})),

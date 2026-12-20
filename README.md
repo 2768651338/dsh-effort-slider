@@ -11,22 +11,22 @@
 
 # dsh-effort-slider
 
-> **面向 DeepSeek Harness 的可配置推理强度控制插件** —— 提供 `fire`（火焰）、`claude`（矩阵）、`ripple` 和 `native` 四种滑块样式，样式可持久化，第三方模型也能获得真实的协议级推理强度控制。
+> **面向 DeepSeek Harness 的可配置推理强度控制插件** —— 提供 `fire`（火焰）、`claude`（矩阵）、`ripple`（涟漪矩阵）、`codex`（Codex 流光）和 `native` 五种滑块样式，样式可持久化，第三方模型也能获得真实的协议级推理强度控制。
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.7.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.8.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
 
 <br>
 
-点击模型菜单（官方 root 菜单第二行）的 **「推理等级」**即可打开插件面板。样式可在 DSH 设置中选择，拖动 OFF 到 MAX，松手后吸附到支持的档位。`fire` 提供 WebGL 火焰效果，`claude` 提供矩阵滑块，`ripple` 提供分档确认特效和最高档能量矩阵，`native` 则交回 DSH 原生选择器。宿主侧还能为自定义第三方模型补齐推理元数据和 wire 方言，并可通过 `debugReport` 查看诊断信息。
+点击模型菜单（官方 root 菜单第二行）的 **「推理等级」**即可打开插件面板。样式可在 DSH 设置中选择，拖动 OFF 到 MAX，松手后吸附到支持的档位。`fire` 提供 WebGL 火焰效果，`claude` 提供矩阵滑块，`ripple` 提供分档确认特效和最高档能量矩阵，`codex` 提供蓝紫渐变轨道、白色圆钮与最高档星点绽光，`native` 则交回 DSH 原生选择器。宿主侧还能为自定义第三方模型补齐推理元数据和 wire 方言，并可通过 `debugReport` 查看诊断信息。
 
 [功能](#功能) · [兼容性](#兼容性) · [安装 / 卸载](#安装--卸载) · [快速开始](#快速开始) · [配置](#配置) · [权限与数据](#权限与数据) · [工作原理](#工作原理) · [常见问题](#常见问题) · [开发](#开发) · [项目文档](#项目文档)<br>
 
-**演示截图**——四种滑块样式（均取最高档）：
+**演示截图**——五种滑块样式（均取最高档）：
 
 | `fire` — WebGL 火焰 | `claude` — 矩阵滑块 |
 | --- | --- |
@@ -35,6 +35,10 @@
 | `ripple` — 珊瑚色能量矩阵 | `native` — DSH 原生档位菜单 |
 | --- | --- |
 | <img src="assets/screenshots/slider-ripple.png" alt="ripple 样式：最高档的珊瑚色能量矩阵" width="360"> | <img src="assets/screenshots/slider-native.png" alt="native 样式：DSH 原生推理等级菜单" width="360"> |
+
+| `codex` — Codex 流光 |
+| --- |
+| <img src="assets/screenshots/slider-codex.png" alt="codex 样式：最高档的蓝紫流光轨道、星点与紫色绽光" width="360"> |
 
 
 
@@ -49,7 +53,8 @@
 | 🎚️ 无极拖动 | 0–100 连续拖动，实时写入 `reasoningEffort`（16ms 节流，拖动中不堆积请求） |
 | 🎯 松手吸附 | 松开/失焦/键盘结束时吸附到最近档位，并补发一次确认写入 |
 | 🔥 WebGL 火焰跟随 | 三通道着色器（点火 → 模糊 → 合成），火焰前沿以弹簧阻尼跟随滑块 |
-| 🌊 涟漪矩阵 | 第四种外观（`ripple`）：确认新档（点击、拖动松手或键盘切档）时按档位强弱释放光环、扫光、火花与光波；最高档展开能量矩阵。既有 `fire`、`claude`、`native` 的外观与行为保持不变 |
+| 🌊 涟漪矩阵 | 独立外观（`ripple`）：确认新档（点击、拖动松手或键盘切档）时按档位强弱释放光环、扫光、火花与光波；最高档展开能量矩阵。既有 `fire`、`claude`、`native` 的外观与行为保持不变 |
+| ✨ Codex 流光 | 第五种外观（`codex`）：紧凑圆角卡片，浅色白底配中性文字、深色炭灰底配近白文字，普通档为蓝色进度轨；仅当前档位 `id === 'max'` 时渐变为蓝紫流光并点亮 18 颗漂移星点与紫色流动辉光，进入最高档瞬间白色圆钮周围绽出 12 枚粒子。指针拖动仅预览，松手或键盘确认才写入；减少动态效果时保留静态最高档轨道 |
 | 🏁 OFF/MAX 刻度 | 首尾档位固定显示 `OFF` / `MAX`，中间档位显示 API 返回名 |
 | 🎨 档位状态 | 档位名实时显示在面板头部并随档位切换颜色/辉光；关闭面板后菜单行与模型座位入口按钮（「模型 · 档位」）同色保持（v0.2.3） |
 | 🌐 通用思考强度 | 未声明 `reasoning` 元数据的第三方模型自动获得通用 5 档刻度；pi-ai 模型自动补写线级字典，**热生效**（v0.2.0） |
@@ -91,7 +96,7 @@
 | 项目 | 值 |
 | --- | --- |
 | DSH 版本 | **0.3.0-rc.1**（`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`）；开发类型固定 0.3.0-rc.1，Windows 上以隔离的真实 `dsh web` profile 验收 |
-| 不再支持 | DSH ≤ 0.1.5 —— v0.4.0 面向 0.2.0 引入的 `SettingsForms` settings 服务（DSH 0.1.5 请使用 v0.3.0；v0.2.5 及更早还导入了 `@deepseek-ai/dsh-client-runtime`，该包在 0.1.1-rc.2 之后已被移除）。**v0.7.0 不支持 DSH 0.2.x，请停留在 v0.5.2。** |
+| 不再支持 | DSH ≤ 0.1.5 —— v0.4.0 面向 0.2.0 引入的 `SettingsForms` settings 服务（DSH 0.1.5 请使用 v0.3.0；v0.2.5 及更早还导入了 `@deepseek-ai/dsh-client-runtime`，该包在 0.1.1-rc.2 之后已被移除）。**v0.8.0 不支持 DSH 0.2.x，请停留在 v0.5.2。** |
 | 安装机制 | `dsh plugin --profile web add`（bundle patch + 双半区） |
 | 依赖 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）与 `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）；宿主：`ctx.llm`、`ctx.settings`（`SettingsForms`） |
 | 客户端模块请求 | 除平台基座（`react` / `react-dom/client` / `react/jsx-runtime`）外无任何请求 —— 所有 DSH import 都是纯类型、打包时被擦除 |
@@ -99,10 +104,10 @@
 ## 安装 / 卸载
 
 ```sh
-# npm 安装（deepseek1024.com 目录收录的包）
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.7.0
+# npm 目标版本；0.8.0 尚未发布（发布被本机凭据阻塞，见 docs/verification-slider-style.md §18）。发布后使用：
+# dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.8.0
 
-# 或从 GitHub 安装（lib/ 构建产物已提交，无需本地构建）
+# 当前可直接从 GitHub 安装（lib/ 构建产物已提交，无需本地构建）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
 
 # 或本地构建后从检出目录安装
@@ -112,6 +117,7 @@ dsh plugin --profile web add file:./dsh-effort-slider
 
 > 安装后**重启 DeepSeek Harness**，并在 Web 页面按一次 **Ctrl+F5**。
 > `lib/` 构建产物已提交，GitHub 安装无需本地构建。
+> npm 归档同时附带 `docs/lang/` 下的全部语言 README。
 
 **从「固定在旧 DSH 上的版本」升级过来？** 请删掉 `~/.dsh/profiles/web/cordis.patch.yml` 里的
 `- id: ui-effort-slider` / `disabled: true` 行，否则新构建仍处于关闭状态。
@@ -135,7 +141,7 @@ DevTools Console 出现 `[effort-slider] intercept row: ...` 表示拦截成功�
 | 项目 | 详情 |
 | --- | --- |
 | 插件级选项 | 插件的 profile entry 配置（`enabled` / `sliderStyle` / `defaultDialect` / `routes` / `debugReport`）；DSH 经 SettingsForms 展示 volatile 字段，保存后无需重挂载即生效 |
-| 滑块样式 | `fire`：现有火焰面板（默认）；`native`：DSH 原生等级菜单；`claude`（持久化键名）：现有的主题感知矩阵滑块，保持不变；`ripple`：新的涟漪矩阵，确认新档时释放切档光环、火花与扫光，最高档展开能量矩阵。设置会持久保存，并实时同步到当前页面 |
+| 滑块样式 | `fire`：现有火焰面板（默认）；`native`：DSH 原生等级菜单；`claude`（持久化键名）：现有的主题感知矩阵滑块，保持不变；`ripple`：涟漪矩阵，确认新档时释放切档光环、火花与扫光，最高档展开能量矩阵；`codex`：Codex 流光，按亮/暗主题使用白色或炭灰卡片，普通档蓝色填充，只有明确处于最高档时才点亮蓝紫流光、漂移星点与紫色辉光。设置会持久保存，并实时同步到当前页面 |
 | 默认值 | `enabled: true`，`sliderStyle: fire`，`defaultDialect: effort`，`debugReport: false` |
 | 环境变量 | 无自有变量，遵循 DSH 的 `DSH_HOME` 解析 |
 | 敏感项 | 无 — 不读取、不存储任何密钥/令牌/凭据 |
@@ -143,7 +149,7 @@ DevTools Console 出现 `[effort-slider] intercept row: ...` 表示拦截成功�
 ```yaml
 effort-slider:
   enabled: true          # 供给总开关
-  sliderStyle: fire      # fire（现有火焰）、native（DSH 原生）、claude（既有矩阵滑块）、ripple（涟漪矩阵）
+  sliderStyle: fire      # fire（现有火焰）、native（DSH 原生）、claude（既有矩阵滑块）、ripple（涟漪矩阵）、codex（Codex 流光）
   defaultDialect: effort # 全局默认线方言
   routes:
     my-gateway: deepseek # 按路由覆盖
@@ -152,7 +158,11 @@ effort-slider:
 
 在 DSH 的本插件设置表单中选择 **滑块样式**，保存后刷新页面仍保留。原生模式由 DSH 自己展示等级选择；各定制外观共用原有的模型目录与档位写入逻辑。**矩阵滑块**（`claude`）保留既有实现，参考 [dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)（MIT）中的紧凑等级控件，以点阵刻度、竖向胶囊旋钮和填充轨道呈现，跟随 DSH 亮暗主题与减少动态效果设置。
 
-**涟漪矩阵**（`ripple`）是独立的第四种外观，不改变上述三种样式。确认新档时——点击档位、拖动松手落到新档，或使用键盘切档——按档位强弱释放切档特效：最低档收束为安静的内收环；更高档依次加入一道或两道扫光、光波、错峰光环与 4–8 枚火花；最高档以双光环和 8 枚放射火花呈现。按住拖动途经档位会立即更新档位表现（包括最高档矩阵），但不重播该特效；松手落到不同档位才确认并触发。点击当前档、恢复默认档或收到宿主回声均不重播。到达最高档时在轨道内展开既有主题感知 `ClaudeMatrix` 的 canvas 点阵能量场：拖动到达最高档即显示，并保持到离开最高档。其 effort 级别特效与强度辅助函数改编自同一上游项目的 MIT 许可 effort picker；涟漪外观通过本地 tokens 继承 DSH 亮暗主题配色，在减少动态效果时清理切档动画、最高档点阵保留为静态画面并随主题重绘，隐藏页面时暂停动画调度，恢复后不补播。
+**涟漪矩阵**（`ripple`）是独立外观，不改变其他样式。确认新档时——点击档位、拖动松手落到新档，或使用键盘切档——按档位强弱释放切档特效：最低档收束为安静的内收环；更高档依次加入一道或两道扫光、光波、错峰光环与 4–8 枚火花；最高档以双光环和 8 枚放射火花呈现。按住拖动途经档位会立即更新档位表现（包括最高档矩阵），但不重播该特效；松手落到不同档位才确认并触发。点击当前档、恢复默认档或收到宿主回声均不重播。到达最高档时在轨道内展开既有主题感知 `ClaudeMatrix` 的 canvas 点阵能量场：拖动到达最高档即显示，并保持到离开最高档。其 effort 级别特效与强度辅助函数改编自同一上游项目的 MIT 许可 effort picker；涟漪外观通过本地 tokens 继承 DSH 亮暗主题配色，在减少动态效果时清理切档动画、最高档点阵保留为静态画面并随主题重绘，隐藏页面时暂停动画调度，恢复后不补播。
+
+**Codex 流光**（`codex`）是第五种外观，参考 [DSH-Codex-Style](https://github.com/xinxing1708/DSH-Codex-Style)（MIT）的推理强度卡片视觉语言并独立接入本插件的模型目录与无障碍滑块。面板使用 16px 圆角紧凑卡片、12px 内边距、1px 描边与柔和投影：浅色主题为白色表面、近黑正文与中性灰次要文字，深色主题为 `#2d2d2d` 炭灰表面与 `#fcfcfc` 正文；普通档标题和填充为 `#2b68cb` 蓝色，最高档标题转为 `#7744c4` 紫色，深色主题则使用提亮的 `#4c9bfe` 填充与 `#b98cff` 最高档标题。白色圆钮不加蓝色描边，以分层阴影表现压感和悬停；卡片右上角的重置按钮为 22px 见方、6px 圆角，轨道位置与圆钮使用分段缓动跟随操作。键盘聚焦时保留清晰的可见描边，这是本插件为无障碍操作增加的反馈。
+
+蓝色填充只有在当前档位 `id === 'max'` 时才渐变为蓝紫流光并点亮轨道内 18 颗漂移星点，即使模型目录重排或最后停在非最高档也不会误亮紫光；进入最高档的瞬间，白色圆钮周围绽出 12 枚紫色放射粒子。回到普通档时最高档叠层淡出，蓝色填充继续跟随当前档位。指针拖动只实时预览，松手后才写入 `reasoningEffort`；键盘移动和重置在提交时写入，外部取消、模型切换或写入失败会回到实际生效档位。重置按钮回到模型实际默认档，在 `prefers-reduced-motion` 下禁用位移动画、流光与粒子，并保留静态最高档渐变与星点。默认仍是 `fire`，原四种样式、设置键与写入协议不变。
 
 ## 权限与数据
 
@@ -204,6 +214,8 @@ src/
       shaders.ts            顶点/点火/模糊/合成着色器
       effortColors.ts       档位 → 颜色映射（面板与菜单行共用）
       effort.module.css     面板样式（lightningcss 内联注入）
+      codex-slider.tsx      Codex 流光滑块：主题感知卡片、指针/键盘预览、提交与减少动态效果
+      codex.module.css     Codex 流光的外观、渐变轨道、星点与最高档绽光（lightningcss 内联注入）
 cordis.patch.yml           bundle 补丁（insert ui-effort-slider 行）
 lib/                       构建产物（client.js 附带 sourcemap）
 test/                      host.spec.mjs 宿主单测 + host-apply.spec.mjs + client.smoke.mjs 冒烟测试
@@ -245,7 +257,7 @@ CI 运行 typecheck、单元测试、构建新鲜度门禁和真实 DSH 验收�
 **许可证**：BSD-3-Clause — 见 [LICENSE](LICENSE)。
 火焰滑块与推理等级菜单接入参考了社区 dsh-ui-web 的 aurora 皮肤（上游仓库
 Apache-2.0，aurora 包 BSD-3-Clause）；既有的 Claude 矩阵与紧凑滑块参考
-[dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)（MIT）。独立的涟漪矩阵外观也改编了该项目的 MIT 许可 effort 级选择特效（光环、火花与扫光）、强度辅助函数与最高档能量矩阵表现。完整上游声明与许可证原文见
+[dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)（MIT）。独立的涟漪矩阵外观也改编了该项目的 MIT 许可 effort 级选择特效（光环、火花与扫光）、强度辅助函数与最高档能量矩阵表现。Codex 流光外观的紧凑卡片、蓝紫轨道、白色圆钮、星点与最高档绽光参考了 [DSH-Codex-Style](https://github.com/xinxing1708/DSH-Codex-Style)（MIT）。完整上游声明与许可证原文见
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 **安全**：本插件不读取任何凭据、不发送任何网络数据（仅与本机 DSH 通信）。安全问题的私下报告请使用

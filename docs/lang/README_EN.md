@@ -3,11 +3,11 @@
 
 # dsh-effort-slider
 
-> **A configurable reasoning-effort control for DeepSeek Harness** — choose among the `fire`, `claude` (Matrix), `ripple`, and `native` slider styles, keep the selected style across reloads, and give third-party models real wire-level effort control.
+> **A configurable reasoning-effort control for DeepSeek Harness** — choose among the `fire`, `claude` (Matrix), `ripple`, `codex` (Codex glow), and `native` slider styles, keep the selected style across reloads, and give third-party models real wire-level effort control.
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.7.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.8.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -20,11 +20,11 @@
 
 > ※ This document is an English translation of the [Chinese README](../../README.md); where they differ, the Chinese version is authoritative. Corrections via Issue / PR are welcome.
 
-Click the **Effort** row (second row of the official model menu) to open the plugin panel. Choose the visual style in DSH settings, drag between OFF and MAX, and let the control snap to a supported level on release. `fire` provides the WebGL flame treatment, `claude` provides the Matrix slider, `ripple` adds tier-specific bursts and an apex energy matrix, and `native` hands the row back to DSH. The host can provision effort metadata and wire dialects for custom third-party models, with optional `debugReport` diagnostics.
+Click the **Effort** row (second row of the official model menu) to open the plugin panel. Choose the visual style in DSH settings, drag between OFF and MAX, and let the control snap to a supported level on release. `fire` provides the WebGL flame treatment, `claude` provides the Matrix slider, `ripple` adds tier-specific bursts and an apex energy matrix, `codex` provides a blue-to-purple rail with a white knob, drifting stars and an apex bloom, and `native` hands the row back to DSH. The host can provision effort metadata and wire dialects for custom third-party models, with optional `debugReport` diagnostics.
 
 [Features](#features) · [Compatibility](#compatibility) · [Install / Uninstall](#install--uninstall) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Permissions & Data](#permissions--data) · [How It Works](#how-it-works) · [Troubleshooting](#troubleshooting) · [Development](#development) · [Project Documentation](#project-documentation)
 
-**Demo screenshots** — the four effort-slider styles, all shown at max:
+**Demo screenshots** — the five effort-slider styles, all shown at max:
 
 | `fire` — WebGL flame | `claude` — Matrix slider |
 | --- | --- |
@@ -33,6 +33,10 @@ Click the **Effort** row (second row of the official model menu) to open the plu
 | `ripple` — Coral matrix | `native` — DSH native menu |
 | --- | --- |
 | <img src="../../assets/screenshots/slider-ripple.png" alt="ripple style: coral matrix at max effort" width="360"> | <img src="../../assets/screenshots/slider-native.png" alt="native style: DSH native effort menu" width="360"> |
+
+| `codex` — Codex glow |
+| --- |
+| <img src="../../assets/screenshots/slider-codex.png" alt="codex style: blue-to-purple rail, drifting stars and violet bloom at max effort" width="360"> |
 
 ---
 
@@ -43,7 +47,8 @@ Click the **Effort** row (second row of the official model menu) to open the plu
 | 🎚️ Stepless dragging | Continuous 0–100 dragging that writes `reasoningEffort` in real time (16 ms throttle, no request pile-up while dragging) |
 | 🎯 Snap on release | Snaps to the nearest level on release / blur / keyboard end, with one confirmation write |
 | 🔥 WebGL fire trail | Three-pass shaders (ignite → blur → composite); the fire front follows the thumb with spring damping |
-| 🌊 Ripple matrix | Fourth appearance (`ripple`): confirming a new level (click, drag release or keyboard) fires a tier-specific selection burst of rings, sweeps, sparks and light; the maximum level unfolds an energy matrix. The existing `fire`, `claude` and `native` appearances stay unchanged |
+| 🌊 Ripple matrix | Separate appearance (`ripple`): confirming a new level (click, drag release or keyboard) fires a tier-specific selection burst of rings, sweeps, sparks and light; the maximum level unfolds an energy matrix. The existing `fire`, `claude` and `native` appearances stay unchanged |
+| ✨ Codex glow | Fifth appearance (`codex`): a compact rounded card with a white surface, near-black type and neutral secondary text in light mode, or charcoal surfaces and near-white type in dark mode. The ordinary level uses a blue fill track; only an active level with `id === 'max'` fades into a blue-to-purple rail with 18 drifting stars and a flowing violet bloom. Entering the apex releases 12 particles around the white round knob. Pointer dragging only previews; release or a keyboard commit writes the effort. Reduced motion keeps the static apex rail |
 | 🏁 OFF/MAX ticks | First/last levels always show `OFF` / `MAX`; middle levels show the API-returned name |
 | 🎨 Level status | Effort name shown in the panel header, colored/glowing per level; menu row and model-seat trigger keep the same color after closing (v0.2.3) |
 | 🌐 Universal effort | Third-party models without `reasoning` metadata automatically get the universal 5-level scale; pi-ai models get wire-level dictionaries patched in, **hot-applied** (v0.2.0) |
@@ -85,7 +90,7 @@ has no wire effect there:
 | Item | Value |
 | --- | --- |
 | DSH version | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); development types pinned to 0.3.0-rc.1; real isolated `dsh web` profile tested on Windows Edge |
-| Broken on | DSH ≤ 0.1.5 — v0.4.0 targets the `SettingsForms` settings service introduced in 0.2.0 (use v0.3.0 for DSH 0.1.5; v0.2.5 and earlier also import `@deepseek-ai/dsh-client-runtime`, which was removed after 0.1.1-rc.2). **DSH 0.2.x is not supported by v0.7.0 — stay on v0.5.2.** |
+| Broken on | DSH ≤ 0.1.5 — v0.4.0 targets the `SettingsForms` settings service introduced in 0.2.0 (use v0.3.0 for DSH 0.1.5; v0.2.5 and earlier also import `@deepseek-ai/dsh-client-runtime`, which was removed after 0.1.1-rc.2). **DSH 0.2.x is not supported by v0.8.0 — stay on v0.5.2.** |
 | Install mechanism | `dsh plugin --profile web add` (bundle patch + dual half) |
 | Depends on | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) and `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Client module requests | none beyond the platform baseline (`react`, `react-dom/client`, `react/jsx-runtime`) — all DSH imports are type-only and erased |
@@ -93,10 +98,10 @@ has no wire effect there:
 ## Install / Uninstall
 
 ```sh
-# Install from npm (the package listed on deepseek1024.com)
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.7.0
+# npm target version; 0.8.0 is not yet published (this machine had no usable publish credentials — see docs/verification-slider-style.md §18). Once published, use:
+# dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.8.0
 
-# Or install from GitHub (the committed lib/ artifacts need no local build)
+# For now, install directly from GitHub (the committed lib/ artifacts need no local build)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
 
 # Or build locally and install from a checkout
@@ -106,6 +111,7 @@ dsh plugin --profile web add file:./dsh-effort-slider
 
 > After installing, **restart DeepSeek Harness** and press **Ctrl+F5** once in the web page.
 > The `lib/` artifacts are committed, so GitHub installs need no local build.
+> The npm tarball also bundles every language README under `docs/lang/`.
 
 **Coming from a version pinned to an old DSH?** Remove any `- id: ui-effort-slider` / `disabled: true`
 row from `~/.dsh/profiles/web/cordis.patch.yml`, otherwise the new build stays switched off.
@@ -128,7 +134,7 @@ A `[effort-slider] intercept row: ...` line in DevTools Console means intercepti
 
 | Item | Details |
 | --- | --- |
-| Plugin options | The plugin's profile entry config (`enabled` / `sliderStyle` / `defaultDialect` / `routes` / `debugReport`); DSH exposes volatile fields through SettingsForms. `sliderStyle` is persisted and updates the client live: `fire` keeps the existing WebGL flame panel (default), `native` hands the Effort row back to DSH, `claude` (persisted key) keeps the existing theme-aware Matrix slider, and `ripple` selects the separate Ripple matrix appearance. Changes take effect without a plugin remount. |
+| Plugin options | The plugin's profile entry config (`enabled` / `sliderStyle` / `defaultDialect` / `routes` / `debugReport`); DSH exposes volatile fields through SettingsForms. `sliderStyle` is persisted and updates the client live: `fire` keeps the existing WebGL flame panel (default), `native` hands the Effort row back to DSH, `claude` (persisted key) keeps the existing theme-aware Matrix slider, `ripple` selects the separate Ripple matrix appearance, and `codex` selects the Codex glow card. `codex` uses a white or charcoal card according to the light/dark theme, a blue ordinary fill, and activates the blue-to-purple rail, drifting stars and violet bloom only when the active level has `max` as its id. Changes take effect without a plugin remount. |
 | Defaults | `enabled: true`, `sliderStyle: fire`, `defaultDialect: effort`, `debugReport: false` |
 | Environment variables | None of its own; follows DSH's `DSH_HOME` resolution |
 | Sensitive items | None — no keys, tokens, or credentials are read or stored |
@@ -136,7 +142,7 @@ A `[effort-slider] intercept row: ...` line in DevTools Console means intercepti
 ```yaml
 effort-slider:
   enabled: true          # provisioning master switch
-  sliderStyle: fire      # fire (original), native (DSH menu), claude (existing Matrix slider), ripple (Ripple matrix)
+  sliderStyle: fire      # fire (original), native (DSH menu), claude (existing Matrix slider), ripple (Ripple matrix), codex (Codex glow)
   defaultDialect: effort # global default wire dialect
   routes:
     my-gateway: deepseek # per-route override
@@ -145,7 +151,11 @@ effort-slider:
 
 Choose **Slider style** in this plugin's DSH settings form. The choice is saved by DSH and survives page reloads. Native mode uses DSH's own level picker; the custom appearances share the same model directory and effort writer. **Matrix slider** (`claude`) keeps its existing implementation, taking visual inspiration from the compact effort control in [dsh-claude-style](https://github.com/Nwflower/dsh-claude-style) (MIT), with a lit dot-matrix gauge, a slim vertical knob and a filled groove that follow DSH's light/dark palette and reduced-motion preference.
 
-**Ripple matrix** (`ripple`) is a separate fourth appearance that leaves those three unchanged. Confirming a new level — by clicking, releasing a drag, or using the keyboard — fires a tier-specific selection burst. The lowest tier settles with a quiet inward ring; successive tiers add one or two light sweeps, a glow wave, staggered rings and four to eight sparks; the apex tier fires a double halo with eight crown sparks. Dragging through levels updates the tier presentation immediately but does not replay the burst; only releasing on a different level confirms it. Clicking the current level, restoring the provider default, or receiving a host echo does not replay the burst. Reaching the maximum level unfolds the existing theme-aware apex canvas dot-matrix field on the track, even while dragging, and keeps it while the maximum level stays active. The effort-level FX and strength helpers are adapted from the same upstream effort picker under MIT. Ripple inherits DSH's light/dark colors through local tokens; with reduced motion enabled the burst animation is cleared and the apex matrix stays as a still redraw, while hiding the page pauses animation and restoring it does not replay the burst.
+**Ripple matrix** (`ripple`) is a separate appearance that leaves the other styles unchanged. Confirming a new level — by clicking, releasing a drag, or using the keyboard — fires a tier-specific selection burst. The lowest tier settles with a quiet inward ring; successive tiers add one or two light sweeps, a glow wave, staggered rings and four to eight sparks; the apex tier fires a double halo with eight crown sparks. Dragging through levels updates the tier presentation immediately but does not replay the burst; only releasing on a different level confirms it. Clicking the current level, restoring the provider default, or receiving a host echo does not replay the burst. Reaching the maximum level unfolds the existing theme-aware apex canvas dot-matrix field on the track, even while dragging, and keeps it while the maximum level stays active. The effort-level FX and strength helpers are adapted from the same upstream effort picker under MIT. Ripple inherits DSH's light/dark colors through local tokens; with reduced motion enabled the burst animation is cleared and the apex matrix stays as a still redraw, while hiding the page pauses animation and restoring it does not replay the burst.
+
+**Codex glow** (`codex`) is the fifth appearance. Its reasoning-effort card draws on the visual language of [DSH-Codex-Style](https://github.com/xinxing1708/DSH-Codex-Style) (MIT), independently integrated with this plugin's model directory and accessible slider. The panel uses a compact rounded card with a 16px radius, 12px padding, a 1px border and a soft elevation shadow. In light mode the card is white with near-black primary and neutral gray secondary text; in dark mode it uses a `#2d2d2d` charcoal surface with `#fcfcfc` primary text. Ordinary levels use a `#2b68cb` blue title and fill, while the apex title becomes `#7744c4` (sharpened to `#4c9bfe` for the dark fill and `#b98cff` for the dark apex title). The white round knob has no blue outline and gains tactile depth and hover emphasis through layered shadows. A compact 22px square reset control with a 6px corner radius sits at the card's top right; the rail position and knob follow the interaction through separate easing curves. Keyboard focus keeps a clear visible outline as an intentional accessibility addition over the reference motion treatment.
+
+The blue fill fades into the blue-to-purple rail with 18 drifting stars only when the active level's `id === 'max'`. A reordered model directory or a final stop with a non-max id does not light the violet apex treatment. Entering the apex releases 12 radial violet particles around the white knob; leaving it fades the apex layers back to the ordinary blue fill. Pointer dragging previews the value in real time, but `reasoningEffort` is written only on release or a keyboard commit, and an external cancel, model change or failed write returns to the actually applied effort. The reset button returns to the model's actual default effort. Under `prefers-reduced-motion`, motion, flowing glow and particles are disabled while the static apex gradient and stars remain. `fire` stays the default, and the four original appearances, persisted keys and write protocol are unchanged.
 
 ## Permissions & Data
 
@@ -197,6 +207,8 @@ src/
       shaders.ts             vertex / ignite / blur / composite shaders
       effortColors.ts        level → color mapping (panel and menu row share it)
       effort.module.css      panel styles (inlined via lightningcss)
+      codex-slider.tsx      Codex glow slider: theme-aware card, pointer/keyboard preview, commits and reduced motion
+      codex.module.css      Codex glow visuals, gradient rail, drifting stars and apex bloom (inlined via lightningcss)
 cordis.patch.yml           bundle patch (inserts the ui-effort-slider row)
 lib/                        built artifacts (client.js ships with sourcemap)
 test/                      host.spec.mjs unit tests + host-apply.spec.mjs + client.smoke.mjs
@@ -242,7 +254,10 @@ aurora package). The existing Claude matrix and compact slider reference
 [dsh-claude-style](https://github.com/Nwflower/dsh-claude-style) (MIT). The
 separate Ripple matrix appearance also adapts that project's MIT-licensed
 effort-level selection FX (halo, sparks and light sweep), strength helpers and
-maximum-level energy-matrix treatment. Full upstream notices and license texts are in
+maximum-level energy-matrix treatment. The Codex glow appearance draws on the
+compact card, blue-to-purple rail, white round knob, drifting stars and violet
+apex bloom of [DSH-Codex-Style](https://github.com/xinxing1708/DSH-Codex-Style) (MIT).
+Full upstream notices and license texts are in
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 **Security**: this plugin reads no credentials and sends nothing over the network (only talks to the local DSH). To report a security issue privately, use GitHub's **Report a vulnerability** on the Security tab — do not open a public issue with exploit details.

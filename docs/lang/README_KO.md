@@ -7,26 +7,28 @@
 
 > ※ 이 문서는 [중국어판](../../README.md)의 번역본입니다. 내용이 다르면 중국어판이 기준입니다. 오역·오래된 내용은 Issue / PR로 수정을 환영합니다.
 
+> **동기화 안내(2026-12-20):** 이 번역은 현재 갱신 중입니다. 최신 기준은 [중국어 원본](../../README.md)과 [영어판](README_EN.md)입니다. 스타일은 `fire`(기본), `claude`, `ripple`, `codex`, `native` 다섯 가지이며 `sliderStyle`은 프로필에 저장되고 플러그인을 다시 마운트하지 않아도 적용됩니다. `codex`는 테마 대응 컴팩트 카드에 파란 막대와 흰 원형 손잡이를 갖추고, MAX에서 파랑에서 보라로 가는 그라데이션, 떠다니는 별, 보라색 글로우를 보여 줍니다. 드래그는 미리 보기만 하며 놓거나 키보드로 확정해야 저장됩니다. 동작 줄이기에서는 정적인 MAX 그라데이션을 유지합니다. 나머지 절도 곧 동기화합니다.
+
 <div align="center">
 
 # dsh-effort-slider
 
-> **DeepSeek Harness용 구성 가능한 추론 에포트 제어 기능** — `fire`, `claude`(Matrix), `ripple`, `native` 네 가지 스타일을 선택하고 새로고침 뒤에도 유지하며, 서드파티 모델에도 실제 wire 수준 에포트 제어를 제공합니다.
+> **DeepSeek Harness용 구성 가능한 추론 에포트 제어 기능** — `fire`, `claude`(Matrix), `ripple`, `codex`(Codex 글로우), `native` 다섯 가지 스타일을 선택하고 새로고침 뒤에도 유지하며, 서드파티 모델에도 실제 wire 수준 에포트 제어를 제공합니다.
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.7.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.8.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
 
 <br>
 
-공식 모델 메뉴 두 번째 줄의 **Effort** 행을 클릭해 플러그인 패널을 엽니다. DSH 설정에서 스타일을 고르고 OFF부터 MAX까지 드래그한 뒤 놓으면 지원되는 단계에 맞춰집니다. `fire`는 WebGL 불꽃, `claude`는 Matrix 슬라이더, `ripple`은 단계별 효과와 최고 단계 에너지 매트릭스, `native`는 DSH 기본 선택기를 사용합니다. 호스트는 사용자 지정 모델에 필요한 메타데이터와 wire 다이얼렉트도 보완할 수 있으며, `debugReport`로 선택적 진단을 확인할 수 있습니다.
+공식 모델 메뉴 두 번째 줄의 **Effort** 행을 클릭해 플러그인 패널을 엽니다. DSH 설정에서 스타일을 고르고 OFF부터 MAX까지 드래그한 뒤 놓으면 지원되는 단계에 맞춰집니다. `fire`는 WebGL 불꽃, `claude`는 Matrix 슬라이더, `ripple`은 단계별 효과와 최고 단계 에너지 매트릭스, `codex`는 테마 대응 컴팩트 카드에 파란 막대와 흰 원형 손잡이를 갖추고 MAX에서 파랑에서 보라로 가는 그라데이션, 떠다니는 별, 보라색 글로우를 보여 주며 `native`는 DSH 기본 선택기를 사용합니다. 호스트는 사용자 지정 모델에 필요한 메타데이터와 wire 다이얼렉트도 보완할 수 있으며, `debugReport`로 선택적 진단을 확인할 수 있습니다.
 
 [기능](#기능) · [호환성](#호환성) · [설치 / 제거](#설치--제거) · [빠른 시작](#빠른-시작) · [설정](#설정) · [권한과 데이터](#권한과-데이터) · [동작 방식](#동작-방식) · [문제 해결](#문제-해결) · [개발](#개발)
 
-**데모 스크린샷** — 네 가지 Effort 슬라이더 스타일(모두 MAX):
+**데모 스크린샷** — 다섯 가지 Effort 슬라이더 스타일(모두 MAX):
 
 | `fire` — WebGL 불꽃 | `claude` — Matrix 슬라이더 |
 | --- | --- |
@@ -35,6 +37,10 @@
 | `ripple` — 코랄 매트릭스 | `native` — DSH 기본 메뉴 |
 | --- | --- |
 | <img src="../../assets/screenshots/slider-ripple.png" alt="ripple 스타일: MAX의 코랄 매트릭스" width="360"> | <img src="../../assets/screenshots/slider-native.png" alt="native 스타일: DSH 기본 Effort 메뉴" width="360"> |
+
+| `codex` — Codex 글로우 |
+| --- |
+| <img src="../../assets/screenshots/slider-codex.png" alt="codex 스타일: MAX의 파랑에서 보라로 가는 그라데이션, 떠다니는 별과 보라색 글로우" width="360"> |
 
 </div>
 
@@ -50,6 +56,7 @@
 | 🏁 OFF/MAX 눈금 | 첫/마지막 단계는 항상 `OFF` / `MAX`를 표시하고 중간 단계는 API가 반환한 이름 표시 |
 | 🎨 단계 표시 | 단계 이름이 패널 헤더에 실시간 표시되며 단계에 따라 색/글로우가 변함. 패널을 닫은 후 메뉴 행과 모델 시트 트리거도 같은 색 유지（v0.2.3） |
 | 🌐 범용 에포트 | `reasoning` 메타데이터가 없는 서드파티 모델에 범용 5단계 눈금을 자동 부여. pi-ai 모델은 와이어 수준 사전을 자동 보완, **핫 적용**（v0.2.0） |
+| ✨ Codex 글로우 | 다섯 번째 스타일(`codex`): 테마 대응 컴팩트 카드, 파란 막대, 흰 원형 손잡이. MAX에서 파랑에서 보라로 가는 그라데이션, 떠다니는 별, 보라색 글로우가 나타납니다. 드래그는 미리 보기만 하며 놓거나 키보드로 확정해야 기록됩니다. 동작 줄이기에서는 정적인 MAX 그라데이션을 유지합니다 |
 
 기록하는 것은 `reasoningEffort`뿐이며 모델 선택은 건드리지 않습니다. 다단 추론이 없는 모델은 「当前模型不提供多档推理等级」（다단 추론 단계 없음）을 표시합니다.
 
@@ -79,7 +86,7 @@
 | 항목 | 값 |
 | --- | --- |
 | DSH 버전 | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); 개발 타입은 0.3.0-rc.1로 고정; Windows에서 격리된 실제 `dsh web` 프로필로 검증 |
-| 미지원 | DSH ≤ 0.1.5 — v0.4.0은 0.2.0에서 도입된 `SettingsForms` settings 서비스를 대상으로 함（DSH 0.1.5에는 v0.3.0 사용. v0.2.5 이하는 추가로 `@deepseek-ai/dsh-client-runtime`을 import하며 이 패키지는 0.1.1-rc.2 이후 제거됨). **v0.7.0은 DSH 0.2.x를 지원하지 않습니다. v0.5.2에 머무르세요.** |
+| 미지원 | DSH ≤ 0.1.5 — v0.4.0은 0.2.0에서 도입된 `SettingsForms` settings 서비스를 대상으로 함（DSH 0.1.5에는 v0.3.0 사용. v0.2.5 이하는 추가로 `@deepseek-ai/dsh-client-runtime`을 import하며 이 패키지는 0.1.1-rc.2 이후 제거됨). **v0.8.0은 DSH 0.2.x를 지원하지 않습니다. v0.5.2에 머무르세요.** |
 | 설치 방식 | `dsh plugin --profile web add`（번들 패치 + 호스트/브라우저 더블 하프） |
 | 의존 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）와 `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）. 호스트: `ctx.llm`, `ctx.settings`（`SettingsForms`） |
 | 클라이언트 모듈 요청 | 플랫폼 기반（`react` / `react-dom/client` / `react/jsx-runtime`） 외 없음 — DSH import은 전부 타입 전용이며 번들 시 소거됨 |
@@ -87,8 +94,8 @@
 ## 설치 / 제거
 
 ```sh
-# npm에서 설치（deepseek1024.com 카탈로그에 수록된 패키지）
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.7.0
+# npm 대상 버전. 0.8.0은 아직 게시되지 않았습니다(docs/verification-slider-style.md §18 참조). 게시 후에는:
+# dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.8.0
 
 # 또는 GitHub에서 설치（lib/ 빌드 산출물이 커밋되어 있어 로컬 빌드 불필요）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
@@ -181,6 +188,8 @@ src/
       shaders.ts            버텍스/점화/흐림/합성 셰이더
       effortColors.ts       단계 → 색 매핑（패널과 메뉴 행이 공유）
       effort.module.css     패널 스타일（lightningcss 인라인 주입）
+      codex-slider.tsx     Codex 글로우: 카드, 미리 보기, 커밋, 동작 줄이기
+      codex.module.css     Codex 글로우: 그라데이션, 떠다니는 별, 보라색 글로우(lightningcss 인라인 주입)
 cordis.patch.yml           번들 패치（ui-effort-slider 행 삽입）
 lib/                       빌드 산출물（client.js에 소스맵 포함）
 test/                      host.spec.mjs 호스트 단위 + host-apply.spec.mjs + client.smoke.mjs
@@ -214,6 +223,8 @@ CI는 typecheck, 단위 테스트, 빌드 신선도 게이트, 실제 DSH 검증
 **라이선스**: BSD-3-Clause — [LICENSE](../../LICENSE) 참조.
 UI 구현은 커뮤니티 dsh-ui-web 프로젝트의 aurora 스킨（BSD-3-Clause）을 참고했으며, 전체 상위 고지와 라이선스 전문은
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)에 있습니다.
+
+Codex 글로우 외관은 [DSH-Codex-Style](https://github.com/xinxing1708/DSH-Codex-Style)(MIT)도 참고합니다. 전체 고지는 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)를 참조하세요.
 
 **보안**: 이 플러그인은 자격 증명을 읽지 않고 네트워크로 데이터를 보내지 않습니다（로컬 DSH와만 통신）. 보안 문제는 GitHub Security 탭의 **Report a vulnerability**로 비공개 보고해 주세요. 익스플로잇 세부사항을 공개 이슈에 올리지 마세요.
 

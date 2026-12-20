@@ -15,8 +15,8 @@ import { createElement } from 'react'
 import { EffortPanel } from './effort/EffortPanel.tsx'
 import { effortColorFor, effortColorFromLabel, effortIdFromLabel, canonicalEffortId } from './effort/effortColors.ts'
 import { currentSessionId, type ModelDirectoriesLike, type SessionsLike } from './effort/directory.ts'
-import { CLAUDE_PANEL_H, CLAUDE_PANEL_W, PANEL_W, PANEL_H } from './effort/metrics.ts'
-import { DEFAULT_SLIDER_STYLE, normalizeSliderStyle, type SliderStyle } from '../slider-style.ts'
+import { CLAUDE_PANEL_H, CLAUDE_PANEL_W, CODEX_PANEL_H, CODEX_PANEL_W, PANEL_W, PANEL_H } from './effort/metrics.ts'
+import { DEFAULT_SLIDER_STYLE, isCompactSliderStyle, normalizeSliderStyle, type SliderStyle } from '../slider-style.ts'
 import { EffortSettingsPage, type SliderStyleSettingsForm } from './settings/EffortStyleSettings.tsx'
 
 /** Structural contract of a Host volatile field synced by DSH ClientEntries. */
@@ -131,7 +131,7 @@ function setEffortTone(value: HTMLElement, tone: { color: string; glow?: string 
   const old = paintedValues.get(value) ?? {
     color: value.style.color, shadow: value.style.textShadow, paintedColor: '', paintedShadow: '',
   }
-  const compact = uiState.sliderStyle === 'claude' || uiState.sliderStyle === 'ripple'
+  const compact = isCompactSliderStyle(uiState.sliderStyle)
   value.style.color = compact
     ? 'var(--dsw-alias-label-primary)' : tone.color
   value.style.textShadow = compact ? 'none' : tone.glow ?? 'none'
@@ -353,10 +353,12 @@ export function apply(ctx: ClientContext, config?: ClientConfig): void {
 
   /** 按锚点矩形把面板摆进视口（下方不够时弹到锚点上方）。 */
   const placePanelAt = (rect: DOMRect): void => {
-    const compact = uiState.sliderStyle === 'claude' || uiState.sliderStyle === 'ripple'
-    const preferredWidth = compact
-      ? Math.min(CLAUDE_PANEL_W, Math.max(0, window.innerWidth - 16))
-      : Math.min(PANEL_W, Math.max(0, window.innerWidth - 16))
+    const style = uiState.sliderStyle
+    const compact = isCompactSliderStyle(style)
+    const preferredWidth = Math.min(
+      style === 'codex' ? CODEX_PANEL_W : compact ? CLAUDE_PANEL_W : PANEL_W,
+      Math.max(0, window.innerWidth - 16),
+    )
     const renderedPanel = host.firstElementChild
     const measuredWidth = renderedPanel instanceof HTMLElement ? renderedPanel.getBoundingClientRect().width : 0
     const panelWidth = measuredWidth > 0
@@ -366,7 +368,7 @@ export function apply(ctx: ClientContext, config?: ClientConfig): void {
       ? 0
       : Math.max(8, Math.min(rect.right - panelWidth, window.innerWidth - panelWidth - 8))
     const spaceBelow = window.innerHeight - rect.bottom
-    const panelHeight = compact ? CLAUDE_PANEL_H : PANEL_H
+    const panelHeight = style === 'codex' ? CODEX_PANEL_H : compact ? CLAUDE_PANEL_H : PANEL_H
     const top = spaceBelow >= panelHeight + 16
       ? rect.bottom + 8
       : Math.max(8, rect.top - panelHeight - 8)

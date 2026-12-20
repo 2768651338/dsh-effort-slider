@@ -80,6 +80,11 @@ const OPTIONS: ReadonlyArray<{
     zhName: '涟漪矩阵', enName: 'Ripple matrix',
     zhDetail: '确认新档时释放分级涟漪 · 光环、火花与扫光逐级增强，最高档展开能量矩阵', enDetail: 'Tiered ripple on confirming a new level · halos, sparks and sweeps grow stronger up to an apex energy matrix',
   },
+  {
+    id: 'codex', preview: css.previewCodex,
+    zhName: 'Codex 流光', enName: 'Codex glow',
+    zhDetail: '蓝紫渐变轨道 · 白色圆钮、星点流动与最高档绽光', enDetail: 'Blue–purple gradient track · white round knob, drifting stars and a max-level glow',
+  },
 ]
 
 /**

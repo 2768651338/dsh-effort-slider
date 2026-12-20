@@ -298,10 +298,12 @@ try {
   const firstSettings = await openStyleSettings()
   assert.equal(await firstSettings.settingsPage.getAttribute('data-current-style'), 'fire',
     'the real Settings dialog exposes the default fire choice')
-  assert.equal(await firstSettings.settingsPage.locator('input[type="radio"]').count(), 4,
-    'the real Settings dialog renders all four slider styles')
+  assert.equal(await firstSettings.settingsPage.locator('input[type="radio"]').count(), 5,
+    'the real Settings dialog renders all five slider styles')
   assert.equal(await firstSettings.settingsPage.getByRole('radio', { name: /火焰/ }).isChecked(), true,
     'the fire radio reflects the live ConfigForm default')
+  assert.equal(await firstSettings.settingsPage.getByRole('radio', { name: /Codex/ }).isChecked(), false,
+    'the Codex glow radio is present and initially off')
   await page.screenshot({ path: join(runRoot, 'settings-default.png') })
   await page.keyboard.press('Escape')
   await firstSettings.dialog.waitFor({ state: 'detached' })
@@ -862,6 +864,259 @@ try {
   await lightRippleSettingsDialog.waitFor({ state: 'detached' })
   console.log('ok: Ripple card, control, matrix and Settings preview follow distinct Claude palettes in both real host themes')
 
+  // ---- Codex 流光: isolated appearance, real pointer preview, keyboard, reset, themes and reload ----
+  await styleConfig('codex')
+  console.log('ok: the real Settings form saves and activates the Codex glow slider live')
+  assert.equal(defaultOf(await profile()).reasoningEffort, 'max',
+    'MAX selected through Ripple remains persisted when switching to Codex')
+  const openCodexPanel = async () => {
+    if (!(await panel.isVisible().catch(() => false))) {
+      const row = page.getByRole('menuitem', { name: /^(?:推理等级|Effort)/ })
+      if (!(await row.isVisible().catch(() => false))) await modelTrigger.click({ timeout: 60000 })
+      await row.click()
+    }
+    await panel.waitFor({ state: 'visible' })
+    await page.waitForFunction(() => document.querySelector('[data-codex-panel="true"] [role="slider"]')
+      ?.getAttribute('aria-disabled') === 'false')
+  }
+  const codexState = () => page.evaluate(() => {
+    const root = document.querySelector('[data-codex-panel="true"] [data-effort-codex="true"]')
+    if (root === null) return null
+    const card = root.closest('[data-effort-codex-card="true"]')
+    const title = root.querySelector('[data-effort-value="true"]')
+    const fill = root.querySelector('[data-effort-fill="true"]')
+    const track = root.querySelector('[data-effort-codex-track="true"]')
+    const max = root.querySelector('[data-effort-codex-max="true"]')
+    const stars = root.querySelector('[data-effort-stars="true"]')
+    const slider = root.querySelector('[role="slider"]')
+    const reset = root.querySelector('button[aria-label="重置为默认推理强度"]')
+    const thumb = root.querySelector('[data-effort-knob="true"]')
+    const modelButton = root.querySelector('button[aria-label^="更改模型"]')
+    const thumbPosition = thumb?.parentElement ?? null
+    if (card === null || title === null || fill === null || track === null || max === null || stars === null
+      || slider === null || reset === null || thumb === null || modelButton === null || thumbPosition === null) return null
+    const maxBefore = getComputedStyle(max, '::before')
+    const maxAfter = getComputedStyle(max, '::after')
+    const star = stars.querySelector('i')
+    const starStyle = star === null ? null : getComputedStyle(star)
+    const cardStyle = getComputedStyle(card)
+    const fillStyle = getComputedStyle(fill)
+    const resetStyle = getComputedStyle(reset)
+    const thumbStyle = getComputedStyle(thumb)
+    const cardBox = card.getBoundingClientRect()
+    const resetBox = reset.getBoundingClientRect()
+    return {
+      isDark: document.body.hasAttribute('data-ds-dark-theme'),
+      title: title.textContent,
+      valueNow: slider.getAttribute('aria-valuenow'),
+      valueMax: slider.getAttribute('aria-valuemax'),
+      valueText: slider.getAttribute('aria-valuetext'),
+      dragging: root.hasAttribute('data-dragging'),
+      isMax: root.hasAttribute('data-max'),
+      fillTransform: fill.style.transform,
+      surface: cardStyle.backgroundColor,
+      borderColor: cardStyle.borderTopColor,
+      cardRadius: cardStyle.borderTopLeftRadius,
+      cardShadow: cardStyle.boxShadow,
+      titleColor: getComputedStyle(title).color,
+      modelColor: getComputedStyle(modelButton).color,
+      mutedColor: resetStyle.color,
+      fillColor: fillStyle.backgroundColor,
+      trackColor: getComputedStyle(track).backgroundColor,
+      thumbBackground: thumbStyle.backgroundColor,
+      thumbShadow: thumbStyle.boxShadow,
+      fillTiming: fillStyle.transitionTimingFunction,
+      positionTiming: getComputedStyle(thumbPosition).transitionTimingFunction,
+      thumbTiming: thumbStyle.transitionTimingFunction,
+      resetRadius: resetStyle.borderRadius,
+      resetWidth: resetBox.width,
+      resetHeight: resetBox.height,
+      resetTopGap: resetBox.top - cardBox.top,
+      resetRightGap: cardBox.right - resetBox.right,
+      maxOpacity: getComputedStyle(max).opacity,
+      maxFlowName: maxBefore.animationName,
+      maxFlowState: maxBefore.animationPlayState,
+      maxBloomName: maxAfter.animationName,
+      maxBloomState: maxAfter.animationPlayState,
+      starCount: stars.children.length,
+      starName: starStyle?.animationName ?? null,
+      starState: starStyle?.animationPlayState ?? null,
+      starOpacity: getComputedStyle(stars).opacity,
+      fillDuration: fillStyle.transitionDuration,
+    }
+  })
+  await openCodexPanel()
+  assert.equal(await panel.getAttribute('data-slider-style'), 'codex',
+    'the live client mounts the persisted Codex glow style')
+  assert.equal(await panel.locator('canvas, input[type="range"]').count(), 0,
+    'Codex glow uses neither the fire canvas nor a native range input')
+  const codexRoot = panel.locator('[data-effort-codex="true"]')
+  const codexSlider = codexRoot.locator('[role="slider"]')
+  assert.equal(await codexRoot.getAttribute('data-max'), 'true', 'persisted MAX opens with the active Codex apex')
+  assert.equal(await codexRoot.locator('[data-effort-value="true"]').textContent(), 'Max')
+  const codexMaxIndex = Number(await codexSlider.getAttribute('aria-valuemax'))
+  assert.ok(codexMaxIndex >= 4, 'Codex exposes every effort rung in the real model directory')
+  assert.equal(Number(await codexSlider.getAttribute('aria-valuenow')), codexMaxIndex,
+    'Codex initial selection matches the persisted MAX effort')
+  await page.waitForTimeout(260)
+  const codexLightPalette = await codexState()
+  assert.ok(codexLightPalette !== null && codexLightPalette.isDark === false, 'read the Codex light palette in the real host')
+  await panel.screenshot({ path: join(runRoot, 'codex-light-max.png') })
+  await page.screenshot({ path: join(runRoot, 'codex-light-max-page.png') })
+  assert.equal(codexLightPalette.surface, 'rgb(255, 255, 255)', 'Codex light card uses the reference white popover surface')
+  assert.equal(codexLightPalette.borderColor, 'rgba(0, 0, 0, 0.12)', 'Codex light card uses the reference border token')
+  assert.equal(codexLightPalette.cardRadius, '16px', 'Codex card follows the reference 2xl corner radius')
+  assert.match(codexLightPalette.cardShadow, /rgba\(0, 0, 0, 0\.1\) 0px 8px 24px 0px/,
+    'Codex light card uses the reference ambient shadow')
+  assert.equal(codexLightPalette.titleColor, 'rgb(119, 68, 196)', 'Codex MAX uses the violet light title ink')
+  assert.equal(codexLightPalette.modelColor, 'rgb(119, 119, 119)', 'Codex light model row keeps its quiet neutral ink')
+  assert.equal(codexLightPalette.mutedColor, 'rgb(137, 137, 137)', 'Codex light reset icon uses the muted reference ink')
+  assert.equal(codexLightPalette.fillColor, 'rgb(43, 104, 203)', 'Codex base fill keeps the reference light blue')
+  assert.equal(codexLightPalette.trackColor, 'rgb(229, 228, 228)', 'Codex light empty track keeps the reference neutral groove')
+  assert.equal(codexLightPalette.thumbBackground, 'rgb(255, 255, 255)', 'Codex knob is white in both themes')
+  assert.match(codexLightPalette.thumbShadow, /rgba\(0, 0, 0, 0\.47\) 0px 1px 4px 0px/,
+    'Codex knob uses the reference layered shadow instead of a blue outline')
+  assert.equal(codexLightPalette.fillTiming, 'cubic-bezier(0.22, 1, 0.36, 1)',
+    'Codex fill uses the reference scroll easing')
+  assert.equal(codexLightPalette.positionTiming, 'cubic-bezier(0.22, 1, 0.36, 1)',
+    'Codex knob travel uses the reference scroll easing')
+  assert.equal(codexLightPalette.thumbTiming, 'cubic-bezier(0.2, 0.8, 0.2, 1), ease',
+    'Codex thumb hover uses the reference out easing and ease for its shadow')
+  assert.equal(codexLightPalette.resetRadius, '6px', 'Codex reset control uses the small reference radius')
+  assert.deepEqual([codexLightPalette.resetWidth, codexLightPalette.resetHeight], [22, 22],
+    'Codex reset control uses the reference 22px hit target')
+  assert.ok(Math.abs(codexLightPalette.resetTopGap - 9) < 0.6 && Math.abs(codexLightPalette.resetRightGap - 9) < 0.6,
+    `Codex reset sits in the reference upper-right inset (top ${codexLightPalette.resetTopGap}, right ${codexLightPalette.resetRightGap})`)
+  assert.equal(codexLightPalette.starCount, 18, 'Codex MAX paints eighteen drifting stars')
+  assert.match(codexLightPalette.maxFlowName, /codex-max-flow$/)
+  assert.match(codexLightPalette.maxBloomName, /codex-max-bloom$/)
+  assert.match(codexLightPalette.starName ?? '', /codex-star-drift$/)
+  assert.deepEqual([codexLightPalette.maxFlowState, codexLightPalette.maxBloomState, codexLightPalette.starState],
+    ['running', 'running', 'running'], 'Codex MAX glow and star animations run in the real browser')
+  assert.equal(codexLightPalette.maxOpacity, '1', 'the violet gradient overlay fades in at MAX')
+  assert.equal(codexLightPalette.starOpacity, '1', 'the star field becomes visible at MAX')
+
+  // Half-way along the rail is the Medium rung for both the five- and six-stop variants.
+  let codexBounds = await codexSlider.boundingBox()
+  assert.ok(codexBounds, 'the Codex slider has visible bounds for a real drag')
+  const codexY = codexBounds.y + codexBounds.height / 2
+  const codexMidX = codexBounds.x + 14 + (codexBounds.width - 28) / 2
+  const codexMediumIndex = Math.round(codexMaxIndex / 2)
+  assert.equal(await codexSlider.getAttribute('aria-valuetext'), 'Max')
+  await page.mouse.move(codexBounds.x + codexBounds.width - 14, codexY)
+  await page.mouse.down()
+  await page.mouse.move(codexMidX, codexY, { steps: 18 })
+  await page.waitForTimeout(320)
+  const codexDrag = await codexState()
+  assert.ok(codexDrag !== null && codexDrag.dragging === true, 'holding the Codex knob keeps a live pointer gesture')
+  assert.equal(codexDrag.title, 'Medium')
+  assert.equal(codexDrag.valueText, 'Medium')
+  assert.equal(Number(codexDrag.valueNow), codexMediumIndex)
+  assert.equal(codexDrag.isMax, false)
+  assert.equal(codexDrag.fillTransform, 'scaleX(0.5305)', 'pointer travel previews the blue Medium fill')
+  assert.equal(defaultOf(await profile()).reasoningEffort, 'max',
+    'dragging through Codex rungs previews optimistically without persisting an intermediate effort')
+  await panel.screenshot({ path: join(runRoot, 'codex-light-drag-medium.png') })
+  await page.mouse.up()
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'medium', 'Real Codex pointer drag did not persist medium')
+  await page.waitForFunction(() => document.querySelector('[data-effort-codex="true"]')?.getAttribute('data-dragging') !== 'true')
+  const codexLightMedium = await codexState()
+  assert.ok(codexLightMedium !== null && codexLightMedium.title === 'Medium'
+    && codexLightMedium.valueText === 'Medium' && codexLightMedium.isMax === false
+    && codexLightMedium.dragging === false, 'Codex releases on Medium and returns from the apex to the blue state')
+  assert.equal(codexLightMedium.maxOpacity, '0')
+  assert.equal(codexLightMedium.starOpacity, '0')
+  await panel.screenshot({ path: join(runRoot, 'codex-light-medium.png') })
+  console.log('ok: a real Codex pointer drag previews Medium without writing, then commits only on release')
+
+  await codexSlider.press('ArrowRight')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'high', 'Codex ArrowRight did not persist high')
+  assert.equal((await codexState())?.title, 'High')
+  await codexSlider.press('End')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', 'Codex End did not persist max')
+  assert.equal((await codexState())?.title, 'Max')
+  assert.equal(await codexRoot.getAttribute('data-max'), 'true')
+  const codexReset = panel.getByRole('button', { name: '重置为默认推理强度' })
+  await codexReset.click()
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'off', 'Codex reset did not restore the model default off')
+  await page.waitForFunction(() => document.querySelector('[data-effort-codex="true"]')?.getAttribute('data-level') === 'off')
+  const codexResetState = await codexState()
+  assert.ok(codexResetState !== null && codexResetState.title === 'OFF'
+    && codexResetState.valueText === 'OFF' && codexResetState.valueNow === '0'
+    && codexResetState.isMax === false && codexResetState.maxOpacity === '0',
+    'the real Codex reset control returns the declared default to OFF and clears the apex glow')
+  console.log('ok: Codex keyboard selection and its reset control persist the expected efforts')
+
+  await codexSlider.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  const codexThemeDialog = await openSettingsDialog()
+  await codexThemeDialog.getByRole('button', { name: /^(深色|Dark)$/ }).click()
+  await page.waitForFunction(() => document.body.hasAttribute('data-ds-dark-theme'))
+  await waitProfile((value) => value.find((entry) => entry.id === 'ui-theme')?.config.preference === 'dark',
+    'Dark theme preference did not persist before the Codex appearance check')
+  await page.keyboard.press('Escape')
+  await codexThemeDialog.waitFor({ state: 'detached' })
+  await openCodexPanel()
+  await codexSlider.press('End')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', 'Codex End in dark theme did not persist max')
+  await page.waitForTimeout(300)
+  const codexDarkPalette = await codexState()
+  assert.ok(codexDarkPalette !== null && codexDarkPalette.isDark === true, 'dark theme is active for the Codex visual check')
+  await panel.screenshot({ path: join(runRoot, 'codex-dark-max.png') })
+  await page.screenshot({ path: join(runRoot, 'codex-dark-max-page.png') })
+  assert.equal(codexDarkPalette.surface, 'rgb(45, 45, 45)', 'Codex dark card uses the reference charcoal popover surface')
+  assert.equal(codexDarkPalette.borderColor, 'rgba(255, 255, 255, 0.08)', 'Codex dark card uses the reference border token')
+  assert.equal(codexDarkPalette.cardRadius, '16px')
+  assert.match(codexDarkPalette.cardShadow, /rgba\(0, 0, 0, 0\.19\) 0px 16px 32px -8px/,
+    'Codex dark card uses the reference elevated shadow')
+  assert.equal(codexDarkPalette.titleColor, 'rgb(185, 140, 255)', 'Codex MAX uses the violet title ink in dark mode')
+  assert.equal(codexDarkPalette.modelColor, 'rgba(255, 255, 255, 0.62)', 'Codex dark model row uses the reference 62% white ink')
+  assert.equal(codexDarkPalette.mutedColor, 'rgba(255, 255, 255, 0.5)', 'Codex dark reset icon uses 50% white ink')
+  assert.equal(codexDarkPalette.fillColor, 'rgb(76, 155, 254)', 'Codex base fill uses the brighter dark-theme blue')
+  assert.equal(codexDarkPalette.trackColor, 'rgb(62, 62, 62)', 'Codex dark empty track uses the dark neutral groove')
+  assert.equal(codexDarkPalette.fillTiming, 'cubic-bezier(0.22, 1, 0.36, 1)')
+  assert.equal(codexDarkPalette.positionTiming, 'cubic-bezier(0.22, 1, 0.36, 1)')
+  assert.equal(codexDarkPalette.thumbTiming, 'cubic-bezier(0.2, 0.8, 0.2, 1), ease')
+  assert.equal(codexDarkPalette.resetRadius, '6px')
+  assert.deepEqual([codexDarkPalette.resetWidth, codexDarkPalette.resetHeight], [22, 22])
+  assert.ok(Math.abs(codexDarkPalette.resetTopGap - 9) < 0.6 && Math.abs(codexDarkPalette.resetRightGap - 9) < 0.6)
+  assert.match(codexDarkPalette.thumbShadow, /rgba\(0, 0, 0, 0\.47\) 0px 1px 4px 0px/,
+    'Codex dark knob keeps the same reference layered shadow')
+  assert.deepEqual([codexDarkPalette.maxFlowState, codexDarkPalette.maxBloomState, codexDarkPalette.starState],
+    ['running', 'running', 'running'], 'Codex MAX animations run in the dark theme')
+  assert.equal(codexDarkPalette.isMax, true)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const codexReducedMotion = await codexState()
+  assert.ok(codexReducedMotion !== null, 'read the reduced-motion Codex MAX state')
+  assert.deepEqual([codexReducedMotion.maxFlowName, codexReducedMotion.maxBloomName, codexReducedMotion.starName],
+    ['none', 'none', 'none'], 'Codex prefers-reduced-motion disables its glow and star keyframes in the real host')
+  assert.equal(codexReducedMotion.fillDuration, '0s', 'Codex transitions are disabled under reduced motion')
+  assert.equal(codexReducedMotion.isMax, true, 'Codex keeps its violet static MAX track under reduced motion')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.waitForFunction(() => {
+    const max = document.querySelector('[data-effort-codex-max="true"]')
+    return max !== null && getComputedStyle(max, '::before').animationPlayState === 'running'
+  })
+  console.log('ok: Codex reference light/dark tokens, easing, geometry and reduced-motion all hold in the real host')
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await openCodexPanel()
+  const codexReloaded = await codexState()
+  assert.ok(codexReloaded !== null && codexReloaded.isDark === true && codexReloaded.isMax === true
+    && codexReloaded.title === 'Max' && Number(codexReloaded.valueNow) === codexMaxIndex,
+    'the persisted Codex style, dark theme and MAX selection survive a full real DSH reload')
+  console.log('ok: Codex appearance and MAX survive a full real DSH reload')
+  await codexSlider.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  const restoreLightDialog = await openSettingsDialog()
+  await restoreLightDialog.getByRole('button', { name: /^(浅色|Light)$/ }).click()
+  await waitProfile((value) => value.find((entry) => entry.id === 'ui-theme')?.config.preference === 'light',
+    'Light theme preference did not persist after the Codex visual check')
+  await page.keyboard.press('Escape')
+  await restoreLightDialog.waitFor({ state: 'detached' })
+  await page.waitForFunction(() => !document.body.hasAttribute('data-ds-dark-theme'))
+
   await styleConfig('native')
   await page.screenshot({ path: join(runRoot, 'settings-after-changing.png') })
   assert.equal(await panel.count(), 0, 'native mode removes the custom panel')
@@ -916,9 +1171,12 @@ try {
      claudeStyleReload: true, lightTheme: true, darkTheme: true, ultraNarrowViewport: true,
     rippleStyleReload: true, ripplePointerClick: true, rippleDragApex: true, rippleReducedMotion: true,
     ripplePalette: { dark: darkRipplePalette, light: lightRipplePalette, darkPixels: afterRelease, lightPixels: lightRipplePixels },
+    codexStyleReload: true, codexPointerPreview: true, codexKeyboardReset: true, codexReducedMotion: true,
+    codexPalette: { lightMax: codexLightPalette, lightMedium: codexLightMedium, darkMax: codexDarkPalette },
+    codexReduced: codexReducedMotion,
     modelPreserved: true, narrowViewport: true, liveDialectUpdate: true, mouseSelection: true,
     outsideClick: true, coinstalled: process.env.DSH_TEST_COINSTALL === '1', browserErrors: pageErrors,
-    scope: 'Plugin configuration, DSH native Effort selection, theme tokens, model directory and Session selection; no model generation request was sent.',
+    scope: 'Plugin configuration, DSH native Effort selection, Fire/Matrix/Ripple/Codex appearance, theme tokens, model directory and Session selection; no model generation request was sent.',
   }, null, 2), 'utf8')
   console.log(`ALL LIVE DSH ${dshVersion} PROFILE CHECKS PASSED`)
 } catch (error) {

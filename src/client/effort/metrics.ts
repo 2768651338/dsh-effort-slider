@@ -13,5 +13,9 @@ export const PANEL_H = 150
 export const CLAUDE_PANEL_H = 88
 /** Reference popover's minimum width; CSS lets it grow to 320px when needed. */
 export const CLAUDE_PANEL_W = 264
+/** Codex card: reference popover width (255px), outer margin not needed for positioning. */
+export const CODEX_PANEL_W = 255
+/** Codex card height: 30px heading, 34px slider, 22px padding and 2px border (approximate). */
+export const CODEX_PANEL_H = 110
 /** 滑块 thumb 宽度（webkit/moz 两引擎统一为同一尺寸，刻度对齐公式依赖它）。 */
 export const THUMB_W = 28

@@ -992,6 +992,239 @@ assert(motionListeners.size === 0, 'reduced-motion media listener is released on
 if (previousMatchMedia === undefined) delete window.matchMedia
 else window.matchMedia = previousMatchMedia
 
+// ---- Codex 流光: continuous pointer preview, end-only commit, reset and error recovery ----
+const codexDirectory = createDirectory({
+  current: { provider: 'p12', model: 'm12', reasoningEffort: 'medium' },
+  groups: [{ id: 'p12', models: [{ id: 'm12', name: 'Codex Test', reasoning: {
+    efforts: [
+      { id: 'off', name: 'Off' },
+      { id: 'low', name: 'Low' },
+      { id: 'medium', name: 'Medium' },
+      { id: 'high', name: 'High' },
+      { id: 'max', name: 'Ultracode' },
+    ],
+  } }] }],
+  status: 'ready',
+  routable: true,
+})
+let codexDispose = null
+const codexContext = {
+  get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => codexDirectory } : undefined),
+  effect: (fn) => { codexDispose = fn() },
+}
+styleRef.set('codex')
+exportsObj.apply(codexContext, { sliderStyle: styleRef })
+const codexHost = document.querySelector('[data-effort-slider-host]')
+enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+await pause10(120)
+const codexPanel = codexHost?.querySelector('[data-effort-panel="true"]')
+const codexRoot = codexPanel?.querySelector('[data-effort-codex="true"]')
+const codexSlider = codexPanel?.querySelector('[role="slider"]')
+const codexReset = codexPanel?.querySelector('button[aria-label="重置为默认推理强度"]')
+assert(codexPanel?.dataset.sliderStyle === 'codex' && codexRoot !== null && codexPanel?.hasAttribute('data-codex-panel')
+  && codexPanel?.querySelector('canvas') === null && codexPanel?.querySelector('input[type="range"]') === null,
+  'codex style mounts its own compact card without WebGL, native range markup or legacy sliding styles')
+assert(codexSlider?.getAttribute('aria-label') === '思考强度' && codexSlider?.getAttribute('aria-valuemin') === '0'
+  && codexSlider?.getAttribute('aria-valuemax') === '5' && codexSlider?.getAttribute('aria-valuenow') === '3'
+  && codexSlider?.getAttribute('aria-valuetext') === 'Medium' && codexSlider?.getAttribute('aria-orientation') === 'horizontal',
+  'codex slider exposes a valid accessible value range including its provider-default stop')
+assert(codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Medium'
+  && codexRoot?.querySelector('button[aria-label="更改模型: Codex Test"]') !== null
+  && codexReset instanceof window.HTMLButtonElement && codexReset.disabled === false,
+  'codex card renders the current level, model switcher and enabled reset control')
+const codexFill = codexRoot?.querySelector('[data-effort-fill="true"]')
+assert(codexFill?.style.transform === 'scaleX(0.6244)' && codexRoot?.hasAttribute('data-max') === false,
+  'a non-maximum codex level shows blue fill without the violet max layer')
+assert(codexRoot?.querySelectorAll('[data-effort-stars="true"] i').length === 18
+  && codexRoot?.querySelector('[data-effort-codex-max="true"]') !== null,
+  'codex track paints the star field and max-gradient layer')
+
+const codexKey = (key) => new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+if (codexSlider !== null && codexSlider !== undefined) {
+  codexSlider.getBoundingClientRect = () => ({ x: 10, y: 20, left: 10, top: 20, right: 230, bottom: 52, width: 220, height: 32, toJSON() {} })
+  const codexPointer = (type, x, pointerId = 31) => {
+    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 36, button: 0 })
+    Object.defineProperties(event, { pointerId: { value: pointerId }, isPrimary: { value: true } })
+    return event
+  }
+  const codexX = (index) => 10 + 14 + (index / 5) * 192
+  codexSlider.dispatchEvent(codexPointer('pointerdown', codexX(3)))
+  await pause10(30)
+  assert(codexRoot?.hasAttribute('data-dragging') === true && codexDirectory.selections.length === 0,
+    'pressing the codex slider enters dragging without writing')
+  codexSlider.dispatchEvent(codexPointer('pointermove', codexX(5)))
+  await pause10(30)
+  assert(codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Max'
+    && codexRoot?.hasAttribute('data-max') === true && codexSlider.getAttribute('aria-valuenow') === '5'
+    && codexDirectory.selections.length === 0,
+    'dragging to the last codex stop previews Max optimistically without a network write')
+  assert(codexRoot?.querySelectorAll('[data-effort-burst="true"] i').length === 12,
+    'entering the codex maximum stop creates the 12-particle radial burst')
+  codexSlider.dispatchEvent(codexPointer('pointerup', codexX(5)))
+  await pause10(80)
+  assert(codexDirectory.selections.length === 1 && codexDirectory.selections[0].reasoningEffort === 'max'
+    && codexSlider.getAttribute('aria-valuetext') === 'Max'
+    && codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Max'
+    && codexRoot?.hasAttribute('data-dragging') === false,
+    'releasing the pointer commits Max once through the shared model directory')
+
+  codexSlider.dispatchEvent(codexPointer('pointerdown', codexX(4), 32))
+  await pause10(30)
+  assert(codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'High'
+    && codexRoot?.hasAttribute('data-max') === false,
+    'a second drag previews moving down from Max')
+  codexSlider.dispatchEvent(codexPointer('pointercancel', codexX(4), 32))
+  await pause10(50)
+  assert(codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Max'
+    && codexRoot?.hasAttribute('data-max') === true && codexDirectory.selections.length === 1,
+    'pointer cancellation snaps the codex preview back to the applied Max without writing')
+
+  codexSlider.dispatchEvent(codexKey('Home'))
+  await pause10(80)
+  assert(codexDirectory.selections.length === 2
+    && codexDirectory.selections[1].provider === 'p12' && codexDirectory.selections[1].model === 'm12'
+    && !Object.hasOwn(codexDirectory.selections[1], 'reasoningEffort')
+    && codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === '默认'
+    && codexSlider.getAttribute('aria-valuetext') === '默认' && codexRoot?.hasAttribute('data-max') === false,
+    'Home commits the provider-default stop without an explicit reasoningEffort')
+  codexSlider.dispatchEvent(codexKey('ArrowRight'))
+  await pause10(80)
+  assert(codexDirectory.selections.length === 3 && codexDirectory.selections[2].reasoningEffort === 'off'
+    && codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'OFF'
+    && codexSlider.getAttribute('aria-valuetext') === 'OFF',
+    'ArrowRight selects the next codex level and announces it')
+  codexReset?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await pause10(100)
+  assert(codexDirectory.selections.length === 4 && !Object.hasOwn(codexDirectory.selections[3], 'reasoningEffort')
+    && codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === '默认'
+    && codexSlider.getAttribute('aria-valuenow') === '0',
+    'the Codex reset button restores provider default from an explicit level')
+  const writesBeforeIdleReset = codexDirectory.selections.length
+  codexReset?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await pause10(50)
+  assert(codexDirectory.selections.length === writesBeforeIdleReset,
+    'pressing Codex reset while already at default does not write again')
+  codexSlider.dispatchEvent(codexKey('End'))
+  await pause10(80)
+  assert(codexDirectory.selections.at(-1)?.reasoningEffort === 'max'
+    && codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Max',
+    'End commits the maximum codex level')
+  codexSlider.dispatchEvent(codexKey('ArrowLeft'))
+  await pause10(80)
+  assert(codexDirectory.selections.at(-1)?.reasoningEffort === 'high'
+    && codexSlider.getAttribute('aria-valuetext') === 'High'
+    && codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'High'
+    && codexRoot?.hasAttribute('data-max') === false,
+    'ArrowLeft commits High and clears the violet max presentation')
+}
+
+const codexState = codexDirectory.store.getSnapshot()
+const codexModel = codexState.groups[0].models[0]
+codexDirectory.set({
+  ...codexState,
+  current: { provider: 'p12', model: 'm12', reasoningEffort: 'high' },
+  groups: [{ ...codexState.groups[0], models: [{ ...codexModel, reasoning: { ...codexModel.reasoning, defaultEffort: 'low' } }] }],
+})
+await pause10(80)
+const declaredReset = codexPanel?.querySelector('button[aria-label="重置为默认推理强度"]')
+assert(codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'High'
+  && codexSlider?.getAttribute('aria-valuenow') === '3'
+  && declaredReset instanceof window.HTMLButtonElement && declaredReset.disabled === false,
+  'a model with declared defaultEffort removes the extra Default stop and maps its level to the declared index')
+declaredReset?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+await pause10(100)
+assert(codexDirectory.selections.at(-1)?.reasoningEffort === 'low'
+  && codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Low'
+  && codexSlider?.getAttribute('aria-valuenow') === '1',
+  'Codex reset on a declared-default model writes that declared default level explicitly')
+const writesAtDeclaredDefault = codexDirectory.selections.length
+declaredReset?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+await pause10(50)
+assert(codexDirectory.selections.length === writesAtDeclaredDefault,
+  'declared-default Codex reset is idempotent when already at the default rung')
+
+if (codexSlider !== null && codexSlider !== undefined) {
+  const originalSelect = codexDirectory.select
+  codexDirectory.select = async () => { throw new Error('simulated Codex write rejection') }
+  codexSlider.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+  await pause10(100)
+  assert(codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === '写入失败'
+    && codexRoot?.querySelector('[data-effort-value="true"]')?.hasAttribute('data-error')
+    && codexRoot?.hasAttribute('data-max') === false
+    && codexSlider.getAttribute('aria-valuenow') === '1' && codexSlider.getAttribute('aria-valuetext') === 'Low'
+    && codexDirectory.selections.length === writesAtDeclaredDefault,
+    'a rejected Codex write shows the error, reverts the optimistic Max preview and leaves the applied Low rung intact')
+  codexDirectory.select = originalSelect
+  codexSlider.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+  await pause10(100)
+  assert(codexDirectory.selections.at(-1)?.reasoningEffort === 'medium'
+    && codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Medium'
+    && codexRoot?.querySelector('[data-effort-value="true"]')?.hasAttribute('data-error') === false,
+    'a later successful Codex interaction commits Medium and clears the transient write error')
+}
+if (codexSlider !== null && codexSlider !== undefined) {
+  const orderedState = codexDirectory.store.getSnapshot()
+  const orderedModel = orderedState.groups[0].models[0]
+  codexDirectory.set({
+    ...orderedState,
+    current: { provider: 'p12', model: 'm12', reasoningEffort: 'low' },
+    groups: [{ ...orderedState.groups[0], models: [{ ...orderedModel, reasoning: { defaultEffort: 'low', efforts: [
+      { id: 'off', name: 'Off' },
+      { id: 'low', name: 'Low' },
+      { id: 'max', name: 'Max' },
+      { id: 'high', name: 'High' },
+    ] } }] }],
+  })
+  await pause10(120)
+  assert(codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Low'
+    && codexSlider.getAttribute('aria-valuenow') === '1' && codexRoot?.hasAttribute('data-max') === false,
+    'a catalog reorder follows the applied Low rung without inheriting max styling from the old catalog')
+  codexSlider.dispatchEvent(codexKey('ArrowRight'))
+  await pause10(80)
+  assert(codexDirectory.selections.at(-1)?.reasoningEffort === 'max'
+    && codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Max'
+    && codexRoot?.hasAttribute('data-max') === true
+    && codexRoot?.querySelectorAll('[data-effort-burst="true"] i').length === 12,
+    'entering a middle rung whose id is max activates violet styling and the twelve-particle burst')
+  codexSlider.dispatchEvent(codexKey('ArrowRight'))
+  await pause10(80)
+  assert(codexDirectory.selections.at(-1)?.reasoningEffort === 'high'
+    && codexRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'High'
+    && codexSlider.getAttribute('aria-valuenow') === '3'
+    && codexRoot?.hasAttribute('data-max') === false
+    && codexRoot?.querySelector('[data-effort-burst="true"]') === null,
+    'a non-max id on the final rung keeps the ordinary rail without a violet overlay or burst')
+  codexSlider.dispatchEvent(codexKey('Home'))
+  await pause10(80)
+  const writesBeforeTopRung = codexDirectory.selections.length
+  codexSlider.dispatchEvent(codexKey('End'))
+  await pause10(80)
+  assert(codexDirectory.selections.length === writesBeforeTopRung + 1
+    && codexDirectory.selections.at(-1)?.reasoningEffort === 'high'
+    && codexRoot?.hasAttribute('data-max') === false
+    && codexRoot?.querySelector('[data-effort-burst="true"]') === null,
+    'jumping to the final non-max rung neither paints the apex nor creates burst particles')
+}
+const codexStyle = document.querySelector('style[data-plugin-css="' + scopedPlugin + '/codex.module.css"]')
+const builtCodexCss = codexStyle?.textContent ?? ''
+const compactCodexCss = builtCodexCss.replace(/\s+/g, '')
+assert(/@keyframes [\w-]*codex-max-flow\{/.test(builtCodexCss)
+  && /@keyframes [\w-]*codex-max-bloom\{/.test(builtCodexCss)
+  && /@keyframes [\w-]*codex-burst\{/.test(builtCodexCss)
+  && /@keyframes [\w-]*codex-star-drift\{/.test(builtCodexCss)
+  && /@media\s*\(prefers-reduced-motion:reduce\)/.test(builtCodexCss),
+  'the built client ships Codex keyframe motion plus reduced-motion fallbacks')
+assert(compactCodexCss.includes('--codex-surface:#fff') && compactCodexCss.includes('--codex-surface:#2d2d2d')
+  && compactCodexCss.includes('--codex-focus:#339cff')
+  && compactCodexCss.includes('--codex-ease-out:cubic-bezier(.2,.8,.2,1)')
+  && compactCodexCss.includes('--codex-ease-scroll:cubic-bezier(.22,1,.36,1)')
+  && ['width:22px;height:22px', 'border-radius:6px', 'top:-4px;right:-4px'].every((rule) => compactCodexCss.includes(rule)),
+  'the built Codex stylesheet carries the reference light/dark palette, easing tokens and reset geometry')
+codexDispose?.()
+await pause10(50)
+assert(document.querySelector('[data-effort-slider-host]') === null && styleListeners.size === 0,
+  'disposing the Codex host releases its panel and synced style listener')
+
 // ---- Claude reset chip clears an explicit effort so the provider default applies ----
 const providerDefaultDirectory = createDirectory({
   current: { provider: 'p11', model: 'm11', reasoningEffort: 'high' },
@@ -1112,11 +1345,11 @@ settingsRoot.render(React.createElement(slotRegistration.component, { form: slot
 await pause10(100)
 assert(settingsContainer.querySelector('[data-effort-settings="true"]')?.getAttribute('data-current-style') === 'claude',
   'settings page surfaces the persisted Claude choice')
-assert([...settingsContainer.querySelectorAll('input[type="radio"]')].map((input) => input.value).join(',') === 'fire,claude,native,ripple',
-  'settings page offers all four slider styles')
+assert([...settingsContainer.querySelectorAll('input[type="radio"]')].map((input) => input.value).join(',') === 'fire,claude,native,ripple,codex',
+  'settings page offers all five slider styles')
 const settingsText = settingsContainer.textContent ?? ''
-assert(['火焰滑块', '矩阵滑块', 'DSH 原生', '涟漪矩阵'].every((name) => settingsText.includes(name)),
-  'settings page names all four slider styles')
+assert(['火焰滑块', '矩阵滑块', 'DSH 原生', '涟漪矩阵', 'Codex 流光'].every((name) => settingsText.includes(name)),
+  'settings page names all five slider styles')
 assert(!settingsText.includes('Claude'), 'settings page does not expose the retired vendor display name')
 assert(settingsContainer.querySelector('[data-effort-settings="true"]')?.className.length > 0
   && settingsContainer.querySelector('legend')?.textContent?.length > 0,
@@ -1129,6 +1362,12 @@ assert(savedStyles.at(-1)?.[0] === 'sliderStyle' && savedStyles.at(-1)?.[1] === 
 assert(settingsContainer.querySelector('[data-effort-settings="true"]')?.getAttribute('data-current-style') === 'fire'
   && fireSetting?.checked === true,
   'settings page follows the persisted value after ConfigForm accepts the save')
+const codexSetting = settingsContainer.querySelector('input[type="radio"][value="codex"]')
+codexSetting?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+await pause10(100)
+assert(savedStyles.at(-1)?.[0] === 'sliderStyle' && savedStyles.at(-1)?.[1] === 'codex'
+  && codexSetting?.checked === true,
+  'settings page saves and selects the new Codex glow style')
 failSettingsSave = true
 settingsContainer.querySelector('input[type="radio"][value="claude"]')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 await pause10(100)

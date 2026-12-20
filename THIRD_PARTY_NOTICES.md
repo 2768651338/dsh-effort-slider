@@ -12,6 +12,13 @@ project's effort picker: its selection rings/halos, sparks, light sweeps and glo
 wave, together with the strength helpers and maximum-level energy-matrix
 treatment, are used under that project's MIT license without changing the
 existing Claude matrix slider.
+The Codex glow appearance is a separate effort-slider adaptation inspired by
+[`xinxing1708/DSH-Codex-Style`](https://github.com/xinxing1708/DSH-Codex-Style):
+its compact card and heading placement, blue-to-purple rail, white round knob,
+star drift at the maximum level and violet apex glow informed the independently
+implemented `codex-slider.tsx` / `codex.module.css`. The upstream theme's other
+components and assets are not bundled here. The attribution is limited to the
+MIT-licensed reference material and does not imply endorsement.
 
 | Project or package | Source | License | Used by this plugin |
 | --- | --- | --- | --- |
@@ -19,6 +26,7 @@ existing Claude matrix slider.
 | `@captain1275/dsh-web-ui-all` v0.2.4 | `dsh-ui-web` repository | Apache-2.0 | Aggregated web UI package reference |
 | `@captain1275/dsh-client-ui-skin-aurora` v0.2.4 | `packages/skins/aurora` | BSD-3-Clause | Fire effort card, shader presentation, and menu integration reference |
 | `dsh-claude-style` | https://github.com/Nwflower/dsh-claude-style | MIT | Claude effort matrix solver, canvas animation, slider geometry, and motion reference; effort-level selection ring/halo, spark, light-sweep and glow-wave FX, strength helpers, and maximum-level energy-matrix treatment for Ripple matrix |
+| `DSH-Codex-Style` v0.3.0 | https://github.com/xinxing1708/DSH-Codex-Style | MIT | Reference for the Codex glow effort slider: compact card, blue-to-purple rail with a white knob, star drift and maximum-level violet bloom |
 
 The host-specific DOM lifecycle, DSH settings integration, model-directory writes,
 accessibility labels, and CSS token adaptation are implemented by this plugin.
@@ -26,7 +34,7 @@ accessibility labels, and CSS token adaptation are implemented by this plugin.
 The original fire implementation remains covered by the Apache-2.0 and BSD-3-Clause
 notices below. The Claude matrix and compact slider additions, together with the
 separate Ripple matrix effort-level FX and strength helpers, are covered by the MIT
-notice at the end of this file.
+notices below. The Codex glow slider is covered by its own MIT notice below.
 
 ## Apache License 2.0
 
@@ -281,6 +289,45 @@ upstream components or assets offered under different terms.
 MIT License
 
 Copyright (c) 2026 Nwflower
+
+```text
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## DSH-Codex-Style — Codex glow slider reference
+
+The Codex glow appearance (`sliderStyle: "codex"`) in
+`src/client/effort/codex-slider.tsx` and
+`src/client/effort/codex.module.css` is a separate effort-slider adaptation
+inspired by the MIT-licensed
+[`xinxing1708/DSH-Codex-Style`](https://github.com/xinxing1708/DSH-Codex-Style)
+theme, version 0.3.0. The reference describes a compact reasoning-effort card
+with a blue-to-purple track, a white circular knob, drifting stars at the
+highest level and a violet glow behind the apex. This repository implements its
+own React, pointer, keyboard, persistence and accessibility integration for the
+DSH effort picker and does not bundle the upstream theme package, its other
+components or its artwork. The DSH aliases and reduced-motion behavior are
+local adaptations. Full upstream license text follows.
+
+MIT License
+
+Copyright (c) 2026 xinxing1708 and DSH-Codex-Style contributors
 
 ```text
 Permission is hereby granted, free of charge, to any person obtaining a copy

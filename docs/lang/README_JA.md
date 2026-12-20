@@ -7,26 +7,28 @@
 
 > ※ このドキュメントは[中国語版](../../README.md)の翻訳です。内容に差異がある場合は中国語版が正となります。誤訳・古い記述の修正は Issue / PR で歓迎します。
 
+> **同期状況（2026-12-20）:** 本翻訳は現在更新中です。最新の内容は[中国語の主版](../../README.md)および[英語版](README_EN.md)を正としてください。スタイルは `fire`（既定）、`claude`、`ripple`、`codex`、`native` の5種類で、`sliderStyle` はプロファイルに保存され、再マウントなしで反映されます。`codex` はテーマ対応のコンパクトなカードに青いバーと白い丸いつまみを備え、MAX に達すると青から紫のグラデーション、漂う星、紫のグローが現れます。ドラッグはプレビューのみで、離すかキーボードで確定すると保存されます。視差効果を減らす設定では静的な MAX グラデーションを維持します。他の節も順次同期します。
+
 <div align="center">
 
 # dsh-effort-slider
 
-> **DeepSeek Harness 向けの設定可能な推論エフォート制御** — `fire`、`claude`（Matrix）、`ripple`、`native` の 4 スタイルを選べ、リロード後も選択を保持し、サードパーティーのモデルにも wire レベルのエフォート制御を提供します。
+> **DeepSeek Harness 向けの設定可能な推論エフォート制御** — `fire`、`claude`（Matrix）、`ripple`、`codex`（Codex グロー）、`native` の 5 スタイルを選べ、リロード後も選択を保持し、サードパーティーのモデルにも wire レベルのエフォート制御を提供します。
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.7.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.8.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
 
 <br>
 
-公式モデルメニューの 2 行目にある **Effort** 行をクリックしてプラグインパネルを開きます。DSH 設定でスタイルを選び、OFF から MAX までドラッグして、指を離すと対応するレベルにスナップします。`fire` は WebGL の炎、`claude` は Matrix スライダー、`ripple` はレベル別エフェクトと最高レベルのエネルギーマトリックス、`native` は DSH 標準の選択 UI を使用します。カスタムモデル向けのメタデータと wire ダイアレクトもホスト側で補完でき、`debugReport` で診断を有効にできます。
+公式モデルメニューの 2 行目にある **Effort** 行をクリックしてプラグインパネルを開きます。DSH 設定でスタイルを選び、OFF から MAX までドラッグして、指を離すと対応するレベルにスナップします。`fire` は WebGL の炎、`claude` は Matrix スライダー、`ripple` はレベル別エフェクトと最高レベルのエネルギーマトリックス、`codex` はテーマ対応のコンパクトなカードに青いバーと白い丸いつまみを備え、MAX で青から紫のグラデーション、漂う星、紫のグローを表示し、`native` は DSH 標準の選択 UI を使用します。カスタムモデル向けのメタデータと wire ダイアレクトもホスト側で補完でき、`debugReport` で診断を有効にできます。
 
 [機能](#機能) · [互換性](#互換性) · [インストール / アンインストール](#インストール--アンインストール) · [クイックスタート](#クイックスタート) · [設定](#設定) · [権限とデータ](#権限とデータ) · [動作の仕組み](#動作の仕組み) · [トラブルシューティング](#トラブルシューティング) · [開発](#開発)
 
-**デモスクリーンショット** — 4 つの Effort スライダースタイル（すべて MAX）：
+**デモスクリーンショット** — 5 つの Effort スライダースタイル（すべて MAX）：
 
 | `fire` — WebGL の炎 | `claude` — Matrix スライダー |
 | --- | --- |
@@ -35,6 +37,10 @@
 | `ripple` — コーラルのマトリックス | `native` — DSH ネイティブメニュー |
 | --- | --- |
 | <img src="../../assets/screenshots/slider-ripple.png" alt="ripple スタイル：MAX のコーラルマトリックス" width="360"> | <img src="../../assets/screenshots/slider-native.png" alt="native スタイル：DSH 標準の Effort メニュー" width="360"> |
+
+| `codex` — Codex グロー |
+| --- |
+| <img src="../../assets/screenshots/slider-codex.png" alt="codex スタイル：MAX の青から紫のグラデーション、漂う星、紫のグロー" width="360"> |
 
 </div>
 
@@ -50,6 +56,7 @@
 | 🏁 OFF/MAX 目盛り | 最初と最後のレベルは常に `OFF` / `MAX` を表示し、中間レベルは API が返した名前を表示 |
 | 🎨 レベル表示 | レベル名はパネルヘッダーにリアルタイム表示され、レベルに応じて色/グローが変化。パネルを閉じた後もメニュー行とモデルシートのトリガーが同じ色を保持（v0.2.3） |
 | 🌐 汎用エフォート | `reasoning` メタデータを宣言していないサードパーティーモデルには汎用 5 段階スケールを自動付与。pi-ai モデルにはワイヤレベルの辞書を自動補完、**ホット適用**（v0.2.0） |
+| ✨ Codex グロー | 5 番目のスタイル（`codex`）：テーマ対応のコンパクトなカード、青いバー、白い丸いつまみ。MAX で青から紫のグラデーション、漂う星、紫のグローが現れます。ドラッグはプレビューのみで、離すかキーボードで確定すると書き込み。動きを減らす設定では静的な MAX グラデーションを維持します |
 
 書き込むのは `reasoningEffort` のみで、モデル選択には触れません。複数段階の推論を持たないモデルには「当前模型不提供多档推理等级」（多段階の推論レベルなし）と表示されます。
 
@@ -80,7 +87,7 @@
 | 項目 | 値 |
 | --- | --- |
 | DSH バージョン | **0.3.0-rc.1**（`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`）。開発用の型は 0.3.0-rc.1 に固定。Windows で隔離した実 `dsh web` プロファイルにより検証 |
-| 動作しない | DSH ≤ 0.1.5 — v0.4.0 は 0.2.0 で導入された `SettingsForms` settings サービスを対象とします（DSH 0.1.5 には v0.3.0 を使用。v0.2.5 以前はさらに `@deepseek-ai/dsh-client-runtime` を import しますが、このパッケージは 0.1.1-rc.2 以降に削除されました）。**v0.7.0 は DSH 0.2.x 非対応です。v0.5.2 のままにしてください。** |
+| 動作しない | DSH ≤ 0.1.5 — v0.4.0 は 0.2.0 で導入された `SettingsForms` settings サービスを対象とします（DSH 0.1.5 には v0.3.0 を使用。v0.2.5 以前はさらに `@deepseek-ai/dsh-client-runtime` を import しますが、このパッケージは 0.1.1-rc.2 以降に削除されました）。**v0.8.0 は DSH 0.2.x 非対応です。v0.5.2 のままにしてください。** |
 | インストール機構 | `dsh plugin --profile web add`（バンドルパッチ + ホスト/ブラウザの 2 半区） |
 | 依存 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）と `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）。ホスト側：`ctx.llm`、`ctx.settings`（`SettingsForms`） |
 | クライアントのモジュール要求 | プラットフォーム基盤（`react` / `react-dom/client` / `react/jsx-runtime`）以外なし — DSH の import はすべて型のみで、バンドル時に消去されます |
@@ -88,8 +95,8 @@
 ## インストール / アンインストール
 
 ```sh
-# npm からインストール（deepseek1024.com のカタログに収録されたパッケージ）
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.7.0
+# npm 対象バージョン。0.8.0 は未公開です（docs/verification-slider-style.md §18 参照）。公開後は:
+# dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.8.0
 
 # または GitHub からインストール（lib/ のビルド成果物はコミット済み、ローカルビルド不要）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
@@ -182,6 +189,8 @@ src/
       shaders.ts            頂点 / 着火 / ぼかし / 合成シェーダー
       effortColors.ts       レベル → 色マッピング（パネルとメニュー行で共用）
       effort.module.css     パネルスタイル（lightningcss でインライン注入）
+      codex-slider.tsx     Codex グロー：カード、プレビュー、確定、視差効果の抑制
+      codex.module.css     Codex グロー：グラデーション、漂う星、紫のグロー（lightningcss でインライン注入）
 cordis.patch.yml           バンドルパッチ（ui-effort-slider 行を挿入）
 lib/                       ビルド成果物（client.js はソースマップ付き）
 test/                      host.spec.mjs ホスト単体 + host-apply.spec.mjs + client.smoke.mjs
@@ -215,6 +224,8 @@ CI は typecheck、ユニットテスト、ビルド鮮度ゲート、実 DSH �
 **ライセンス**: BSD-3-Clause — [LICENSE](../../LICENSE) を参照。
 UI 実装はコミュニティ dsh-ui-web プロジェクトの aurora スキン（BSD-3-Clause）を参考にしました。完全な上流表示とライセンス原文は
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) を参照してください。
+
+Codex グローの外観は [DSH-Codex-Style](https://github.com/xinxing1708/DSH-Codex-Style)（MIT）も参考にしています。完全な上流表示は [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) を参照してください。
 
 **セキュリティ**: 本プラグインは資格情報を読まず、ネットワークへ何も送信しません（ローカルの DSH とだけ通信します）。セキュリティ問題の非公開報告は GitHub Security タブの **Report a vulnerability** をご利用ください。悪用の詳細を公開 Issue に書かないでください。
 

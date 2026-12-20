@@ -2,11 +2,11 @@
 
 - 日期：2026-12-18
 - 项目：`<project-root>`
-- 历史验收基线：`@txc2768651338/dsh-effort-slider@0.6.0`；本记录 §1–§14 为此前版本和修订的历史证据。v0.7.0 的隔离真实 DSH Web profile E2E、GitHub Release 与 npm 发布读回见 §15，最终发布状态以 §15.7 为准。
+- 历史验收基线：`@txc2768651338/dsh-effort-slider@0.6.0`；本记录 §1–§14 为此前版本和修订的历史证据。v0.7.0 的隔离真实 DSH Web profile E2E、GitHub Release 与 npm 发布读回见 §15，以 §15.7 为该版本的历史发布结论；v0.8.0 的验证、归档、GitHub Release 与 npm 状态见 §18，最终发布状态以 §18.7 为准。
 - 真实宿主历史记录：DeepSeek Harness `0.3.0-rc.1` 与 `0.3.0-rc.3`（各自隔离的 `dsh web` profile）；2026-12-18 的 r3/r4/r5/r6 安装与验收详见 §9–§13。2026-12-19 按用户参考修正 Ripple 配色为 r7，隔离 rc.1 真实浏览器验收及活动 desktop profile 安装见 §14；活动 desktop 窗口未做视觉点击复核。
 - 隔离工作区：rc.1 默认 `<isolated-workspace>`；历史初版 r5 的 rc.3 使用 `<legacy-isolated-workspace>`；最终 r6 reviewed 的 rc.1/rc.3 证据均由 `test/workspace.mjs` 解析到 `<isolated-workspace>`，见 §13.3。
 
-> **当前工作区状态（v0.7.0）**：r7 的 Ripple 配色已在历史 `0.6.0` 包中安装到活动 desktop profile（见 §14）；当前源码/归档版本为 `0.7.0`。v0.7.0 的真实宿主 E2E、审计、GitHub Release 与 npm registry 状态只以 §15 为准，不得把 §1–§14 的历史验证当作当前版本验证；最终发布结果见 §15.7。
+> **当前工作区状态（v0.8.0）**：当前源码与发布归档版本为 `0.8.0`，新增第五种外观 `codex`（Codex 流光），默认仍为 `fire`，运行宿主范围仍为 `>=0.3.0-rc.1 <0.4.0-0`。§16、§17 保留 Codex 初版集成和参考观感精修的真实宿主证据；它们记录的是 `0.7.0` 当次运行，不能代替 v0.8.0 的版本、归档和发布读回。v0.8.0 的最终源码验证、归档摘要、npm 状态与 GitHub Release 证据见 §18；最终归档还已在隔离的真实 DSH `0.3.0-rc.3` 中复验通过，证据与限界见 §18.6。下次发布前不得沿用这些回执。
 
 ## 1. 结论
 
@@ -371,3 +371,111 @@ DSH_TEST_TEMP=<legacy-isolated-workspace>\process-temp
 - `npm view '@txc2768651338/dsh-effort-slider@0.7.0' version dist.integrity dist.tarball dist.shasum --json --registry=https://registry.npmjs.org` 退出码 `0`：`version` 为 `0.7.0`，`dist.integrity` 为 `sha512-BJZ+9dZ62I9gwsFlmfb/F9zyyimyiFzuLJ47s1SsbVdey9cIyihlb2RtXxmeCgjsAFqCHt3Vmy+k7EZUThZZCg==`，`dist.shasum` 为 `21a548b0d1af395773f367ebfa3692c2d6ae9528`，`dist.tarball` 为 `https://registry.npmjs.org/@txc2768651338/dsh-effort-slider/-/dsh-effort-slider-0.7.0.tgz`。
 - `npm view '@txc2768651338/dsh-effort-slider' version dist-tags time --json --registry=https://registry.npmjs.org` 退出码 `0`：包 `version` 与 `dist-tags.latest` 均为 `0.7.0`，`time['0.7.0']` 为 `2026-12-19T15:26:40.247Z`，`time.modified` 为 `2026-12-19T15:26:40.422Z`。
 - 从公共 registry 用 `npm pack '@txc2768651338/dsh-effort-slider@0.7.0' --registry=https://registry.npmjs.org --ignore-scripts` 重新下载归档，退出码 `0`。下载文件 79,347 bytes，SHA-256 `39330334ff9e392ced9c8e57d6a5f1fe916e82baeaf14879926f11713e392da2`，SHA-512 与上述 `dist.integrity` 一致，且与 §15.6 保留的最终候选归档逐字节相同。下载读回文件保存在任务目录 `published-readback-f433adabd3a6453c894b4685611db0a2`；随源码公开的 GitHub Release 附件仍是创建 Release 时的原归档，二者区别仅为后者包含更正后的 README，运行时源码和版本不变。
+
+### 15.8 本机 Windows 真实宿主复核：受支持的 scoped 单装（2026-12-20）
+
+- **问题与范围**：针对首发 CI `50484905477` 的 `Settings save failed for sliderStyle=claude`，在 `main` 提交 `d1fdd5bca91cff43ea9e3bd1f54d17714db32fcc`、包 `@txc2768651338/dsh-effort-slider@0.7.0` 上复测当前支持的单插件 Windows 安装路径，宿主为公共 npm 新安装的 `DSH 0.3.0-rc.3`。本次没有重新核对 GitHub Actions 远端状态，也没有验证不受支持的旧包共装或重新运行本机 rc.1。
+- **隔离与操作**：在工作区外任务目录 `E:\dsh\Workspace\dsh-effort-slider-save-retest-20261220` 创建独立 `DSH_HOME`、浏览器 profile、临时目录和打包归档，使用已有任务专属 npm 缓存，执行 `$env:DSH_TEST_VERSION='0.3.0-rc.3'; pnpm test:live`。测试通过真实宿主 Settings 表单切换样式；`fire → claude` 保存与回读、实时客户端同步、后续切回 `fire` 及重载均成功。`coinstalled: false`，无浏览器运行时错误；没有发送模型生成请求，没有触碰桌面 profile。
+- **结果**：命令退出码 `0`，真实宿主日志含 `ok: a visible Settings section opens and saves the Claude slider style` 及 `ALL LIVE DSH 0.3.0-rc.3 PROFILE CHECKS PASSED`。隔离运行回执 `live-dsh\0.3.0-rc.3\latest.json` 记录 `dsh: 0.3.0-rc.3`、`package: 0.7.0`、`sliderStylePersistence: true`、`liveSliderStyleSwitch: true`、`claudeStyleReload: true`，并确认模型保持不变、键盘/鼠标档位选择及重载持久化通过。测试末尾主动恢复 `sliderStyle: fire`，因此落盘配置最终显示 `fire`，不是保存回滚。
+- **判定**：在本次当前 scoped 单装范围内不能复现 `claude` 样式保存失败；首发失败的 rc.3 矩阵使用了 `coinstall=1`，同时启用共享同一 Host entry id 的旧无 scope 包，而后继 CI 已改为受支持的 `coinstall=0`（见 §15.6）。服务已停止，测试后工作树与 `lib/` 无变更，临时归档、截图和日志按隔离目录清理；本记录只覆盖上述宿主、平台与安装组合。
+
+## 16. v0.7.0 Codex 辉光滑块与真实宿主验证（2026-12-20）
+
+### 16.1 实现范围
+
+- 第五种滑块样式 `codex`（设置页名称“Codex 辉光”）进入 Host 配置枚举、实时同步样式、桌面/窄屏面板与 DSH Settings。它复用原本的模型目录与档位写入协议，不新增模型请求路由，也不改变推理强度档位名称。
+- 紧凑卡片使用宿主主题 token 与 DSH 菜单气泡定位：浅色为淡紫灰表面，深色为深灰表面；最高档显示蓝紫渐变轨道、主旋钮和 18 个漂移星点，非最高档只保留蓝灰进度填充与空轨道。可拖动或键盘调档，松开/提交才写入；拖动预览、越界或取消回弹、提交失败回滚、Home 恢复供应商默认值、End 直达最高档、重置按钮幂等以及“拖动中刷新目录不闪加载”均沿用共享写入器的语义。
+- 布局、旋钮外观与星点灵感参考了公开仓库 `xinxing1708/DSH-Codex-Style` 0.3.0 的 MIT 实现；只在本插件中适配滑块与设置预览，没有安装该第三方主题包。许可与署名追加在 `THIRD_PARTY_NOTICES.md`，本插件仍为 BSD-3-Clause。动画遵守 `prefers-reduced-motion`：最高档静态保留紫光、星点与标题，关闭漂移、流动和粒子循环；切回普通档或卸载时清理动画与节点。
+
+### 16.2 源码回归与构建
+
+- 最终工作区执行 `pnpm test`、`pnpm typecheck`、`pnpm build`，三项退出码均为 `0`。`pnpm test` 依次通过 package-config、双路径确定性构建、Host、Host apply、Client smoke，输出包含 `PACKAGE CONFIG SPEC PASSED`、`BUILD DETERMINISM SPEC PASSED`、`ALL HOST SPECS PASSED`、`ALL HOST APPLY SPECS PASSED` 和 `ALL SMOKE CHECKS PASSED`；`tsc --noEmit -p tsconfig.json` 与 tsdown 构建无错误。
+- Smoke 新增 Codex 挂载、无障碍范围、默认值/重置、拖动预览与松手提交、取消回弹、Home/End/方向键、拒绝写入回滚、目录刷新保护、近距显示和 Settings 保存用例；Host 断言第五个枚举值与实时同步。测试 stderr 中 jsdom 缺少 canvas 的 WebGL 提示及刻意拒绝写入的日志属于负向夹具输出，不是失败。没有执行外部安全审计或新的人机审美评分。
+- 最终构建产物 SHA-256：`lib/client.js` 为 `712D6EC59A99E5D5ADEFD58E99064914D769C5433F6AE2957C91BD86CA3C123B`（177,120 bytes），`lib/client.js.map` 为 `1B40F90EC49798C4C75939DC7B8AF5CF2C0C511CBE7F210C24A68C04651855DB`（70,016 bytes），`lib/index.js` 为 `EA35879646473CC72991EAA80F25C88F582ED936B6D7FB794EBC5849134AA542`（20,257 bytes）；与真实宿主测试装包的隔离 profile 内三份文件逐字节哈希相同。
+- 包名与版本仍为 `@txc2768651338/dsh-effort-slider@0.7.0`，`engines.dsh` 未改变（`>=0.3.0-rc.1 <0.4.0-0`）；中英文主 README、其余语言 README 的同步记录和第三方声明随源码更新。本轮没有改版本号、发布 npm 或创建新的 GitHub Release。
+
+### 16.3 隔离 DSH 0.3.0-rc.3 真实 Chromium 回归
+
+- 在仓库外独立任务目录 `E:\Codex\Workspace\dsh-effort-slider-codex-20261220` 创建独立 `DSH_HOME`、浏览器 profile、临时目录与任务缓存，使用 `DSH_TEST_VERSION=0.3.0-rc.3 pnpm test:live`。最终任务成功退出，输出 `ALL LIVE DSH 0.3.0-rc.3 PROFILE CHECKS PASSED`；回执 `live-dsh\0.3.0-rc.3\latest.json` 指向 `run-QhaIdm`，记录 `dsh: "0.3.0-rc.3"`、`package: "0.7.0"`、隔离工作区、受支持的 scoped 单装 `coinstalled: false`、模型保持与既有样式回归通过、`browserErrors: []`。没有向真实模型发送生成请求，也没有操作活动桌面 profile 或 Electron 窗口。
+- 真实 Settings 表单选择并保存 Codex 后，当前打开的滑块即时切换；指针拖到 Medium 时仅预览、不写目录，松手后才提交。真实键盘方向键、End、重置与 Escape 均工作，重载后设置与最高档保持。最终回执中 `codexStyleReload`、`codexPointerPreview`、`codexKeyboardReset`、`codexReducedMotion` 均为 `true`。
+- 真实 computed style 摘要（`latest.json -> codexPalette`）：浅色 Max 卡片表面 `rgb(233, 236, 242)`、标题 `Max`、星点数 18、最高层与星点透明度 1；浅色 Medium 拖动预览为 `scaleX(0.5305)`，最高层与星点透明度 0，轨道留空。深色 Max 表面 `rgb(97, 102, 107)`、轨道 `rgb(62, 62, 62)`、填充 `rgb(76, 155, 254)`、标题 `Max`。减少动态效果时最高档仍保持静态星点与紫光，但流动、光晕和星点动画名均为 `none`，填充动画时长 `0s`。
+- 调试初期一条断言假设浅色卡片必须是纯白，实际为宿主主题令牌 `rgb(233, 236, 242)`；最终仅把测试期望改为真实宿主主题表面，没有为迎合测试硬编码颜色。最终失败数为 0，全部旧样式与 Codex 断言均在该次运行通过。
+
+### 16.4 截图留存与视觉复核
+
+- 真实 Chromium 截图保存在任务运行目录：浅色 `codex-light-max.png` 与深色 `codex-dark-max.png` 为 256×112 面板裁图；`codex-light-drag-medium.png` 与 `codex-light-medium.png` 为拖动与空轨道对照；`codex-light-max-page.png` 与 `codex-dark-max-page.png` 为 1280×900 整页。人工查看截图后确认：浅色面板为真实淡紫灰卡片，紫色 Max 标题、蓝色旋钮、蓝到淡紫的轨道与星点可见；Medium 为灰蓝标题/旋钮与未填充的灰轨道；深色面板在暗灰表面正确着色，下拉层位于 Effort 行下方且无裁切。键盘 End 后的蓝色描边是焦点可达性的可见反馈，不是样式错位。
+- README 新增 `assets/screenshots/slider-codex.png`，由真实 `codex-light-max-page.png` 居中裁切后等比缩至 820×360（与既有四张截图同规格），保留 DSH 标志、输入区和展开的模型菜单/Codex 卡片。文件 51,916 bytes，SHA-256 `E57A9C1E84D405E427D2F9DC211807CE1815328ACE8F2A62E2A5B45DA10B543A`；这是真实界面截图，不是生成的效果图。原始任务运行截图、日志、临时归档在记录后清理，不进入 Git 历史；仓库只保留此 README 截图与本节验证结论。
+
+### 16.5 实际覆盖与限制
+
+- 真实宿主证据只覆盖 Windows 上隔离的 DSH `0.3.0-rc.3`、默认 Chromium 与受支持的 scoped 单插件安装。未重新运行真实 rc.1，未验证旧包共装、Firefox/Safari 或其他平台，也未在现有 Electron 活动桌面窗口里点击该样式；类型检查和源码回归通过不替代这些未验证组合。
+- 视觉复核确认布局、文字、亮暗主题观感与交互反馈符合实现预期，但没有逐像素对照参考仓库或给出电影级/设计奖项评分。后续变更样式、动画、主题令牌或档位写入后，应重新执行对应 smoke 与真实宿主回归，不能沿用本节旧回执。
+
+## 17. Codex 流光参考观感精修与真实宿主复验（2026-12-20）
+
+### 17.1 参考核对与本次精修
+
+- 本节记录 §16 初版集成之后的观感校准；§16 的构建哈希、截图和旧回执保留为历史证据，不再代表当前 `codex` 外观，涉及视觉令牌、截图和验证结果的结论以本节为准。本次没有新增样式、配置项或依赖，也没有修改版本号、模型目录/写入协议、原四种外观或它们的默认行为。
+- 核对对象为用户提供的公开仓库 `xinxing1708/DSH-Codex-Style`，本地只读检出固定到提交 `8e98d6c75dd8d6fe3fc10d5cc22796ee2ea43d49`，读取了许可、`ReasoningSlider.tsx`、相关样式、`reasoning-modal.module.css` 与设置默认值。参考包未安装到 DSH profile，未整体复制其组件或其他主题界面；本插件仍由 `src/client/effort/codex-slider.tsx` 与 `codex.module.css` 独立适配共享模型目录和无障碍滑块。署名与 MIT 许可保留在 `THIRD_PARTY_NOTICES.md`。
+- 卡片按参考的亮/暗观感重做：浅色为 `#fff` 白色表面、`rgba(0, 0, 0, 0.12)` 细描边、`#0d0d0d` 正文、`#898989` 次要文字、`#2b68cb` 蓝色强调和 `#7744c4` 最高档标题，外投影为 `0 8px 24px rgb(0 0 0 / 0.10)`；深色为 `#2d2d2d` 炭灰表面、`rgba(255, 255, 255, 0.08)` 描边、`#fcfcfc` 正文、`#4c9bfe` 蓝色强调、`#b98cff` 最高档标题，外投影为 `0 16px 32px -8px rgb(0 0 0 / 0.19)`。圆角为 16px、内边距 12px；旧版大面积淡紫灰/蓝灰表面和蓝描边旋钮已移除。白色圆钮使用 `0 1px 4px rgb(0 0 0 / 0.47), 0 0 0 1px rgb(0 0 0 / 0.06)` 的分层阴影，悬停增强阴影并轻微放大；重置按钮为右上角 22×22px、6px 圆角热区，距卡片外边缘 9px。
+- 动效按同一参考节奏拆分：填充与圆钮位置使用 `cubic-bezier(0.22, 1, 0.36, 1)`、140ms，圆钮悬停使用 `cubic-bezier(0.2, 0.8, 0.2, 1)` 与 `ease`；最高档叠层 180ms 渐显，18 颗星点独立漂移，流光与紫色辉光分别循环。装饰节点在离开最高档或卸载时清理；`prefers-reduced-motion` 下关闭流光、辉光、星点及填充动画并保留静态最高档渐变与星点。键盘焦点保留 2px 可见描边，这是本插件对参考 `outline: none` 的有意无障碍增强。
+- 最高档表现改为由实际档位标识 `level?.id === 'max'` 驱动，不再从“最后一个停靠位”推测最高档。目录重排或最后一项实际是非 `max` 档时仍保持普通蓝色轨道且不创建放射粒子；中间位置若当前档位确实是 `max` 则仍进入最高档。指针按下后仅即时预览，松手才提交；键盘方向键、Home/End 与重置继续经共享写入器保存，取消、模型切换、目录刷新或写入失败沿用既有回滚语义。
+
+### 17.2 源码回归与最终构建
+
+- 最终源码执行 `pnpm build`、`pnpm typecheck`、`pnpm test` 均退出码 `0`。`pnpm test` 覆盖 `PACKAGE CONFIG SPEC PASSED`、`BUILD DETERMINISM SPEC PASSED`、`ALL HOST SPECS PASSED`、`ALL HOST APPLY SPECS PASSED` 和 `ALL SMOKE CHECKS PASSED`；另单独执行 `node test/build-determinism.mjs` 验证两个不同检出路径的构建逐字节一致。测试 stderr 中缺少 jsdom canvas/WebGL 环境的提示及刻意拒绝写入的日志是既有负向夹具输出，不是失败。
+- 新增 smoke 断言覆盖：普通档保留蓝色填充而无最高档叠层；只有 `id === 'max'` 激活紫色外观与 12 枚放射粒子；最后一项为非 `max` 时不误亮也不创建粒子；目录重排后普通档不继承旧最高档外观；内置样式表包含参考亮暗令牌、分段缓动、重置几何和减少动态回退；原有拖动取消、键盘、重置、失败回滚与实时样式切换回归继续通过。`test/live-profile.spec.mjs` 同步增加真实浏览器下的指针预览/松手提交、键盘与重置持久化、最终计算样式和重载检查。
+- 最终构建哈希与大小：`lib/index.js` 20,257 bytes，SHA-256 `EA35879646473CC72991EAA80F25C88F582ED936B6D7FB794EBC5849134AA542`；`lib/client.js` 176,802 bytes，SHA-256 `EE62D5B2B710AFA8DCF4BF6E55F52AD3794A426E860AED27CE5B4596796B3335`；`lib/client.js.map` 70,073 bytes，SHA-256 `900FE62406AC822957C2CB7B35D6675D825FB70FDAA381D13A589921729BEBC7`。三份文件均与 §17.3 真实宿主安装目录中的副本逐字节相同。
+- 包名与版本仍为 `@txc2768651338/dsh-effort-slider@0.7.0`，`engines.dsh` 仍为 `>=0.3.0-rc.1 <0.4.0-0`。中文主 README 与英文 README 已按当前外观、最高档判定和无障碍差异更新；日、韩、德、西、葡、俄文 README 保留 2026-12-20 的待同步说明并指向中英文主版本，其概览仍不与本次结果冲突。本轮未执行 git 提交、npm 发布或 GitHub Release 更新。
+
+### 17.3 隔离 DSH 0.3.0-rc.3 真实 Chromium 复验
+
+- 最终构建完成后，在仓库外任务目录 `E:\dsh\Workspace\dsh-effort-slider-release-retest-20261219` 中使用独立 `DSH_HOME`、浏览器 profile、日志、临时目录与任务缓存，设置 `DSH_TEST_VERSION=0.3.0-rc.3` 运行真实宿主回归。`latest.json` 指向 `run-CTX9pK`，退出码 `0`；回执记录 `dsh: 0.3.0-rc.3`、`package: 0.7.0`、`coinstalled: false`、`browserErrors: []`。该回归未操作活动桌面 profile，也未向真实模型发送生成请求。
+- 最终日志 `live-refinement-1.log` 输出 `ALL LIVE DSH 0.3.0-rc.3 PROFILE CHECKS PASSED`，其中本轮到 Codex 断言全部通过：`a real Codex pointer drag previews Medium without writing, then commits only on release`；`Codex keyboard selection and its reset control persist the expected efforts`；`Codex reference light/dark tokens, easing, geometry and reduced-motion all hold in the real host`；`Codex appearance and MAX survive a full real DSH reload`。Fire、Matrix、Ripple、Native 及真实 Settings 样式同步的既有检查也继续通过；Codex 从 Settings 切换后即时生效，重载后外观与档位保持。
+- 回执 `codexPalette` 的真实 computed style 与本次设计一致：浅色 Max 卡片表面 `rgb(255, 255, 255)`、边框 `rgba(0, 0, 0, 0.12)`、标题 `rgb(119, 68, 196)`、填充 `rgb(43, 104, 203)`、轨道 `rgb(229, 228, 228)`、圆钮 `rgb(255, 255, 255)` 且无蓝色描边，最高档叠层与星点透明度均为 `1`，18 颗星点和流光运行中。浅色 Medium 标题/填充为 `rgb(43, 104, 203)`，填充变换 `scaleX(0.5305)`，不含最高档辉光且星点透明；深色 Max 表面 `rgb(45, 45, 45)`、填充 `rgb(76, 155, 254)`、轨道 `rgb(62, 62, 62)`、标题 `rgb(185, 140, 255)`，次要文字 `rgba(255, 255, 255, 0.5)`、模型按钮 `rgba(255, 255, 255, 0.62)`。
+- 真实宿主读数确认卡片圆角 `16px`、重置按钮 `22×22px`、圆角 `6px`、距上/右各 `9px`，填充和位置时序为 `cubic-bezier(0.22, 1, 0.36, 1)`，圆钮为 `cubic-bezier(0.2, 0.8, 0.2, 1), ease`。减少动态效果场景 `codexReducedMotion: true`：最高档渐变的星点/叠层透明度为 `1`，但流光、紫色辉光、星点动画名均为 `none`、填充时长 `0s`、时序为 `ease`。键盘 End 聚焦时轨道保留蓝色可见描边，与指针打开并持久保存 Max 的无描边截图形成明确对照，属于预期的键盘焦点反馈。
+
+### 17.4 真实截图更新与限制
+
+- `assets/screenshots/slider-codex.png` 已替换为本次真实宿主浅色 Max 截图：从 `run-CTX9pK\codex-light-max-page.png`（1280×900）裁出区域 `(360, 262, 1195, 629)` 得 835×367，再用 LANCZOS 等比缩为 820×360 RGB PNG。文件 55,087 bytes，SHA-256 `A05FC3FB1BE4F7CF1712F0CD91EFC646DEB877F97EECD871A233AAE67DC41B09`。人工查看成图与原始 `codex-light-max.png`、`codex-light-medium.png`、`codex-dark-max.png` 后确认：白色卡片、紫色轴向标题/星点轨道、白色圆钮与阴影、蓝色 Medium 填充和深色炭灰卡片均清晰，文字与原生菜单没有裁切或重叠。该图是真实界面截图，不是生成效果图。
+- 覆盖仍限于 Windows 上隔离的 DSH `0.3.0-rc.3`、默认 Chromium 与受支持的 scoped 单插件安装。未重跑真实 rc.1，未验证旧包共装、真实 Electron 活动桌面、Firefox、Safari 或其他平台；jsdom smoke 与类型检查不替代这些组合。观感核对基于参考源码、真实计算样式和截图人工审看，没有逐像素复刻所有参考组件，也没有正式无障碍审计或电影级/设计奖项评分。后续若再改变外观令牌、动画、档位判定或写入逻辑，应重新执行对应 smoke 与真实宿主回归，不可沿用本节回执。参考只读检出、候选裁剪图、本轮日志与隔离运行目录在记录后已清理；仓库只保留最终展示图与上述验证记录。
+
+## 18. v0.8.0 发布验证、归档与发布状态（2026-12-20）
+
+### 18.1 版本与本次交付范围
+
+- 本轮把包版本从 `0.7.0` 升到 `0.8.0`，包名仍为 `@txc2768651338/dsh-effort-slider`，`engines.dsh` 保持 `>=0.3.0-rc.1 <0.4.0-0`，未修改运行协议、写入规则或默认样式 `fire`。版本号、描述、`files` 与构建输出是这次唯一改动的包元数据。
+- 新增第五种可持久化外观 `codex`（Codex 流光）：设置 schema、实时样式同步、共享 Effort 面板、原型滑块及设置页加入该选项；它具有独立的 `codex-slider.tsx` 与 `codex.module.css`，并保留 `fire`、`claude`、`ripple`、`native` 的既有行为。普通档使用蓝色填充，只有当前档位 `id === 'max'` 才启用蓝紫流光、18 颗漂移星点和紫色辉光；指针只预览、松手/键盘/重置才写入，外部取消、模型切换、目录刷新和失败继续回滚。主题、键盘焦点及 `prefers-reduced-motion` 回退详见 §17.1。
+- 包描述更新为包含 `Codex Glow`；`files` 增加 `docs/lang/README_*.md`，所以 npm 归档除中文主 README 外还附带 8 份翻译或语言导航文件。中文主 README 与英文 `docs/lang/README_EN.md` 已同步 v0.8.0 的样式功能、配置、安装、升级、验证和未发布说明；其他六个语言版本更新了版本号、兼容性与顶层同步状态，具体功能仍以中文主版本和英文版本为准。`THIRD_PARTY_NOTICES.md` 保留参考仓库的 MIT 署名与完整许可。
+
+### 18.2 最终源码、构建与自动化验证
+
+- 版本与文档最终化后，在项目根目录复跑 `pnpm build`、`pnpm typecheck`、`pnpm test`，退出码均为 `0`。`pnpm test` 输出 `PACKAGE CONFIG SPEC PASSED`、`BUILD DETERMINISM SPEC PASSED`、`ALL HOST SPECS PASSED`、`ALL HOST APPLY SPECS PASSED`、`ALL SMOKE CHECKS PASSED`；`git diff --check` 退出码 `0`。最终两份复跑日志位于仓库外发布暂存目录 `E:\dsh\Workspace\dsh-effort-slider-release-20261220\logs\`。
+- 打包前构建产物与仓库源码一致：`lib/index.js` 20,257 bytes，SHA-256 `EA35879646473CC72991EAA80F25C88F582ED936B6D7FB794EBC5849134AA542`；`lib/client.js` 176,802 bytes，SHA-256 `EE62D5B2B710AFA8DCF4BF6E55F52AD3794A426E860AED27CE5B4596796B3335`；`lib/client.js.map` 70,073 bytes，SHA-256 `900FE62406AC822957C2CB7B35D6675D825FB70FDAA381D13A589921729BEBC7`。这些构建文件来自最终 TypeScript/CSS 源码，三份 `lib/` 产物都写入 npm 归档。
+- 新增/更新的 smoke 检查覆盖：`codex` 进入真实设置枚举并持久化；普通档与最高档的令牌、流光、星点和 12 枚进入最高档粒子；最后一项非 `max` 或目录重排时不误亮；指针预览/松手提交、键盘方向键/Home/End、重置、取消、模型切换和写入失败回滚；减少动态效果下静态最高档与禁用动画；原四种样式回归。Host/Host apply 测试覆盖新样式枚举在隔离模型配置与宿主 schema 中的透传；构建确定性测试在两个隔离检出中重建并逐字节比较。测试 stderr 中缺少 jsdom canvas/WebGL 的提示与故意拒绝写入的夹具日志是预期负向输出，不是失败。
+- 真实宿主历史证据与当前版本分开记录：§17.3 的 `run-CTX9pK`、`ALL LIVE DSH 0.3.0-rc.3 PROFILE CHECKS PASSED`、Codex 指针/键盘/主题/减少动态效果/重载断言以及安装目录逐文件哈希一致，是 `0.7.0` 当次真实 Chromium 回归。v0.8.0 的最终归档已在隔离的真实宿主运行中复验通过；其结果与限制见 §18.6，不将历史回执改写为 v0.8.0 的运行。
+
+### 18.3 公开仓库审计
+
+- 按发布技能先做仓库外静态审计。`scripts/audit_public_project.sh` 首跑因 PATH 中缺少 `rg` 退出 `2`，未把它当作通过；将已安装的 ripgrep 目录前置到该命令 PATH 后复跑退出 `0`，输出 `RESULT review warnings then continue`、`Issues: 0`、`Warnings: 2`。脚本只做敏感文件名、秘密正则、个人路径、符号链接和嵌套仓库检查，不替代人工审阅。
+- 两个 warning 分别是：扫描到既有已跟踪的 `docs/adaptation-dsh-0.2.3-alpha.4.md` 中本机工作区路径（历史文档，不是新泄露的秘密；扫描还包含依赖目录），以及项目位于外层本机工作目录、该外层目录自身是 Git 仓库。未发现被 Git 跟踪或准备发布的访问令牌、私钥、敏感文件名；`AGENTS.md` 是工作区原有且未跟踪的用户规范，一直排除在提交之外，不进入 Git 或 npm 归档。新增文档仅使用占位路径、项目相对路径和本轮仓库外任务目录，不新增个人主目录或访问凭据。
+
+### 18.4 npm 归档校验（本地真实包）
+
+- 最终 README 明确“npm 未发布”后，清理并重建仓库外暂存目录，通过 `npm pack --ignore-scripts --pack-destination E:\dsh\Workspace\dsh-effort-slider-release-20261220 --json` 生成 `txc2768651338-dsh-effort-slider-0.8.0.tgz`；退出码 `0`，同目录 `SHA256SUMS.txt` 存放 SHA-256。`--ignore-scripts` 仅用于已经执行过构建与验证的最终产物归档，未跳过任何仍需验证的代码步骤。
+- 最终归档：137,879 bytes（`npm pack` 报告约 137.9 kB），解包 16 个文件、481,046 bytes；SHA-256 `3e5f15b1e7fb11015bd0f8b2baf37f0f57858f751e93cba9bfe83e66af9eebb9`；npm `integrity` `sha512-R7oliUGnYO+I5XaghqWJayVaiEFRpV4GenwcJmrAme5++fHoyiCJFZ+XCZ33LdJMmFkjr4qusB/Kb1qlLORh7Q==`；`shasum` `43d943f84d1eae92985d4173e10b8670fa5dcf21`。16 个条目为 `LICENSE`、`README.md`、`THIRD_PARTY_NOTICES.md`、`cordis.patch.yml`、`package.json`、三份 `lib/` 构建文件及 `docs/lang/` 下 `README_DE.md`、`README_EN.md`、`README_ES.md`、`README_JA.md`、`README_KO.md`、`README_PT.md`、`README_RU.md`、`README_ZH.md`。
+- 解包后再次核对 `package.json` 为 `@txc2768651338/dsh-effort-slider@0.8.0`，`engines.dsh` 为 `>=0.3.0-rc.1 <0.4.0-0`，`files` 六项；包内主 README 与英文 README 都含“0.8.0 尚未发布”，不会误导为可从 npm 安装。解包后的 `lib/index.js` 与 `lib/client.js` 均通过 `node --check`，退出码 `0`；临时解包目录核对后删除，不作为第二份归档保留。
+
+### 18.5 npm 发布尝试、阻塞与注册表读回
+
+- 已真实执行面向公开 npm registry 的发布命令 `npm publish --ignore-scripts --access public --registry=https://registry.npmjs.org`，没有使用假回执或本地 registry 代替。命令退出码 `1`；npm 报告目标 `@txc2768651338/dsh-effort-slider@0.8.0`、16 个待发布文件，提示 `repository.url` 自动规范化为 `git+https://github.com/2768651338/dsh-effort-slider.git`（未把该运行时规范化误写成已改源码），最终错误为 `npm error code E404`、`npm error 404 Not Found - PUT https://registry.npmjs.org/@txc2768651338%2fdsh-effort-slider - Not found`，并提示资源未找到或无权限。没有重试同一失败到不同 registry，也没有将包标记为已发布。
+- 随后只读认证与注册表读回：`npm whoami --registry=https://registry.npmjs.org` 退出 `1`，`npm error code E401` / `401 Unauthorized - GET https://registry.npmjs.org/-/whoami`；`npm view @txc2768651338/dsh-effort-slider version dist-tags time --json` 退出 `0`，显示 `version=0.7.0`、`dist-tags.latest=0.7.0`、`0.7.0` 发布时间为 2026-12-19T15:26:40.247Z，且无 `0.8.0` 发布时间；`npm view @txc2768651338/dsh-effort-slider@0.8.0 ...` 退出 `1`、`E404`。因此公开 npm 目前仍是 `0.7.0`，`0.8.0` 未在 npm 上线；阻塞点是当前机器的 npm 发布身份/发布权限，而非源码验证或归档生成。
+- 解锁动作由持有该 npm 包发布权限的账号所有者在其终端执行 `npm login --registry=https://registry.npmjs.org`（按提示输入凭据和一次性验证码，不把凭据写入仓库或对话），认证成功后从最终提交的干净工作树运行 `npm publish --access public`；如 npm 账号开启 2FA 还需完成发布级验证。发布成功后仍需用 `npm view @txc2768651338/dsh-effort-slider@0.8.0 version dist.integrity dist.tarball --json` 读回版本、完整性和归档地址，并核对 `dist.integrity` 与上面本地归档摘要一致，才可把 README 的 npm 段改回可安装命令并记录实际回执。
+
+### 18.6 v0.8.0 最终归档的隔离真实 DSH 复验
+
+- 在上述源码、类型、smoke、审计与本地归档校验全部完成后，使用最终工作树运行真实的 `DSH_TEST_VERSION=0.3.0-rc.3 pnpm test:live`。本轮在仓库外独立任务目录 `E:\dsh\Workspace\dsh-effort-slider-release-20261220-live` 创建新的 `DSH_HOME`、浏览器 profile、进程临时目录、日志与 npm 缓存，没有操作活动桌面 profile，也没有向真实模型发送生成请求。测试先从最终包重新 `npm pack` 并在隔离 `runtimes\0.3.0-rc.3` 安装 npm 公开分发的 `@deepseek-ai/dsh@0.3.0-rc.3` 与 `@deepseek-ai/dsh-llm-pi-ai@0.3.0-rc.3`，再将本次归档装入独立 web profile。
+- 首次尝试在未缓存的运行时 npm 安装阶段等待超过脚本的 10 分钟子进程预算，退出 `1` 并报 `spawnSync C:\Windows\system32\cmd.exe ETIMEDOUT`；这是依赖安装等待，不是断言失败或插件异常。当时运行时清单已落盘、npm 写进度仍在继续且安装进程源命令行可确认属于本轮任务；在确认归属后停止遗留进程，保留已下载的缓存与运行时，再用同一 `pnpm test:live` 命令重试。第二次运行退出码 `0`（2026-12-20 14:06），日志为任务目录 `live-retry.log`，原始超时日志保留为 `live.log`；首次失败不冒充通过，成功结果也不被推断为其他宿主或组合已验证。
+- 成功日志含 26 条 `ok:` 断言并输出 `ALL LIVE DSH 0.3.0-rc.3 PROFILE CHECKS PASSED`。`live-dsh\0.3.0-rc.3\latest.json` 记录 `dsh: "0.3.0-rc.3"`、`package: "0.8.0"`、`runDirectory` 指向 `run-dN4uoW`、`isolatedWorkspace: true`、`hostProvisioning: true`、`coinstalled: false`、`modelPreserved: true`、`browserErrors: []`。本轮未发送模型生成请求；覆盖为真实插件配置、DSH 原生 Effort 写入、Fire/Matrix/Ripple/Codex 外观、亮暗主题、键盘与指针、重载和设置页实时切换。
+- Codex 在实际打包安装后仍通过全部相关断言：`codexStyleReload`、`codexPointerPreview`、`codexKeyboardReset`、`codexReducedMotion` 均为 `true`。同一回执中的真实 computed style 显示：浅色 Max 卡片 `rgb(255, 255, 255)`、标题 `rgb(119, 68, 196)`、填充 `rgb(43, 104, 203)`、轨道 `rgb(229, 228, 228)`；浅色 Medium 保持蓝色标题/填充且未开启最高档；深色 Max 表面 `rgb(45, 45, 45)`、标题 `rgb(185, 140, 255)`、填充 `rgb(76, 155, 254)`、轨道 `rgb(62, 62, 62)`。亮暗圆角均为 `16px`，重置按钮 `22×22px`、圆角 `6px`、上/右间距各 `9px`；填充与圆钮位置时序为 `cubic-bezier(0.22, 1, 0.36, 1)`。`codexReduced` 中最高档静态叠层和星点透明度为 `1`，但流动、辉光与星点动画名为 `none`、填充时长 `0s`；减少动态效果时不再新增位移/粒子动画，既有粒子与其他样式回归随本轮真实宿主套件通过。
+- 这次复验只增加运行宿主打包安装证据，不改变界面、协议、依赖或版本。限定仍是 Windows 隔离 DSH `0.3.0-rc.3` + 默认 Chromium、受支持的 scoped 单装；未重跑 rc.1、旧包共装、Firefox/Safari、其他平台、活动桌面真实点击或真实模型请求。实际首次安装超时说明未缓存运行时安装耗时受网络/机器影响；仓库外的缓存、运行时、截图、日志和运行目录在发布记录后清理，不混入源码或 npm 包。
