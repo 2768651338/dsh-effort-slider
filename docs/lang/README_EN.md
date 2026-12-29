@@ -7,7 +7,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.9.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.10.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -109,19 +109,19 @@ has no wire effect there:
 
 | Item | Value |
 | --- | --- |
-| DSH version | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); development types pinned to 0.3.0-rc.1; real isolated `dsh web` profile tested on Windows Edge |
-| Broken on | DSH ≤ 0.1.5 — v0.4.0 targets the `SettingsForms` settings service introduced in 0.2.0 (use v0.3.0 for DSH 0.1.5; v0.2.5 and earlier also import `@deepseek-ai/dsh-client-runtime`, which was removed after 0.1.1-rc.2). **DSH 0.2.x is not supported by v0.9.0 — stay on v0.5.2.** |
+| DSH version | **0.4.0-rc.1** (`engines.dsh` = `>=0.4.0-rc.1 <0.5.0-0`); development types pinned to 0.4.0-rc.1; real isolated `dsh web` profile tested on Windows Edge |
+| Broken on | DSH ≤ 0.1.5 — v0.4.0 targets the `SettingsForms` settings service introduced in 0.2.0 (use v0.3.0 for DSH 0.1.5; v0.2.5 and earlier also import `@deepseek-ai/dsh-client-runtime`, which was removed after 0.1.1-rc.2). **DSH 0.2.x is not supported by v0.9.0 — stay on v0.5.2. DSH 0.3.x and earlier are not supported by v0.10.0 — stay on v0.9.0.** |
 | Install mechanism | `dsh plugin --profile web add` (bundle patch + dual half) |
 | Depends on | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) and `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Client module requests | none beyond the platform baseline (`react`, `react-dom/client`, `react/jsx-runtime`) — all DSH imports are type-only and erased |
 
 ## Install / Uninstall
 
-> **v0.9.0 publication status:** The source is pushed and the GitHub `v0.9.0` Release is published; npm publication was rejected with `EOTP` because the current account requires a one-time password, so `0.9.0` is **not yet live on npm**. Use the GitHub command below for now. Use the npm install command for `@txc2768651338/dsh-effort-slider@0.9.0` only after publication succeeds and is read back from the registry.
+> **v0.10.0 publication status:** DSH 0.4.0-rc.1 adaptation is complete and was validated in a real isolated 0.4.0-rc.1 profile; npm and the GitHub Release are **not yet published** while the upstream merge is pending. Until then, install from the PR branch: `dsh plugin --profile web add github:RuyNol/dsh-effort-slider#fix/dsh-0.4.0-rc.1`. Use the npm command below only after `0.10.0` is published and read back from the registry.
 
 ```sh
-# npm (only after 0.9.0 is published to the npm registry)
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.9.0
+# npm (only after 0.10.0 is published to the npm registry)
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.0
 
 # Available now: install directly from GitHub (the committed lib/ artifacts need no local build)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
@@ -245,7 +245,7 @@ test/                      host.spec.mjs unit tests + host-apply.spec.mjs + clie
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js (host half) + lib/client.js (browser half)
-pnpm typecheck   # tsc --noEmit against @deepseek-ai/* 0.3.0-rc.1
+pnpm typecheck   # tsc --noEmit against @deepseek-ai/* 0.4.0-rc.1
 pnpm test        # package identity, reproducible builds, and pure provisioning logic
 pnpm exec playwright install chromium # once, when Chromium is not installed (Windows uses Edge)
 pnpm test:live   # pack and install this release in a real DSH host, then operate its UI
@@ -259,11 +259,11 @@ pnpm test:live   # pack and install this release in a real DSH host, then operat
 | `package-config.spec.mjs` | Parse the bundle YAML and shipped JavaScript with YAML/TypeScript; require one factory with the scoped distribution package identity and a prepack build gate |
 | `build-determinism.mjs` | Build unchanged sources in two workspace directories and compare all three artifacts byte for byte |
 | `host.spec.mjs` | Pure logic: dialect → wire mapping, provisioning patch generation, idempotency |
-| `live-profile.spec.mjs` | Launch the published DSH version selected by `DSH_TEST_VERSION` (default `0.3.0-rc.1`), install the actual npm-packed tarball with its CLI, and operate the real UI in Edge/Chromium: scoped client boot, mouse/keyboard OFF/MAX persistence, outside click/Escape, reload, a narrow viewport, and live dialect updates. CI covers DSH `0.3.0-rc.1` and `0.3.0-rc.3`; the separately distributed unscoped slider uses the same Host entry id and must be disabled before using this package. Do not run both active in one profile. |
+| `live-profile.spec.mjs` | Launch the published DSH version selected by `DSH_TEST_VERSION` (default `0.3.0-rc.1` for legacy hosts; CI sets `0.4.0-rc.1`), install the actual npm-packed tarball with its CLI, and operate the real UI in Edge/Chromium: scoped client boot, mouse/keyboard OFF/MAX persistence, outside click/Escape, reload, a narrow viewport, and live dialect updates. CI covers DSH `0.4.0-rc.1`; the separately distributed unscoped slider uses the same Host entry id and must be disabled before using this package. Do not run both active in one profile. |
 
-CI runs typecheck, unit tests, the build-freshness gate and live DSH validation for `0.3.0-rc.1` and `0.3.0-rc.3`. Both matrix profiles validate the supported setup with this scoped package active; they do not co-install the legacy bundle because its shared Host entry id makes simultaneous Settings writes ambiguous. On Windows, test runtimes, profiles, screenshots and reports go under `E:\Codex\Workspace\dsh-effort-slider-20261101`, with process temporary files under `E:\Codex\Temp`; other platforms use ignored `output/`. Set `DSH_TEST_WORKSPACE` to override the evidence directory. Live checks cover configuration, the model directory and Session selection without sending a model generation request. Historical fixture tests are excluded from the release checks. `npm pack` and publishing run `prepack`, rebuilding and checking the shipped artifact.
+CI runs typecheck, unit tests, the build-freshness gate and live DSH validation for `0.4.0-rc.1`. The matrix profile validates the supported setup with this scoped package active; it does not co-install the legacy bundle because its shared Host entry id makes simultaneous Settings writes ambiguous. On Windows, test runtimes, profiles, screenshots and reports go under `E:\Codex\Workspace\dsh-effort-slider-20261101`, with process temporary files under `E:\Codex\Temp`; other platforms use ignored `output/`. Set `DSH_TEST_WORKSPACE` to override the evidence directory. Live checks cover configuration, the model directory and Session selection without sending a model generation request. Historical fixture tests are excluded from the release checks. `npm pack` and publishing run `prepack`, rebuilding and checking the shipped artifact.
 
-The hot-update bridge feature-detects DSH 0.2.1's internal HMR transaction context before enqueueing work. Settings writes still use the revision-checked public API and its exclusive queue. The live test reads the host version from `DSH_TEST_VERSION`; CI validates `0.3.0-rc.1` and `0.3.0-rc.3`.
+The hot-update bridge feature-detects DSH 0.2.1's internal HMR transaction context before enqueueing work. Settings writes still use the revision-checked public API and its exclusive queue. The live test reads the host version from `DSH_TEST_VERSION`; CI validates `0.4.0-rc.1`. v0.10.0 validated the effort caption colouring on the 0.4 trigger button (which adds icon and label slot elements to the trigger DOM) and the full interaction flow on DSH 0.4.0-rc.1; DSH 0.3.x and earlier remain on the v0.9.0 implementation.
 
 **Contributing.** Fork → change → `pnpm build` → run `pnpm test` → open a PR against `main`. Small fixes (docs, tests) are welcome without prior discussion; report issues with the DSH version and the exact error.
 

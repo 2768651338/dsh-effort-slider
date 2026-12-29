@@ -239,20 +239,26 @@ function paintAllEffortRows(): void {
 
 /**
  * 模型菜单的入口触发按钮（输入框上方的模型座位，aria-haspopup="menu"）：
- * 官方在第一个 span 显示模型名、第二个 span 显示当前档位名。
+ * 0.2/0.3 结构为 [模型名, 档位名] 两个直接子 span；0.4 起在模型名槽前增加
+ * 图标 span、模型名改为嵌套 span 的槽位，直接子 span 变成 [图标, 模型名槽, 档位名]。
+ * 两种结构里档位名都是最后一个有文本的直接子 span；只有模型名一个非空 span
+ * （例如模型不提供推理档位）时不涂色，避免把模型名当档位名。
  * 这里给档位名涂上与菜单行一致的颜色（菜单关闭后触发按钮常驻可见）。
  */
+function effortTriggerValueSpan(trigger: HTMLElement): HTMLSpanElement | null {
+  const spans = Array.from(trigger.children)
+    .filter((child): child is HTMLSpanElement => child.tagName === 'SPAN')
+    .filter((span) => (span.textContent ?? '').trim().length > 0)
+  return spans.length >= 2 ? (spans[spans.length - 1] ?? null) : null
+}
 function paintTriggerEffort(): void {
   for (const trigger of Array.from(document.querySelectorAll<HTMLElement>('button[aria-haspopup="menu"]'))) {
     const aria = trigger.getAttribute('aria-label') ?? ''
     // 只有显示档位的触发器才带「推理等级 / reasoning effort」的可访问标签。
     if (!matchesEffortTriggerAria(aria)) continue
     effortUiDetected = true
-    // 0.2.1 的模型名 slot 会再嵌套 span；只数按钮的直接子节点，避免把模型名
-    // 当成档位着色，或给第三方模型名装饰组件染色。
-    const spans = Array.from(trigger.children).filter((child): child is HTMLSpanElement => child.tagName === 'SPAN')
-    const value = spans[1]
-    if (value === undefined) continue
+    const value = effortTriggerValueSpan(trigger)
+    if (value === null) continue
     const valueText = (value.textContent ?? '').trim()
     // 与菜单行同一套着色依据：文本校验优先，过期档位回退文本反推，再失败回退官方原色。
     if (uiState.lastEffortId !== null && lastEffortMatchesText(valueText)) {

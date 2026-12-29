@@ -11,9 +11,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - dsh: '0.3.0-rc.1'
-            coinstall: '0'
-          - dsh: '0.3.0-rc.3'
+          - dsh: '0.4.0-rc.1'
             # The separately distributed legacy bundle reuses the same Host
             # entry id. README instructs users to disable it before using this
             # package; testing both active makes ConfigForms writes ambiguous.

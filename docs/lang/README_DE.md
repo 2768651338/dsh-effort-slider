@@ -17,7 +17,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.9.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.10.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -87,15 +87,15 @@ Dialekt hat dort also keine Draht-Wirkung:
 
 | Punkt | Wert |
 | --- | --- |
-| DSH-Version | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); Entwicklungstypen auf 0.3.0-rc.1 festgelegt; echtes isoliertes `dsh web`-Profil unter Windows geprüft |
-| Kaputt auf | DSH ≤ 0.1.5 — v0.4.0 zielt auf den in 0.2.0 eingeführten `SettingsForms`-Settings-Dienst (für DSH 0.1.5 v0.3.0 verwenden; v0.2.5 und früher importieren zusätzlich `@deepseek-ai/dsh-client-runtime`, das nach 0.1.1-rc.2 entfernt wurde). **v0.9.0 unterstützt DSH 0.2.x nicht — bleibt bei v0.5.2.** |
+| DSH-Version | **0.4.0-rc.1** (`engines.dsh` = `>=0.4.0-rc.1 <0.5.0-0`); Entwicklungstypen auf 0.4.0-rc.1 festgelegt; echtes isoliertes `dsh web`-Profil unter Windows geprüft |
+| Kaputt auf | DSH ≤ 0.1.5 — v0.4.0 zielt auf den in 0.2.0 eingeführten `SettingsForms`-Settings-Dienst (für DSH 0.1.5 v0.3.0 verwenden; v0.2.5 und früher importieren zusätzlich `@deepseek-ai/dsh-client-runtime`, das nach 0.1.1-rc.2 entfernt wurde). **v0.9.0 unterstützt DSH 0.2.x nicht — bleibt bei v0.5.2. v0.10.0 unterstützt DSH 0.3.x und früher nicht — bleibt bei v0.9.0.** |
 | Installationsmechanismus | `dsh plugin --profile web add` (Bundle-Patch + doppelte Hälfte) |
 | Abhängigkeiten | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) und `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); Host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Client-Modulanfragen | keine über die Plattformbasis hinaus (`react`, `react-dom/client`, `react/jsx-runtime`) — alle DSH-Imports sind reine Typimports und werden beim Bundling entfernt |
 
 ## Installation / Deinstallation
 
-> **Veröffentlichungsstatus v0.9.0:** Der Quellcode ist gepusht und das GitHub-Release `v0.9.0` ist veröffentlicht. Die npm-Veröffentlichung wurde wegen der geforderten Einmal-Anmeldung mit `EOTP` abgelehnt; `0.9.0` ist **noch nicht auf npm verfügbar**. Verwenden Sie bis dahin die GitHub-Installation unten.
+> **Veröffentlichungsstatus v0.10.0:** Die Anpassung an DSH 0.4.0-rc.1 ist abgeschlossen und wurde in einem echten isolierten 0.4.0-rc.1-Profil validiert; npm und das GitHub-Release sind **noch nicht veröffentlicht** (das Upstream-Merge steht aus). Bis dahin aus dem PR-Branch installieren: `dsh plugin --profile web add github:RuyNol/dsh-effort-slider#fix/dsh-0.4.0-rc.1`. Die npm-Installation unten erst nach Veröffentlichung von `0.10.0` verwenden.
 
 ```sh
 # Derzeit verfügbar: von GitHub installieren (die committeten lib/-Artefakte brauchen keinen lokalen Build)
@@ -201,7 +201,7 @@ test/                      host.spec.mjs Unit-Tests + host-apply.spec.mjs + clie
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js (Host-Hälfte) + lib/client.js (Browser-Hälfte)
-pnpm typecheck   # tsc --noEmit (@deepseek-ai/* 0.3.0-rc.1)
+pnpm typecheck   # tsc --noEmit (@deepseek-ai/* 0.4.0-rc.1)
 pnpm test        # Paketname, reproduzierbarer Build und reine Provisioning-Logik
 pnpm test:live   # Echte DSH-Anwendung und Browser (Chromium installieren; Windows nutzt Edge)
 ```
@@ -213,7 +213,7 @@ pnpm test:live   # Echte DSH-Anwendung und Browser (Chromium installieren; Windo
 | `host.spec.mjs` | Reine Logik: Dialekt → Wire-Mapping, Provisioning-Patch-Erzeugung, Idempotenz |
 | `package-config.spec.mjs` | Paketidentität aus dem echten YAML-Bundle prüfen |
 | `build-determinism.mjs` | Artefakte aus zwei Verzeichnissen byteweise vergleichen |
-| `live-profile.spec.mjs` | Ein per `DSH_TEST_VERSION` gewähltes echtes DSH 0.3.0-rc.1 mit dem npm-Paket installieren; echte Maus-/Tastatureingaben, Speicherung und Live-Updates prüfen |
+| `live-profile.spec.mjs` | Ein per `DSH_TEST_VERSION` gewähltes echtes DSH 0.4.0-rc.1 mit dem npm-Paket installieren; echte Maus-/Tastatureingaben, Speicherung und Live-Updates prüfen |
 
 CI führt typecheck, Unit-Tests, das Build-Freshness-Gate und die Live-DSH-Prüfung aus. Laufzeit, Profil und Screenshots liegen unter `output/`; es werden keine Modellanfragen gesendet. Historische Fixture-Tests gehören nicht zur Release-Prüfung.
 

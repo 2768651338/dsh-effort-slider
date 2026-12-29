@@ -17,7 +17,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.9.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.10.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -87,15 +87,15 @@
 
 | Пункт | Значение |
 | --- | --- |
-| Версия DSH | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); типы для разработки закреплены на 0.3.0-rc.1; реальный изолированный профиль `dsh web` проверен на Windows |
-| Не работает на | DSH ≤ 0.1.5 — v0.4.0 нацелена на сервис settings `SettingsForms`, появившийся в 0.2.0 (для DSH 0.1.5 используйте v0.3.0; v0.2.5 и ранее также импортируют `@deepseek-ai/dsh-client-runtime`, удалённый после 0.1.1-rc.2). **v0.9.0 не поддерживает DSH 0.2.x — оставайтесь на v0.5.2.** |
+| Версия DSH | **0.4.0-rc.1** (`engines.dsh` = `>=0.4.0-rc.1 <0.5.0-0`); типы для разработки закреплены на 0.4.0-rc.1; реальный изолированный профиль `dsh web` проверен на Windows |
+| Не работает на | DSH ≤ 0.1.5 — v0.4.0 нацелена на сервис settings `SettingsForms`, появившийся в 0.2.0 (для DSH 0.1.5 используйте v0.3.0; v0.2.5 и ранее также импортируют `@deepseek-ai/dsh-client-runtime`, удалённый после 0.1.1-rc.2). **v0.9.0 не поддерживает DSH 0.2.x — оставайтесь на v0.5.2. v0.10.0 не поддерживает DSH 0.3.x и более ранние версии — оставайтесь на v0.9.0.** |
 | Механизм установки | `dsh plugin --profile web add` (патч бандла + две половины) |
 | Зависимости | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) и `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); хост: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Модульные запросы клиента | никаких сверх базовой платформы (`react`, `react-dom/client`, `react/jsx-runtime`) — все импорты DSH типовые и стираются при сборке |
 
 ## Установка / Удаление
 
-> **Статус публикации v0.9.0:** исходный код отправлен, а релиз GitHub `v0.9.0` опубликован. Публикация в npm отклонена с `EOTP`, поскольку текущей учётной записи требуется одноразовый пароль; версия `0.9.0` **пока не опубликована в npm**. До этого используйте установку с GitHub ниже.
+> **Статус публикации v0.10.0:** адаптация к DSH 0.4.0-rc.1 завершена и проверена в реальном изолированном профиле 0.4.0-rc.1; npm и релиз GitHub **ещё не опубликованы** (ожидается слияние в upstream). До этого устанавливайте из ветки PR: `dsh plugin --profile web add github:RuyNol/dsh-effort-slider#fix/dsh-0.4.0-rc.1`. Команду установки через npm ниже используйте только после публикации `0.10.0`.
 
 ```sh
 # Доступно сейчас: установка с GitHub (собранные артефакты lib/ закоммичены, локальная сборка не нужна)
@@ -201,7 +201,7 @@ test/                      юнит-тесты host.spec.mjs + host-apply.spec.m
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js (хост-половина) + lib/client.js (браузерная половина)
-pnpm typecheck   # tsc --noEmit (@deepseek-ai/* 0.3.0-rc.1)
+pnpm typecheck   # tsc --noEmit (@deepseek-ai/* 0.4.0-rc.1)
 pnpm test        # имя пакета, воспроизводимая сборка и чистая логика
 pnpm test:live   # настоящее DSH и браузер (нужен Chromium; Windows использует Edge)
 ```
@@ -213,7 +213,7 @@ pnpm test:live   # настоящее DSH и браузер (нужен Chromium
 | `host.spec.mjs` | Чистая логика: сетевой диалект → маппинг, генерация патчей предоставления, идемпотентность |
 | `package-config.spec.mjs` | Проверка имени пакета в настоящем YAML bundle |
 | `build-determinism.mjs` | Побайтовое сравнение сборок из двух каталогов |
-| `live-profile.spec.mjs` | Установка npm-пакета в реальный DSH 0.3.0-rc.1, выбранный `DSH_TEST_VERSION`, проверка мыши, клавиатуры, сохранения и живых обновлений |
+| `live-profile.spec.mjs` | Установка npm-пакета в реальный DSH 0.4.0-rc.1, выбранный `DSH_TEST_VERSION`, проверка мыши, клавиатуры, сохранения и живых обновлений |
 
 CI запускает typecheck, юнит-тесты, проверку свежести сборки и задачу проверки на реальном DSH. Среда, профиль и снимки сохраняются в `output/`; запросы генерации не отправляются. Старые тесты с подменами не входят в проверку релиза.
 

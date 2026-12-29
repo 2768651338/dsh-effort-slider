@@ -506,10 +506,14 @@ try {
   await watchFlicker()
   console.log('ok: outside click closes the panel')
   console.log('ok: real mouse drag persists off and max')
-  const colors = await modelTrigger.evaluate((trigger) => [...trigger.children]
-    .filter((child) => child.tagName === 'SPAN').map((child) => child.style.color))
-  assert.equal(colors[0], '', 'model label keeps its own styling')
-  assert.notEqual(colors[1], '', 'effort caption is colored')
+  const triggerSpans = await modelTrigger.evaluate((trigger) => [...trigger.children]
+    .filter((child) => child.tagName === 'SPAN')
+    .map((child) => ({ text: (child.textContent ?? '').trim(), color: child.style.color })))
+  const modelLabel = triggerSpans.find((span) => span.text === 'DeepSeek Chat')
+  const effortCaption = triggerSpans.find((span) => span.text === 'Max')
+  assert.ok(modelLabel !== undefined && effortCaption !== undefined, 'trigger exposes model label and effort caption spans')
+  assert.equal(modelLabel.color, '', 'model label keeps its own styling')
+  assert.notEqual(effortCaption.color, '', 'effort caption is colored')
   // The compact Claude card intentionally has no fire-only troubleshooting
   // button. Move focus away from its native range instead, which exercises
   // the same commit/focus handoff without assuming the old header DOM.

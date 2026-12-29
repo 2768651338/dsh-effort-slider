@@ -22,7 +22,10 @@ function assert(cond, msg) {
   else console.log('ok:', msg)
 }
 
-const dom = new JSDOM('<!doctype html><html><body><div id="menu"><button role="menuitem"><span>推理等级</span><span>High</span></button></div><button aria-haspopup="menu" aria-label="选择模型，当前 m，推理等级 High"><span>m</span><span>High</span></button></body></html>', {
+// DSH 0.4.0-rc.1 的模型触发按钮：直接子节点依次为图标 span、模型名槽 span
+// （内部再嵌套模型名 span）、档位名 caption span。旧版是 [模型名, 档位名] 两个
+// 直接子 span；两种结构都必须只给最后一个有文本的直接子 span 上色。
+const dom = new JSDOM('<!doctype html><html><body><div id="menu"><button role="menuitem"><span>推理等级</span><span>High</span></button></div><button aria-haspopup="menu" aria-label="选择模型，当前 m，推理等级 High"><span class="triggerIcon"><svg></svg></span><span class="triggerLabel"><span>m</span></span><span class="triggerCaption">High</span></button></body></html>', {
   pretendToBeVisual: true,
 })
 const { window } = dom
@@ -151,7 +154,9 @@ assert(window.getComputedStyle(panel).position === 'absolute', 'panel resolves p
 const rowSpans = row.querySelectorAll('span')
 const valueSpanRef = { current: rowSpans[1] }
 const trigger = document.querySelector('button[aria-haspopup="menu"]')
-const triggerEffort = trigger?.querySelectorAll('span')[1]
+const triggerSpans = Array.from(trigger?.children ?? []).filter((child) => child.tagName === 'SPAN')
+const triggerEffort = triggerSpans.find((span) => (span.textContent ?? '').trim() === 'High')
+const triggerLabel = triggerSpans.find((span) => (span.textContent ?? '').trim() === 'm')
 if (panel !== null) {
   assert((panel.textContent ?? '').includes('Effort'), 'panel shows Effort label')
   assert((panel.textContent ?? '').includes('Ultracode'), 'status shows current effort Ultracode')
@@ -176,6 +181,7 @@ if (panel !== null) {
   assert(valueSpanRef.current?.style.textShadow === '0 0 10px #a855f7b3', 'text-inferred high glow applied to menu row')
   assert(triggerEffort?.style.color === 'rgb(192, 132, 252)', 'trigger painted from its text when panel report mismatches (P2-3)')
   assert(triggerEffort?.style.textShadow === '0 0 10px #a855f7b3', 'text-inferred high glow applied to trigger')
+  assert(triggerLabel?.style.color === '' && triggerLabel?.style.textShadow === '', 'nested model label slot keeps its own styling in the 0.4 trigger DOM')
 
   // ---- P3-2：「?」排查提示——拖动无效时的路径引导（点名当前路由，双语）----
   const helpBtn = panel.querySelector('button[aria-label="排查帮助"]')

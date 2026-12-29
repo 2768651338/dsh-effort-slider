@@ -17,7 +17,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.9.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.10.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -87,15 +87,15 @@ pi-ai, então o dialeto não tem efeito no protocolo ali:
 
 | Item | Valor |
 | --- | --- |
-| Versão do DSH | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); tipos de desenvolvimento fixados em 0.3.0-rc.1; perfil real isolado de `dsh web` testado no Windows |
-| Não funciona em | DSH ≤ 0.1.5 — a v0.4.0 mira o serviço de settings `SettingsForms` introduzido no 0.2.0 (use a v0.3.0 para o DSH 0.1.5; a v0.2.5 e anteriores também importam `@deepseek-ai/dsh-client-runtime`, removido após 0.1.1-rc.2). **A v0.9.0 não suporta DSH 0.2.x: fique na v0.5.2.** |
+| Versão do DSH | **0.4.0-rc.1** (`engines.dsh` = `>=0.4.0-rc.1 <0.5.0-0`); tipos de desenvolvimento fixados em 0.4.0-rc.1; perfil real isolado de `dsh web` testado no Windows |
+| Não funciona em | DSH ≤ 0.1.5 — a v0.4.0 mira o serviço de settings `SettingsForms` introduzido no 0.2.0 (use a v0.3.0 para o DSH 0.1.5; a v0.2.5 e anteriores também importam `@deepseek-ai/dsh-client-runtime`, removido após 0.1.1-rc.2). **A v0.9.0 não suporta DSH 0.2.x: fique na v0.5.2. A v0.10.0 não suporta DSH 0.3.x nem anteriores: fique na v0.9.0.** |
 | Mecanismo de instalação | `dsh plugin --profile web add` (patch de bundle + dupla metade) |
 | Depende de | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) e `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
 | Requisições de módulos do cliente | nenhuma além da base da plataforma (`react`, `react-dom/client`, `react/jsx-runtime`) — todos os imports de DSH são apenas de tipos e são apagados no bundle |
 
 ## Instalação / Desinstalação
 
-> **Estado da publicação da v0.9.0:** o código-fonte foi enviado e a versão `v0.9.0` do GitHub está publicada. A publicação no npm foi recusada com `EOTP` porque a conta exige uma senha de uso único; a `0.9.0` **ainda não está disponível no npm**. Por enquanto, use a instalação do GitHub abaixo.
+> **Estado da publicação da v0.10.0:** a adaptação ao DSH 0.4.0-rc.1 está concluída e foi validada em um perfil real isolado de 0.4.0-rc.1; o npm e a versão do GitHub **ainda não foram publicados** (aguardando o merge upstream). Até lá, instale pelo branch do PR: `dsh plugin --profile web add github:RuyNol/dsh-effort-slider#fix/dsh-0.4.0-rc.1`. Use a instalação via npm abaixo somente após a publicação da `0.10.0`.
 
 ```sh
 # Disponível agora: instalar do GitHub (os artefatos de lib/ estão commitados, sem build local necessário)
@@ -201,7 +201,7 @@ test/                      testes unitários host.spec.mjs + host-apply.spec.mjs
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js (metade host) + lib/client.js (metade navegador)
-pnpm typecheck   # tsc --noEmit (@deepseek-ai/* 0.3.0-rc.1)
+pnpm typecheck   # tsc --noEmit (@deepseek-ai/* 0.4.0-rc.1)
 pnpm test        # identidade do pacote, build reproduzível e lógica pura
 pnpm test:live   # DSH real e navegador (instalar Chromium; Windows usa Edge)
 ```
@@ -213,7 +213,7 @@ Camadas de `test/`, da mais barata para a mais cara:
 | `host.spec.mjs` | Lógica pura: mapeamento dialeto → protocolo, geração de patches de provisionamento, idempotência |
 | `package-config.spec.mjs` | Identidade do pacote no YAML real do bundle |
 | `build-determinism.mjs` | Compara byte a byte os builds em dois diretórios |
-| `live-profile.spec.mjs` | Instala o pacote npm em um DSH 0.3.0-rc.1 real selecionado por `DSH_TEST_VERSION` e verifica mouse, teclado, persistência e alterações ao vivo |
+| `live-profile.spec.mjs` | Instala o pacote npm em um DSH 0.4.0-rc.1 real selecionado por `DSH_TEST_VERSION` e verifica mouse, teclado, persistência e alterações ao vivo |
 
 CI executa os dois comandos. Ambiente, perfil e capturas ficam em `output/`; nenhuma solicitação de geração é enviada. Os testes históricos com doubles ficam fora da validação de lançamento.
 
