@@ -120,7 +120,7 @@ has no wire effect there:
 
 ## Install / Uninstall
 
-> **v0.10.1 installation notes:** This is the DSH 0.4.0-rc.2 adaptation release: devDependencies are upgraded to the matching 0.4.0-rc.2 packages, and the CI matrix and type contracts now cover 0.4.0-rc.2. Runtime behavior matches v0.10.0 (the settings-page version label is now v0.10.1). It supports DSH `0.3.x` and `0.4.0-rc.x` (`engines.dsh` = `>=0.3.0-rc.1 <0.4.1-0`), with full E2E passed on isolated real hosts `0.3.0-rc.1`, `0.3.0-rc.3` and `0.4.0-rc.2`; the Electron desktop app and final `0.4.0` were not individually tested. The npm package, GitHub install and local builds share the same version and `lib/` build artifacts. Restart DSH and refresh the page once after installing.
+> **v0.10.1 publication status:** Source is pushed to GitHub `main` (tag `v0.10.1`, release commit `4a8de40`), and both the GitHub Release `v0.10.1` (Latest) and npm `@txc2768651338/dsh-effort-slider@0.10.1` (`latest`) are published. This is the DSH 0.4.0-rc.2 adaptation release: devDependencies, CI matrix, and type contracts now cover 0.4.0-rc.2, while runtime behavior matches v0.10.0 (the settings-page version label is now v0.10.1). It supports DSH `0.3.x` and `0.4.0-rc.x` (`engines.dsh` = `>=0.3.0-rc.1 <0.4.1-0`); all three GitHub Actions CI matrix jobs (`0.3.0-rc.1`, `0.3.0-rc.3`, `0.4.0-rc.2`) and local typecheck / build / test passed, and the Electron desktop app and final `0.4.0` were not individually tested. The npm package, GitHub install and local builds share the same version and `lib/` build artifacts. Restart DSH and refresh the page once after installing.
 
 ```sh
 # npm (recommended, pinned version)
@@ -299,6 +299,7 @@ The project documentation rules live in [`AGENTS.md`](../../AGENTS.md). The Chin
 - [Switching slider styles with keyboard shortcuts: implementation and verification record (2026-12-30)](../testing/style-shortcuts-20261230.md)
 - [v0.10.0 release verification record (GitHub push / Release / npm, 2026-12-30)](../testing/release-v0.10.0-20261230.md)
 - [DSH 0.4.0-rc.2 adaptation record (development baseline / type contracts / CI / real host, 2026-12-30)](../testing/adaptation-dsh-0.4.0-rc.2-20261230.md)
+- [v0.10.1 release verification record (GitHub push / Release / npm, 2026-12-30)](../testing/release-v0.10.1-20261230.md)
 
 ### Promo film
 

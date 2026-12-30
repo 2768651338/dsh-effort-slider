@@ -122,7 +122,7 @@
 
 ## 安装 / 卸载
 
-> **v0.10.1 安装说明：** 本版本为 DSH 0.4.0-rc.2 适配版本：开发依赖升至 0.4.0-rc.2 配套版本、CI 矩阵与类型契约纳入 0.4.0-rc.2，运行时行为与 v0.10.0 一致（设置页版本号更新为 v0.10.1）。兼容 DSH `0.3.x` 与 `0.4.0-rc.x`（`engines.dsh` = `>=0.3.0-rc.1 <0.4.1-0`），已在真实隔离宿主 `0.3.0-rc.1`、`0.3.0-rc.3`、`0.4.0-rc.2` 跑通全量 E2E；Electron 桌面端与正式 `0.4.0` 未单独实测。npm 包、GitHub 安装与本地构建产物共用同一版本号与 `lib/` 构建产物；安装后均需重启 DSH 并刷新一次页面。
+> **v0.10.1 发布状态：** 源码已推送到 GitHub `main`（tag `v0.10.1`，发布提交 `4a8de40`），GitHub Release `v0.10.1`（Latest）与 npm `@txc2768651338/dsh-effort-slider@0.10.1`（`latest`）均已发布。本版本为 DSH 0.4.0-rc.2 适配版本：开发依赖、CI 矩阵与类型契约纳入 0.4.0-rc.2，运行时行为与 v0.10.0 一致（设置页版本号更新为 v0.10.1）。兼容 DSH `0.3.x` 与 `0.4.0-rc.x`（`engines.dsh` = `>=0.3.0-rc.1 <0.4.1-0`）；GitHub Actions CI 三矩阵（`0.3.0-rc.1`、`0.3.0-rc.3`、`0.4.0-rc.2`）与本地 typecheck / build / test 全部通过，Electron 桌面端与正式 `0.4.0` 未单独实测。npm 包、GitHub 安装与本地构建产物共用同一版本号与 `lib/` 构建产物；安装后需重启 DSH 并刷新一次页面。
 
 ```sh
 # npm（推荐，固定版本）
@@ -302,6 +302,7 @@ CI 运行 typecheck、单元测试、构建新鲜度门禁和真实 DSH 验收�
 - [快捷键切换滑块样式：实施与验证记录（2026-12-30）](docs/testing/style-shortcuts-20261230.md)
 - [v0.10.0 发布验证记录（GitHub 推送 / Release / npm，2026-12-30）](docs/testing/release-v0.10.0-20261230.md)
 - [DSH 0.4.0-rc.2 适配验证记录（开发基线 / 类型契约 / CI / 真实宿主，2026-12-30）](docs/testing/adaptation-dsh-0.4.0-rc.2-20261230.md)
+- [v0.10.1 发布验证记录（GitHub 推送 / Release / npm，2026-12-30）](docs/testing/release-v0.10.1-20261230.md)
 
 ### 宣传片
 

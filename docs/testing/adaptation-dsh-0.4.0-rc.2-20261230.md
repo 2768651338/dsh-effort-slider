@@ -1,8 +1,10 @@
 # dsh-effort-slider 适配 DSH 0.4.0-rc.2 验证记录
 
+> **发布说明：** 本适配已随 `v0.10.1` 发布（发布提交 `4a8de40`，tag `v0.10.1`）；`v0.10.1` 额外将 `package.json` 版本号与设置页版本注入更新为 `0.10.1`，其余运行时文件与本记录一致；发布验证见 [release-v0.10.1-20261230.md](release-v0.10.1-20261230.md)。
+
 - 日期：2026-12-30（Asia/Shanghai）
 - 项目：`D:\PersonalFile\TXC\Project\dsh-effort-slider`
-- 包：`@txc2768651338/dsh-effort-slider`；适配阶段源码版本：`0.10.0`（本适配随后作为 `0.10.1` 发布，发布验证记录另见 `docs/testing/`）
+- 包：`@txc2768651338/dsh-effort-slider`；适配阶段源码版本：`0.10.0`（本适配随后作为 `0.10.1` 发布，发布验证记录见 [release-v0.10.1-20261230.md](release-v0.10.1-20261230.md)）
 - 目标宿主：DeepSeek Harness `0.4.0-rc.2`
 - 适配范围：开发依赖基线、官方类型契约、CI 矩阵、默认真实宿主测试版本与多语言兼容性文档
 
@@ -88,7 +90,7 @@
 
 - 仅在 Windows 上以隔离真实 `dsh web` profile + Edge/Chromium headless 完成 E2E；未在 Electron 桌面应用界面、macOS、Linux、Firefox、Safari、移动设备或触摸视口执行实测。
 - 未实测正式 `0.4.0`、`0.4.1-alpha.x` 与 `0.5.x`；`engines.dsh` 上界保持 `<0.4.1-0`。
-- 新增的 CI 0.4.0-rc.2 矩阵条目在适配记录阶段仅完成本地 YAML 校验与同命令本地执行；适配随后纳入 `v0.10.1` 发布，推送、Actions CI、GitHub Release 与 npm 状态记录在后续补交的 `docs/testing/release-v0.10.1-20261230.md`。
+- 新增的 CI 0.4.0-rc.2 矩阵条目在适配记录阶段仅完成本地 YAML 校验与同命令本地执行；随 `v0.10.1` 推送后，GitHub Actions run `52771016835` 三个矩阵全部通过（含 `ALL LIVE DSH 0.4.0-rc.2 PROFILE CHECKS PASSED`）。推送、Actions CI、GitHub Release 与 npm 状态见 [release-v0.10.1-20261230.md](release-v0.10.1-20261230.md)。
 - 未执行模型生成请求；未验证 Electron 桌面端插件安装/加载的完整 UI 流程（仅有当前桌面宿主版本与配置 schema 的只读证据）。
 
 ## 5. 测试产物清理
