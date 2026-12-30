@@ -114,7 +114,7 @@
 
 | 项目 | 值 |
 | --- | --- |
-| DSH 版本 | **`>=0.3.0-rc.1 <0.4.1-0`**（`engines.dsh` 一致）：覆盖 DSH `0.3.x` 与 `0.4.0-rc.x`；已在 `0.3.0-rc.1`、`0.3.0-rc.3`、`0.4.0-rc.2` 三个真实宿主上跑通全量 E2E，同范围内其余未单独列出的预发布小版本按同一代码路径兼容但未逐一实测；开发类型固定 0.3.0-rc.1，Windows 上以隔离的真实 `dsh web` profile 验收 |
+| DSH 版本 | **`>=0.3.0-rc.1 <0.4.1-0`**（`engines.dsh` 一致）：覆盖 DSH `0.3.x` 与 `0.4.0-rc.x`；已在 `0.3.0-rc.1`、`0.3.0-rc.3`、`0.4.0-rc.2` 三个真实宿主上跑通全量 E2E。范围内其余版本（含正式 `0.4.0`）按同一代码路径理论兼容但未逐一实测；开发类型固定 0.3.0-rc.1，Windows 上以隔离的真实 `dsh web` profile 验收 |
 | 不支持范围 | DSH ≤ `0.2.x`（DSH 0.2.x 请停留在 `v0.5.2`）、未验证的 `0.4.1-alpha.x` 及 `>=0.5.0` 预发布版本；DSH 用 `includePrerelease: true` 评估 `engines.dsh`，`<0.4.1-0` 的上界会排除 `0.4.1-alpha.x` |
 | 安装机制 | `dsh plugin --profile web add`（bundle patch + 双半区） |
 | 依赖 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）与 `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）；宿主：`ctx.llm`、`ctx.settings`（`SettingsForms`） |
@@ -122,7 +122,7 @@
 
 ## 安装 / 卸载
 
-> **v0.10.0 安装说明：** 本版本兼容 DSH `0.3.x` 与 `0.4.0-rc.x` / `0.4.0`，在 DSH NEXT `0.3.0-rc.3`（桌面版）上同样适用。npm 包、GitHub 安装与本地构建产物共用同一版本号与 `lib/` 构建产物；安装后均需重启 DSH 并刷新一次页面。
+> **v0.10.0 发布状态：** 源码已推送到 GitHub `main`（tag `v0.10.0`），GitHub Release `v0.10.0` 与 npm `@txc2768651338/dsh-effort-slider@0.10.0`（`latest`）均已发布。本版本兼容 DSH `0.3.x` 与 `0.4.0-rc.x`，已在真实隔离宿主 `0.3.0-rc.1`、`0.3.0-rc.3`、`0.4.0-rc.2` 上跑通全量 E2E；Electron 桌面端与正式 `0.4.0` 未单独实测。npm 包、GitHub 安装与本地构建产物共用同一版本号与 `lib/` 构建产物；安装后均需重启 DSH 并刷新一次页面。
 
 ```sh
 # npm（推荐，固定版本）
@@ -300,6 +300,7 @@ CI 运行 typecheck、单元测试、构建新鲜度门禁和真实 DSH 验收�
 - [快捷键设置页内展示与自定义：实施及验证记录（2026-12-30）](docs/testing/shortcut-settings-ui-20261230.md)
 - [设置页底部项目支持栏：实施与验证记录（2026-12-30）](docs/testing/settings-support-footer-20261230.md)
 - [快捷键切换滑块样式：实施与验证记录（2026-12-30）](docs/testing/style-shortcuts-20261230.md)
+- [v0.10.0 发布验证记录（GitHub 推送 / Release / npm，2026-12-30）](docs/testing/release-v0.10.0-20261230.md)
 
 ### 宣传片
 

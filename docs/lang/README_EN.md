@@ -112,7 +112,7 @@ has no wire effect there:
 
 | Item | Value |
 | --- | --- |
-| DSH version | **`>=0.3.0-rc.1 <0.4.1-0`** (`engines.dsh` matches): covers DSH `0.3.x` and `0.4.0-rc.x`. Full E2E passed on real hosts `0.3.0-rc.1`, `0.3.0-rc.3` and `0.4.0-rc.2`; other pre-release patch/rc versions inside that range share the same code path and are not listed individually as tested. Development types pinned to 0.3.0-rc.1, real isolated `dsh web` profiles on Windows |
+| DSH version | **`>=0.3.0-rc.1 <0.4.1-0`** (`engines.dsh` matches): covers DSH `0.3.x` and `0.4.0-rc.x`. Full E2E passed on real hosts `0.3.0-rc.1`, `0.3.0-rc.3` and `0.4.0-rc.2`. Other versions in the range (including final `0.4.0`) share the same code path and are not individually tested. Development types pinned to 0.3.0-rc.1, real isolated `dsh web` profiles on Windows |
 | Unsupported | DSH ≤ `0.2.x` (stay on `v0.5.2` for DSH 0.2.x), unverified `0.4.1-alpha.x` and `>=0.5.0` pre-releases. DSH evaluates `engines.dsh` with `includePrerelease: true`, so the `<0.4.1-0` upper bound excludes `0.4.1-alpha.x` |
 | Install mechanism | `dsh plugin --profile web add` (bundle patch + dual half) |
 | Depends on | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) and `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
@@ -120,7 +120,7 @@ has no wire effect there:
 
 ## Install / Uninstall
 
-> **v0.10.0 installation:** This release supports DSH `0.3.x` and `0.4.0-rc.x` / `0.4.0` (including DSH NEXT `0.3.0-rc.3` desktop). The npm package, GitHub install and local builds share the same version and `lib/` build artifacts. Restart DSH and refresh the page once after installing.
+> **v0.10.0 publication status:** Source is pushed to GitHub `main` (tag `v0.10.0`), and both the GitHub Release `v0.10.0` and npm `@txc2768651338/dsh-effort-slider@0.10.0` (`latest`) are published. This release supports DSH `0.3.x` and `0.4.0-rc.x`; full E2E passed on isolated real hosts `0.3.0-rc.1`, `0.3.0-rc.3` and `0.4.0-rc.2`. The Electron desktop app and final `0.4.0` were not individually tested. The npm package, GitHub install and local builds share the same version and `lib/` build artifacts. Restart DSH and refresh the page once after installing.
 
 ```sh
 # npm (recommended, pinned version)
@@ -297,6 +297,7 @@ The project documentation rules live in [`AGENTS.md`](../../AGENTS.md). The Chin
 - [Shortcut list and customization on the plugin settings page: implementation and verification record (2026-12-30)](../testing/shortcut-settings-ui-20261230.md)
 - [Settings-page support footer: implementation and verification record (2026-12-30)](../testing/settings-support-footer-20261230.md)
 - [Switching slider styles with keyboard shortcuts: implementation and verification record (2026-12-30)](../testing/style-shortcuts-20261230.md)
+- [v0.10.0 release verification record (GitHub push / Release / npm, 2026-12-30)](../testing/release-v0.10.0-20261230.md)
 
 ### Promo film
 
