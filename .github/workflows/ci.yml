@@ -18,6 +18,8 @@ jobs:
             # entry id. README instructs users to disable it before using this
             # package; testing both active makes ConfigForms writes ambiguous.
             coinstall: '0'
+          - dsh: '0.4.0-rc.2'
+            coinstall: '0'
     env:
       DSH_TEST_VERSION: ${{ matrix.dsh }}
       DSH_TEST_COINSTALL: ${{ matrix.coinstall }}

@@ -11,7 +11,7 @@ import { parse, stringify } from 'yaml'
 import { workRoot as testWorkspace, processTemp } from './workspace.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const dshVersion = process.env.DSH_TEST_VERSION ?? '0.3.0-rc.1'
+const dshVersion = process.env.DSH_TEST_VERSION ?? '0.4.0-rc.2'
 assert.match(dshVersion, /^\d+\.\d+\.\d+(?:-[\w.]+)?$/)
 const workRoot = join(testWorkspace, 'live-dsh', dshVersion)
 await mkdir(workRoot, { recursive: true })

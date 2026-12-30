@@ -7,7 +7,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.10.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.10.1-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -112,7 +112,7 @@ has no wire effect there:
 
 | Item | Value |
 | --- | --- |
-| DSH version | **`>=0.3.0-rc.1 <0.4.1-0`** (`engines.dsh` matches): covers DSH `0.3.x` and `0.4.0-rc.x`. Full E2E passed on real hosts `0.3.0-rc.1`, `0.3.0-rc.3` and `0.4.0-rc.2`. Other versions in the range (including final `0.4.0`) share the same code path and are not individually tested. Development types pinned to 0.3.0-rc.1, real isolated `dsh web` profiles on Windows |
+| DSH version | **`>=0.3.0-rc.1 <0.4.1-0`** (`engines.dsh` matches): covers DSH `0.3.x` and `0.4.0-rc.x`. Full E2E passed on real hosts `0.3.0-rc.1`, `0.3.0-rc.3` and `0.4.0-rc.2`. Other versions in the range (including final `0.4.0`) share the same code path and are not individually tested. Development types pinned to 0.4.0-rc.2 (including the official `ctx.shortcuts` service contract), real isolated `dsh web` profiles on Windows |
 | Unsupported | DSH ≤ `0.2.x` (stay on `v0.5.2` for DSH 0.2.x), unverified `0.4.1-alpha.x` and `>=0.5.0` pre-releases. DSH evaluates `engines.dsh` with `includePrerelease: true`, so the `<0.4.1-0` upper bound excludes `0.4.1-alpha.x` |
 | Install mechanism | `dsh plugin --profile web add` (bundle patch + dual half) |
 | Depends on | `ctx.sessions` (`@deepseek-ai/dsh-api-session-controller`) and `ctx.modelDirectories` (`@deepseek-ai/dsh-client-ui-model-selection`); host: `ctx.llm`, `ctx.settings` (`SettingsForms`) |
@@ -120,11 +120,11 @@ has no wire effect there:
 
 ## Install / Uninstall
 
-> **v0.10.0 publication status:** Source is pushed to GitHub `main` (tag `v0.10.0`), and both the GitHub Release `v0.10.0` and npm `@txc2768651338/dsh-effort-slider@0.10.0` (`latest`) are published. This release supports DSH `0.3.x` and `0.4.0-rc.x`; full E2E passed on isolated real hosts `0.3.0-rc.1`, `0.3.0-rc.3` and `0.4.0-rc.2`. The Electron desktop app and final `0.4.0` were not individually tested. The npm package, GitHub install and local builds share the same version and `lib/` build artifacts. Restart DSH and refresh the page once after installing.
+> **v0.10.1 installation notes:** This is the DSH 0.4.0-rc.2 adaptation release: devDependencies are upgraded to the matching 0.4.0-rc.2 packages, and the CI matrix and type contracts now cover 0.4.0-rc.2. Runtime behavior matches v0.10.0 (the settings-page version label is now v0.10.1). It supports DSH `0.3.x` and `0.4.0-rc.x` (`engines.dsh` = `>=0.3.0-rc.1 <0.4.1-0`), with full E2E passed on isolated real hosts `0.3.0-rc.1`, `0.3.0-rc.3` and `0.4.0-rc.2`; the Electron desktop app and final `0.4.0` were not individually tested. The npm package, GitHub install and local builds share the same version and `lib/` build artifacts. Restart DSH and refresh the page once after installing.
 
 ```sh
 # npm (recommended, pinned version)
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.0
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.1
 
 # Or install directly from GitHub (the committed lib/ artifacts need no local build)
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
@@ -266,11 +266,11 @@ test/                      host.spec.mjs unit tests + host-apply.spec.mjs + clie
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js (host half) + lib/client.js (browser half)
-pnpm typecheck   # tsc --noEmit against @deepseek-ai/* 0.3.0-rc.1
+pnpm typecheck   # tsc --noEmit against @deepseek-ai/* 0.4.0-rc.2 (including the official shortcuts service contract)
 pnpm test        # package identity, reproducible builds, and pure provisioning logic
 pnpm exec playwright install chromium # once, when Chromium is not installed (Windows uses Edge)
-pnpm test:live   # pack and install this release in a real DSH host, then operate its UI
- # v0.5.2 is the last release for DSH 0.2.x; check out that tag to validate legacy hosts.
+pnpm test:live   # pack and install this release in a real DSH 0.4.0-rc.2 host, then operate its UI
+ # select the host with DSH_TEST_VERSION (CI covers 0.3.0-rc.1, 0.3.0-rc.3 and 0.4.0-rc.2); v0.5.2 is the last release for DSH 0.2.x.
 ```
 
 `test/` layers, cheapest first:
@@ -280,11 +280,11 @@ pnpm test:live   # pack and install this release in a real DSH host, then operat
 | `package-config.spec.mjs` | Parse the bundle YAML and shipped JavaScript with YAML/TypeScript; require one factory with the scoped distribution package identity and a prepack build gate |
 | `build-determinism.mjs` | Build unchanged sources in two workspace directories and compare all three artifacts byte for byte |
 | `host.spec.mjs` | Pure logic: dialect → wire mapping, provisioning patch generation, idempotency |
-| `live-profile.spec.mjs` | Launch the published DSH version selected by `DSH_TEST_VERSION` (default `0.3.0-rc.1`), install the actual npm-packed tarball with its CLI, and operate the real UI in Edge/Chromium: scoped client boot, mouse/keyboard OFF/MAX persistence, outside click/Escape, reload, a narrow viewport, and live dialect updates. CI covers DSH `0.3.0-rc.1` and `0.3.0-rc.3`; the separately distributed unscoped slider uses the same Host entry id and must be disabled before using this package. Do not run both active in one profile. |
+| `live-profile.spec.mjs` | Launch the published DSH version selected by `DSH_TEST_VERSION` (default `0.4.0-rc.2`), install the actual npm-packed tarball with its CLI, and operate the real UI in Edge/Chromium: scoped client boot, mouse/keyboard OFF/MAX persistence, outside click/Escape, reload, a narrow viewport, and live dialect updates. CI covers DSH `0.3.0-rc.1`, `0.3.0-rc.3` and `0.4.0-rc.2`; the separately distributed unscoped slider uses the same Host entry id and must be disabled before using this package. Do not run both active in one profile. |
 
-CI runs typecheck, unit tests, the build-freshness gate and live DSH validation for `0.3.0-rc.1` and `0.3.0-rc.3`. Both matrix profiles validate the supported setup with this scoped package active; they do not co-install the legacy bundle because its shared Host entry id makes simultaneous Settings writes ambiguous. On Windows, test runtimes, profiles, screenshots and reports go under `E:\Codex\Workspace\dsh-effort-slider-20261101`, with process temporary files under `E:\Codex\Temp`; other platforms use ignored `output/`. Set `DSH_TEST_WORKSPACE` to override the evidence directory. Live checks cover configuration, the model directory and Session selection without sending a model generation request. Historical fixture tests are excluded from the release checks. `npm pack` and publishing run `prepack`, rebuilding and checking the shipped artifact.
+CI runs typecheck, unit tests, the build-freshness gate and live DSH validation for `0.3.0-rc.1`, `0.3.0-rc.3` and `0.4.0-rc.2`. All matrix profiles validate the supported setup with this scoped package active; they do not co-install the legacy bundle because its shared Host entry id makes simultaneous Settings writes ambiguous. On Windows, test runtimes, profiles, screenshots and reports go under `E:\Codex\Workspace\dsh-effort-slider-20261101`, with process temporary files under `E:\Codex\Temp`; other platforms use ignored `output/`. Set `DSH_TEST_WORKSPACE` to override the evidence directory. Live checks cover configuration, the model directory and Session selection without sending a model generation request. Historical fixture tests are excluded from the release checks. `npm pack` and publishing run `prepack`, rebuilding and checking the shipped artifact.
 
-The hot-update bridge feature-detects DSH 0.2.1's internal HMR transaction context before enqueueing work. Settings writes still use the revision-checked public API and its exclusive queue. The live test reads the host version from `DSH_TEST_VERSION`; CI validates `0.3.0-rc.1` and `0.3.0-rc.3`.
+The hot-update bridge feature-detects DSH 0.2.1's internal HMR transaction context before enqueueing work. Settings writes still use the revision-checked public API and its exclusive queue. The live test reads the host version from `DSH_TEST_VERSION`; CI validates `0.3.0-rc.1`, `0.3.0-rc.3` and `0.4.0-rc.2`.
 
 **Contributing.** Fork → change → `pnpm build` → run `pnpm test` → open a PR against `main`. Small fixes (docs, tests) are welcome without prior discussion; report issues with the DSH version and the exact error.
 
@@ -298,6 +298,7 @@ The project documentation rules live in [`AGENTS.md`](../../AGENTS.md). The Chin
 - [Settings-page support footer: implementation and verification record (2026-12-30)](../testing/settings-support-footer-20261230.md)
 - [Switching slider styles with keyboard shortcuts: implementation and verification record (2026-12-30)](../testing/style-shortcuts-20261230.md)
 - [v0.10.0 release verification record (GitHub push / Release / npm, 2026-12-30)](../testing/release-v0.10.0-20261230.md)
+- [DSH 0.4.0-rc.2 adaptation record (development baseline / type contracts / CI / real host, 2026-12-30)](../testing/adaptation-dsh-0.4.0-rc.2-20261230.md)
 
 ### Promo film
 

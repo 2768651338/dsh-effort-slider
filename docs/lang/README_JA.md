@@ -19,7 +19,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.9.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.10.1-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -88,15 +88,15 @@
 
 | 項目 | 値 |
 | --- | --- |
-| DSH バージョン | **0.3.0-rc.1**（`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`）。開発用の型は 0.3.0-rc.1 に固定。Windows で隔離した実 `dsh web` プロファイルにより検証 |
-| 動作しない | DSH ≤ 0.1.5 — v0.4.0 は 0.2.0 で導入された `SettingsForms` settings サービスを対象とします（DSH 0.1.5 には v0.3.0 を使用。v0.2.5 以前はさらに `@deepseek-ai/dsh-client-runtime` を import しますが、このパッケージは 0.1.1-rc.2 以降に削除されました）。**v0.9.0 は DSH 0.2.x 非対応です。v0.5.2 のままにしてください。** |
+| DSH バージョン | **`>=0.3.0-rc.1 <0.4.1-0`**（`engines.dsh` 一致）：DSH `0.3.x` と `0.4.0-rc.x` を対象。実ホスト `0.3.0-rc.1`・`0.3.0-rc.3`・`0.4.0-rc.2` で全 E2E が合格。開発用の型は `0.4.0-rc.2` に固定（公式 `ctx.shortcuts` サービスの契約検証を含む）。Windows で隔離した実 `dsh web` プロファイルにより検証 |
+| 非対応 | DSH ≤ `0.2.x`（DSH 0.2.x は `v0.5.2` のままにしてください）、未検証の `0.4.1-alpha.x` および `>=0.5.0` のプレリリース版。DSH は `includePrerelease: true` で `engines.dsh` を評価するため、`<0.4.1-0` は `0.4.1-alpha.x` を除外します |
 | インストール機構 | `dsh plugin --profile web add`（バンドルパッチ + ホスト/ブラウザの 2 半区） |
 | 依存 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）と `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）。ホスト側：`ctx.llm`、`ctx.settings`（`SettingsForms`） |
 | クライアントのモジュール要求 | プラットフォーム基盤（`react` / `react-dom/client` / `react/jsx-runtime`）以外なし — DSH の import はすべて型のみで、バンドル時に消去されます |
 
 ## インストール / アンインストール
 
-> **v0.10.0 について：** DSH `>=0.3.0-rc.1 <0.4.1-0`（DSH `0.3.x` と `0.4.0-rc.x` / `0.4.0`）に対応します。npm パッケージと GitHub インストールは同じ `lib/` ビルド成果物を含みます（`dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.0`、新機能の詳細は[中国語主版](../../README.md)・[英語版](README_EN.md)を参照）。
+> **v0.10.1 について：** DSH `>=0.3.0-rc.1 <0.4.1-0`（DSH `0.3.x` と `0.4.0-rc.x` / `0.4.0`）に対応します。npm パッケージと GitHub インストールは同じ `lib/` ビルド成果物を含みます（`dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.1`、新機能の詳細は[中国語主版](../../README.md)・[英語版](README_EN.md)を参照）。
 
 ```sh
 # 現在利用可能：GitHub からインストール（lib/ のビルド成果物はコミット済み、ローカルビルド不要）
@@ -203,7 +203,7 @@ test/                      host.spec.mjs ホスト単体 + host-apply.spec.mjs +
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js（ホスト半区）+ lib/client.js（ブラウザ半区）
-pnpm typecheck   # tsc --noEmit（@deepseek-ai/* 0.3.0-rc.1）
+pnpm typecheck   # tsc --noEmit（@deepseek-ai/* 0.4.0-rc.2）
 pnpm test        # パッケージ名、再現可能なビルド、供給の純ロジック
 pnpm test:live   # 実際の DSH とブラウザー（Chromium が必要。Windows は Edge）
 ```
@@ -215,9 +215,9 @@ pnpm test:live   # 実際の DSH とブラウザー（Chromium が必要。Windo
 | `host.spec.mjs` | 純ロジック：方言 → ワイヤマッピング、供給パッチ生成、冪等性 |
 | `package-config.spec.mjs` | 実際の bundle YAML からパッケージ名を確認 |
 | `build-determinism.mjs` | 異なるディレクトリで生成した成果物をバイト単位で比較 |
-| `live-profile.spec.mjs` | `DSH_TEST_VERSION` で指定した実 DSH 0.3.0-rc.1 に npm パッケージを導入し、実際のマウス・キー操作、保存、ライブ更新を確認 |
+| `live-profile.spec.mjs` | `DSH_TEST_VERSION` で指定した実 DSH（既定 `0.4.0-rc.2`）に npm パッケージを導入し、実際のマウス・キー操作、保存、ライブ更新を確認 |
 
-CI は typecheck、ユニットテスト、ビルド鮮度ゲート、実 DSH 検証ジョブを実行します。実行環境、profile、画像は `output/` に保存し、モデル生成リクエストは送りません。過去のテストダブルはリリース検証に含めません。
+CI は typecheck、ユニットテスト、ビルド鮮度ゲート、実 DSH 検証ジョブを実行します（マトリクス：DSH `0.3.0-rc.1`・`0.3.0-rc.3`・`0.4.0-rc.2`）。実行環境、profile、画像は `output/` に保存し、モデル生成リクエストは送りません。過去のテストダブルはリリース検証に含めません。
 
 **コントリビュート.** Fork → 変更 → `pnpm build` → `pnpm test` を実行 → `main` へ PR。小さな修正（ドキュメント、テスト）は事前相談なしで歓迎します。Issue には DSH バージョンと具体的なエラーを添えてください。
 

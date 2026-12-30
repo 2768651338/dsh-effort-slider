@@ -19,7 +19,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.9.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.10.1-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -87,15 +87,15 @@
 
 | 항목 | 값 |
 | --- | --- |
-| DSH 버전 | **0.3.0-rc.1** (`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`); 개발 타입은 0.3.0-rc.1로 고정; Windows에서 격리된 실제 `dsh web` 프로필로 검증 |
-| 미지원 | DSH ≤ 0.1.5 — v0.4.0은 0.2.0에서 도입된 `SettingsForms` settings 서비스를 대상으로 함（DSH 0.1.5에는 v0.3.0 사용. v0.2.5 이하는 추가로 `@deepseek-ai/dsh-client-runtime`을 import하며 이 패키지는 0.1.1-rc.2 이후 제거됨). **v0.9.0은 DSH 0.2.x를 지원하지 않습니다. v0.5.2에 머무르세요.** |
+| DSH 버전 | **`>=0.3.0-rc.1 <0.4.1-0`** (`engines.dsh` 일치): DSH `0.3.x`와 `0.4.0-rc.x`를 지원합니다. 실제 호스트 `0.3.0-rc.1`, `0.3.0-rc.3`, `0.4.0-rc.2`에서 전체 E2E를 통과했습니다. 개발 타입은 `0.4.0-rc.2`로 고정(공식 `ctx.shortcuts` 서비스 계약 검증 포함); Windows에서 격리된 실제 `dsh web` 프로필로 검증 |
+| 미지원 | DSH ≤ `0.2.x`(DSH 0.2.x는 `v0.5.2`에 머무르세요), 미검증 `0.4.1-alpha.x` 및 `>=0.5.0` 프리릴리스. DSH는 `engines.dsh`를 `includePrerelease: true`로 평가하므로 `<0.4.1-0` 상한이 `0.4.1-alpha.x`를 제외합니다 |
 | 설치 방식 | `dsh plugin --profile web add`（번들 패치 + 호스트/브라우저 더블 하프） |
 | 의존 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）와 `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）. 호스트: `ctx.llm`, `ctx.settings`（`SettingsForms`） |
 | 클라이언트 모듈 요청 | 플랫폼 기반（`react` / `react-dom/client` / `react/jsx-runtime`） 외 없음 — DSH import은 전부 타입 전용이며 번들 시 소거됨 |
 
 ## 설치 / 제거
 
-> **v0.10.0 안내:** DSH `>=0.3.0-rc.1 <0.4.1-0`（DSH `0.3.x` 및 `0.4.0-rc.x` / `0.4.0`）과 호환됩니다. npm 패키지와 GitHub 설치는 동일한 `lib/` 빌드 산출물을 포함합니다（`dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.0`，새 기능은 [중국어](../../README.md) / [영어](README_EN.md) 문서 참조）.
+> **v0.10.1 안내:** DSH `>=0.3.0-rc.1 <0.4.1-0`（DSH `0.3.x` 및 `0.4.0-rc.x` / `0.4.0`）과 호환됩니다. npm 패키지와 GitHub 설치는 동일한 `lib/` 빌드 산출물을 포함합니다（`dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.1`，새 기능은 [중국어](../../README.md) / [영어](README_EN.md) 문서 참조）.
 
 ```sh
 # 현재 사용 가능: GitHub에서 설치（lib/ 빌드 산출물이 커밋되어 있어 로컬 빌드 불필요）
@@ -202,7 +202,7 @@ test/                      host.spec.mjs 호스트 단위 + host-apply.spec.mjs 
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js（호스트 측） + lib/client.js（브라우저 측）
-pnpm typecheck   # tsc --noEmit（@deepseek-ai/* 0.3.0-rc.1）
+pnpm typecheck   # tsc --noEmit（@deepseek-ai/* 0.4.0-rc.2）
 pnpm test        # 패키지 이름, 재현 가능한 빌드, 순수 프로비저닝 로직
 pnpm test:live   # 실제 DSH와 브라우저 (Chromium 설치 필요; Windows는 Edge 사용)
 ```
@@ -214,9 +214,9 @@ pnpm test:live   # 실제 DSH와 브라우저 (Chromium 설치 필요; Windows�
 | `host.spec.mjs` | 순수 로직: 다이얼렉트 → 와이어 매핑, 프로비저닝 패치 생성, 멱등성 |
 | `package-config.spec.mjs` | 실제 bundle YAML의 패키지 이름 검증 |
 | `build-determinism.mjs` | 서로 다른 경로에서 빌드한 산출물을 바이트 단위로 비교 |
-| `live-profile.spec.mjs` | `DSH_TEST_VERSION`으로 지정한 실제 DSH 0.3.0-rc.1에 npm 패키지를 설치하고 실제 마우스/키보드 조작, 저장, 실시간 설정 변경 검증 |
+| `live-profile.spec.mjs` | `DSH_TEST_VERSION`으로 지정한 실제 DSH(기본 `0.4.0-rc.2`)에 npm 패키지를 설치하고 실제 마우스/키보드 조작, 저장, 실시간 설정 변경 검증 |
 
-CI는 typecheck, 단위 테스트, 빌드 신선도 게이트, 실제 DSH 검증 작업을 실행합니다. 실행 환경, profile, 스크린샷은 `output/`에 저장하며 모델 생성 요청은 보내지 않습니다. 기존 테스트 더블은 릴리스 검증에서 제외합니다.
+CI는 typecheck, 단위 테스트, 빌드 신선도 게이트, 실제 DSH 검증 작업을 실행합니다(매트릭스: DSH `0.3.0-rc.1`, `0.3.0-rc.3`, `0.4.0-rc.2`). 실행 환경, profile, 스크린샷은 `output/`에 저장하며 모델 생성 요청은 보내지 않습니다. 기존 테스트 더블은 릴리스 검증에서 제외합니다.
 
 **기여.** Fork → 수정 → `pnpm build` → `pnpm test` 실행 → `main`으로 PR. 사소한 수정（문서, 테스트）은 사전 협의 없이 환영합니다. 이슈에는 DSH 버전과 구체적 오류를 첨부하세요.
 

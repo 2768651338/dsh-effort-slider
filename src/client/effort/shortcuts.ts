@@ -6,6 +6,8 @@
 
 export type EffortShortcutModifier = 'primary' | 'control' | 'alt' | 'shift' | 'meta'
 
+export type EffortShortcutRegion = 'page' | 'editable' | 'terminal'
+
 /** 与 DSH ShortcutBinding 结构一致：物理 code + 精确修饰键集合。 */
 export interface EffortShortcutBinding {
   readonly code: string
@@ -36,7 +38,7 @@ export interface EffortShortcutCommand {
   readonly label: () => string
   readonly aliases: readonly string[]
   readonly defaults: Readonly<Partial<Record<EffortShortcutProfile, EffortShortcutBinding>>>
-  readonly regions: readonly string[]
+  readonly regions: readonly EffortShortcutRegion[]
   readonly modals: readonly string[]
   resolve(context: EffortShortcutContext): EffortShortcutResolution
 }

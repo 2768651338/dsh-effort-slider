@@ -15,7 +15,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.10.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.10.1-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -114,7 +114,7 @@
 
 | 项目 | 值 |
 | --- | --- |
-| DSH 版本 | **`>=0.3.0-rc.1 <0.4.1-0`**（`engines.dsh` 一致）：覆盖 DSH `0.3.x` 与 `0.4.0-rc.x`；已在 `0.3.0-rc.1`、`0.3.0-rc.3`、`0.4.0-rc.2` 三个真实宿主上跑通全量 E2E。范围内其余版本（含正式 `0.4.0`）按同一代码路径理论兼容但未逐一实测；开发类型固定 0.3.0-rc.1，Windows 上以隔离的真实 `dsh web` profile 验收 |
+| DSH 版本 | **`>=0.3.0-rc.1 <0.4.1-0`**（`engines.dsh` 一致）：覆盖 DSH `0.3.x` 与 `0.4.0-rc.x`；已在 `0.3.0-rc.1`、`0.3.0-rc.3`、`0.4.0-rc.2` 三个真实宿主上跑通全量 E2E。范围内其余版本（含正式 `0.4.0`）按同一代码路径理论兼容但未逐一实测；开发类型固定 0.4.0-rc.2（含官方 `ctx.shortcuts` 服务契约校验），Windows 上以隔离的真实 `dsh web` profile 验收 |
 | 不支持范围 | DSH ≤ `0.2.x`（DSH 0.2.x 请停留在 `v0.5.2`）、未验证的 `0.4.1-alpha.x` 及 `>=0.5.0` 预发布版本；DSH 用 `includePrerelease: true` 评估 `engines.dsh`，`<0.4.1-0` 的上界会排除 `0.4.1-alpha.x` |
 | 安装机制 | `dsh plugin --profile web add`（bundle patch + 双半区） |
 | 依赖 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）与 `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）；宿主：`ctx.llm`、`ctx.settings`（`SettingsForms`） |
@@ -122,11 +122,11 @@
 
 ## 安装 / 卸载
 
-> **v0.10.0 发布状态：** 源码已推送到 GitHub `main`（tag `v0.10.0`），GitHub Release `v0.10.0` 与 npm `@txc2768651338/dsh-effort-slider@0.10.0`（`latest`）均已发布。本版本兼容 DSH `0.3.x` 与 `0.4.0-rc.x`，已在真实隔离宿主 `0.3.0-rc.1`、`0.3.0-rc.3`、`0.4.0-rc.2` 上跑通全量 E2E；Electron 桌面端与正式 `0.4.0` 未单独实测。npm 包、GitHub 安装与本地构建产物共用同一版本号与 `lib/` 构建产物；安装后均需重启 DSH 并刷新一次页面。
+> **v0.10.1 安装说明：** 本版本为 DSH 0.4.0-rc.2 适配版本：开发依赖升至 0.4.0-rc.2 配套版本、CI 矩阵与类型契约纳入 0.4.0-rc.2，运行时行为与 v0.10.0 一致（设置页版本号更新为 v0.10.1）。兼容 DSH `0.3.x` 与 `0.4.0-rc.x`（`engines.dsh` = `>=0.3.0-rc.1 <0.4.1-0`），已在真实隔离宿主 `0.3.0-rc.1`、`0.3.0-rc.3`、`0.4.0-rc.2` 跑通全量 E2E；Electron 桌面端与正式 `0.4.0` 未单独实测。npm 包、GitHub 安装与本地构建产物共用同一版本号与 `lib/` 构建产物；安装后均需重启 DSH 并刷新一次页面。
 
 ```sh
 # npm（推荐，固定版本）
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.0
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.1
 
 # 或直接从 GitHub 安装（lib/ 构建产物已提交，无需本地构建）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
@@ -269,11 +269,11 @@ test/                      host.spec.mjs 宿主单测 + host-apply.spec.mjs + cl
 ```sh
 pnpm install
 pnpm build       # tsdown → lib/index.js（宿主半区）+ lib/client.js（浏览器半区）
-pnpm typecheck   # tsc --noEmit，对 @deepseek-ai/* 0.3.0-rc.1 校验
+pnpm typecheck   # tsc --noEmit，对 @deepseek-ai/* 0.4.0-rc.2 校验（含官方快捷键服务契约）
 pnpm test        # 包名一致性、跨目录构建一致性、供给纯逻辑
 pnpm exec playwright install chromium # 未安装 Chromium 时执行一次；Windows 默认使用 Edge
-pnpm test:live   # 在真实 DSH 0.3.0-rc.1 安装 npm 打包产物并操作界面
-# 通过 DSH_TEST_VERSION 指定宿主版本；v0.5.2 是 0.2.x 的最后一个版本。
+pnpm test:live   # 在真实 DSH 0.4.0-rc.2 安装 npm 打包产物并操作界面
+# 通过 DSH_TEST_VERSION 指定宿主版本（CI 矩阵覆盖 0.3.0-rc.1、0.3.0-rc.3、0.4.0-rc.2）；v0.5.2 是 0.2.x 的最后一个版本。
 ```
 
 `test/` 验证层次：
@@ -283,9 +283,9 @@ pnpm test:live   # 在真实 DSH 0.3.0-rc.1 安装 npm 打包产物并操作界�
 | `package-config.spec.mjs` | 使用 YAML / TypeScript 解析 bundle 和实际 JavaScript，核对唯一工厂、带 scope 的分发包名与 prepack 构建校验 |
 | `build-determinism.mjs` | 在两个测试工作目录构建原样源码，逐字节对比三份产物 |
 | `host.spec.mjs` | 纯逻辑：方言 → 线级映射、供给补丁生成、幂等 |
-| `live-profile.spec.mjs` | 启动由 `DSH_TEST_VERSION` 指定的官方 DSH 0.3.0-rc.1、通过 CLI 安装实际 npm 打包产物，在 Edge/Chromium 中验证带 scope 的客户端启动、鼠标/键盘 OFF/MAX 落盘、拖动期间面板不被外部点击误关、外部点击/Esc 关闭、刷新恢复、窄屏布局和即时方言更新；设置 `DSH_TEST_COINSTALL=1` 可同时安装另一个无 scope 的滑块包 |
+| `live-profile.spec.mjs` | 启动由 `DSH_TEST_VERSION` 指定的官方 DSH（默认 0.4.0-rc.2）、通过 CLI 安装实际 npm 打包产物，在 Edge/Chromium 中验证带 scope 的客户端启动、鼠标/键盘 OFF/MAX 落盘、拖动期间面板不被外部点击误关、外部点击/Esc 关闭、刷新恢复、窄屏布局和即时方言更新；设置 `DSH_TEST_COINSTALL=1` 可同时安装另一个无 scope 的滑块包 |
 
-CI 运行 typecheck、单元测试、构建新鲜度门禁和真实 DSH 验收任务。Windows 测试运行时、独立 profile、截图和报告保存在 `E:\Codex\Workspace\dsh-effort-slider-20261101`，进程临时目录为 `E:\Codex\Temp`；其它平台使用被忽略的 `output/`。可通过 `DSH_TEST_WORKSPACE` 指定测试工作目录。真实验收覆盖配置、模型目录和会话选择，不发送模型生成请求；历史替身测试不纳入发布验证。`npm pack` 和发布都会执行 `prepack`，重新构建并校验实际产物。
+CI 运行 typecheck、单元测试、构建新鲜度门禁和真实 DSH 验收任务，矩阵覆盖 DSH `0.3.0-rc.1`、`0.3.0-rc.3`、`0.4.0-rc.2`。Windows 测试运行时、独立 profile、截图和报告保存在 `E:\Codex\Workspace\dsh-effort-slider-20261101`，进程临时目录为 `E:\Codex\Temp`；其它平台使用被忽略的 `output/`。可通过 `DSH_TEST_WORKSPACE` 指定测试工作目录。真实验收覆盖配置、模型目录和会话选择，不发送模型生成请求；历史替身测试不纳入发布验证。`npm pack` 和发布都会执行 `prepack`，重新构建并校验实际产物。
 
 热更新桥接会检测 DSH 0.2.1 内部的 HMR 事务上下文，在排队前退出该异步上下文；实际写入仍使用带修订号校验的公开设置 API 及其独占队列。真实测试通过 `DSH_TEST_VERSION` 读取宿主版本；v0.6.0 在 0.3.0-rc.1 上验证了拖动隔离与外部点击关闭，0.2.x 宿主保持 v0.5.2 的实现。
 
@@ -301,6 +301,7 @@ CI 运行 typecheck、单元测试、构建新鲜度门禁和真实 DSH 验收�
 - [设置页底部项目支持栏：实施与验证记录（2026-12-30）](docs/testing/settings-support-footer-20261230.md)
 - [快捷键切换滑块样式：实施与验证记录（2026-12-30）](docs/testing/style-shortcuts-20261230.md)
 - [v0.10.0 发布验证记录（GitHub 推送 / Release / npm，2026-12-30）](docs/testing/release-v0.10.0-20261230.md)
+- [DSH 0.4.0-rc.2 适配验证记录（开发基线 / 类型契约 / CI / 真实宿主，2026-12-30）](docs/testing/adaptation-dsh-0.4.0-rc.2-20261230.md)
 
 ### 宣传片
 
