@@ -78,6 +78,11 @@ assert(ownStyle !== null && ownStyle.dataset.pluginCss === scopedCssId, 'CSS inj
 assert(legacyStyle.isConnected && legacyStyle.textContent === '.legacy-effort-sentinel{color:red}', 'legacy unscoped style tag is left for its owner untouched')
 const originalCss = ownStyle.textContent
 assert(originalCss !== legacyStyle.textContent && originalCss.includes('.'), 'scoped style contains its own stylesheet')
+assert(!originalCss.includes('[data-slider-style]')
+  && originalCss.includes('[data-effort-visual-variant]'),
+  'shared compact-variant --v-* rules are scoped by data-effort-visual-variant, never by bare data-slider-style')
+assert(originalCss.includes('data-slider-style=aurora') && originalCss.includes('data-slider-style=origami'),
+  'each added appearance keeps its own data-slider-style rules')
 ownStyle.textContent = '/* stale HMR copy */'
 registered.factory(requireStub)
 assert(ownStyle.textContent === originalCss, 'hot reevaluation refreshes the existing scoped style tag')
@@ -151,7 +156,8 @@ assert(window.getComputedStyle(panel).position === 'absolute', 'panel resolves p
 const rowSpans = row.querySelectorAll('span')
 const valueSpanRef = { current: rowSpans[1] }
 const trigger = document.querySelector('button[aria-haspopup="menu"]')
-const triggerEffort = trigger?.querySelectorAll('span')[1]
+const triggerDirectSpans = Array.from(trigger?.children ?? []).filter((child) => child.tagName === 'SPAN' && (child.textContent ?? '').trim().length > 0)
+const triggerEffort = triggerDirectSpans[triggerDirectSpans.length - 1]
 if (panel !== null) {
   assert((panel.textContent ?? '').includes('Effort'), 'panel shows Effort label')
   assert((panel.textContent ?? '').includes('Ultracode'), 'status shows current effort Ultracode')
@@ -185,6 +191,8 @@ if (panel !== null) {
   const hintText = panel.querySelector('[role="tooltip"]')?.textContent ?? ''
   assert(hintText.includes('routes.p1') && hintText.includes('方言'), 'help hint names the current route and the dialect config (P3-2)')
   assert(hintText.includes('debugReport'), 'help hint points at the debugReport trace (P3-2)')
+  assert(hintText.includes('生效方言 effort（来源：默认方言）') && hintText.includes('推理供给已开启') && hintText.includes('诊断报告已关闭'),
+    'help hint appends live provisioning facts from the runtime config refs')
   assert(helpBtn?.getAttribute('aria-expanded') === 'true', 'help button reports expanded state (P3-2)')
   helpBtn?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
   await new Promise((resolve) => setTimeout(resolve, 30))
@@ -593,6 +601,8 @@ if (panel8 !== null) {
   await new Promise((resolve) => setTimeout(resolve, 30))
   const hint8 = panel8.querySelector('[role="tooltip"]')?.textContent ?? ''
   assert(hint8.includes('routes.p1') && hint8.includes('dialect') && !/[\u4e00-\u9fff]/.test(hint8), 'en help hint names route + dialect config with no Chinese leak (P3-2)')
+  assert(hint8.includes('effective dialect effort (default)') && hint8.includes('provisioning on') && hint8.includes('debugReport off'),
+    'en help hint appends live provisioning facts')
 }
 disposer8?.()
 document.documentElement.lang = 'zh-CN'
@@ -789,6 +799,10 @@ await pause10(120)
 const firePanel = styleHost?.querySelector('[data-effort-panel="true"]')
 assert(firePanel?.dataset.sliderStyle === 'fire' && firePanel.querySelector('canvas') !== null,
   'default fire style restores its original renderer')
+assert(firePanel?.hasAttribute('data-effort-visual-variant') === false
+  && firePanel?.hasAttribute('data-effort-stage') === false
+  && firePanel?.querySelector('[data-effort-variant-fill="true"]') === null,
+  'fire does not opt into the shared --v-* compact-variant layer')
 // ---- visual compact variants share native range input, ARIA, directory writes and tier feedback ----
 const visualVariants = ['aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass', 'vinyl', 'ink', 'tide', 'origami']
 const setNativeRangeValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
@@ -1367,6 +1381,420 @@ assert(providerDefaultPanel?.querySelector('[aria-label="默认"]') !== null,
 providerDefaultDispose?.()
 await pause10(40)
 
+// ---- 面板排查提示：供给配置引用变化时热更新（路由覆盖 / 默认方言 / 开关 / 诊断报告） ----
+{
+  const runtimeDirectory = createDirectory({
+    current: { provider: 'my-gateway', model: 'm-runtime', reasoningEffort: 'high' },
+    groups: [{ id: 'my-gateway', models: [{ id: 'm-runtime', reasoning: { efforts: [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }], defaultEffort: 'low' } }] }],
+    status: 'ready',
+  })
+  let runtimeEnabled = true
+  let runtimeDefaultDialect = 'effort'
+  let runtimeRoutes = {}
+  let runtimeDebugReport = false
+  const runtimeListeners = new Set()
+  const makeRuntimeRef = (read) => ({
+    get: read,
+    subscribe: (listener) => { runtimeListeners.add(listener); return () => runtimeListeners.delete(listener) },
+  })
+  const enabledRef = makeRuntimeRef(() => runtimeEnabled)
+  const defaultDialectRef = makeRuntimeRef(() => runtimeDefaultDialect)
+  const routesRef = makeRuntimeRef(() => runtimeRoutes)
+  const debugReportRef = makeRuntimeRef(() => runtimeDebugReport)
+  const notifyRuntime = () => { for (const listener of [...runtimeListeners]) listener() }
+  let runtimeDispose = null
+  const runtimeCtx = {
+    get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => runtimeDirectory } : undefined),
+    effect: (fn) => { runtimeDispose = fn() },
+  }
+  exportsObj.apply(runtimeCtx, {
+    sliderStyle: 'fire',
+    enabled: enabledRef,
+    defaultDialect: defaultDialectRef,
+    routes: routesRef,
+    debugReport: debugReportRef,
+  })
+  const runtimeHost = document.querySelector('[data-effort-slider-host]')
+  assert(runtimeHost !== null, 'runtime-config host attached')
+  enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await pause10(120)
+  const runtimePanel = runtimeHost?.querySelector('[data-effort-panel="true"]')
+  const runtimeHelp = runtimePanel?.querySelector('button[aria-label="排查帮助"]')
+  runtimeHelp?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await pause10(40)
+  const readRuntimeHint = () => runtimeHost?.querySelector('[role="tooltip"]')?.textContent ?? ''
+  let runtimeHint = readRuntimeHint()
+  assert(runtimeHint.includes('routes.my-gateway') && runtimeHint.includes('生效方言 effort（来源：默认方言）'),
+    'panel hint resolves the default dialect for the current route')
+  runtimeRoutes = { 'my-gateway': 'deepseek' }
+  runtimeDefaultDialect = 'qwen'
+  notifyRuntime()
+  await pause10(60)
+  runtimeHint = readRuntimeHint()
+  assert(runtimeHint.includes('生效方言 deepseek（来源：路由覆盖）'),
+    'panel hint hot-updates to the route override when a runtime ref changes')
+  runtimeRoutes = {}
+  runtimeEnabled = false
+  runtimeDebugReport = true
+  notifyRuntime()
+  await pause10(60)
+  runtimeHint = readRuntimeHint()
+  assert(runtimeHint.includes('生效方言 qwen（来源：默认方言）') && runtimeHint.includes('推理供给已关闭') && runtimeHint.includes('诊断报告已开启'),
+    'panel hint hot-updates default dialect, provisioning switch and debugReport state')
+  runtimeDispose?.()
+  await pause10(40)
+  assert(document.querySelector('[data-effort-slider-host]') === null && runtimeListeners.size === 0,
+    'runtime host disposal releases every runtime-config ref listener')
+}
+
+// ---- 使用侧效率：DSH ctx.shortcuts 五命令（开合面板、升降档、切换样式）+ 成功写入后的档位记忆 ----
+{
+  // Earlier unknown-language coverage left the shared trigger without an effort label;
+  // restore a real effort trigger for the shortcut target resolution checks.
+  document.querySelector('button[aria-haspopup="menu"]')?.setAttribute('aria-label', '选择模型，当前 m，推理等级 High')
+  const shortcutDirectory = createDirectory({
+    current: { provider: 'p-shortcut', model: 'm-shortcut', reasoningEffort: 'low' },
+    groups: [{ id: 'p-shortcut', models: [
+      { id: 'm-shortcut', reasoning: { efforts: [{ id: 'low', name: 'Low' }, { id: 'medium', name: 'Medium' }, { id: 'high', name: 'High' }], defaultEffort: 'low' } },
+      { id: 'm-default', reasoning: { efforts: [{ id: 'off', name: 'OFF' }, { id: 'low', name: 'Low' }, { id: 'medium', name: 'Medium' }] } },
+    ] }],
+    status: 'ready',
+  })
+  const memoryWrites = []
+  let scStyleCurrent = 'fire'
+  const scStyleListeners = new Set()
+  const scStyleRef = {
+    get: () => scStyleCurrent,
+    subscribe: (listener) => { scStyleListeners.add(listener); return () => scStyleListeners.delete(listener) },
+  }
+  let rejectStyleWrite = false
+  let memorySnapshot = { status: 'ready', writable: true, value: { rememberedEfforts: {} } }
+  const memoryForm = {
+    getSnapshot: () => memorySnapshot,
+    subscribe: () => () => {},
+    set: async (field, value) => {
+      memoryWrites.push([field, value])
+      if (field === 'sliderStyle') {
+        if (rejectStyleWrite) return false
+        scStyleCurrent = value
+        for (const listener of [...scStyleListeners]) listener()
+      }
+      memorySnapshot = { ...memorySnapshot, value: { ...memorySnapshot.value, [field]: value } }
+      return true
+    },
+  }
+  const registeredShortcuts = []
+  const scopedCleanups = new Map()
+  const shortcutsService = {
+    register: (command) => {
+      registeredShortcuts.push(command)
+      return () => {
+        const index = registeredShortcuts.indexOf(command)
+        if (index >= 0) registeredShortcuts.splice(index, 1)
+      }
+    },
+  }
+  const injectStub = (_deps, callback) => {
+    callback({
+      get: (name) => name === 'configForms'
+        ? { get: (ns) => { assert(ns === 'ui-effort-slider', 'memory form uses the plugin Host entry'); return memoryForm } }
+        : name === 'shortcuts' ? shortcutsService : undefined,
+      effect: (fn, label) => {
+        const dispose = fn()
+        if (typeof dispose === 'function') scopedCleanups.set(label, dispose)
+      },
+    })
+    return () => {}
+  }
+  let shortcutDispose = null
+  exportsObj.apply({
+    get: (name) => name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => shortcutDirectory } : undefined,
+    effect: (fn) => { shortcutDispose = fn() },
+    inject: injectStub,
+  }, { sliderStyle: scStyleRef })
+  assert(registeredShortcuts.map((command) => command.id).join(',') === 'dsh-effort-slider.open,dsh-effort-slider.effort-up,dsh-effort-slider.effort-down,dsh-effort-slider.style-next,dsh-effort-slider.style-prev',
+    'client registers open, effort step and style cycle commands through DSH ctx.shortcuts')
+  const [openCommand, upCommand, downCommand, styleNextCommand, stylePrevCommand] = registeredShortcuts
+  assert(JSON.stringify(openCommand.defaults['web:windows']) === JSON.stringify({ code: 'KeyE', modifiers: ['primary', 'alt'] })
+    && JSON.stringify(upCommand.defaults['desktop:windows']) === JSON.stringify({ code: 'BracketRight', modifiers: ['primary', 'alt'] })
+    && JSON.stringify(downCommand.defaults['desktop:windows']) === JSON.stringify({ code: 'BracketLeft', modifiers: ['primary', 'alt'] })
+    && JSON.stringify(styleNextCommand.defaults['web:windows']) === JSON.stringify({ code: 'Period', modifiers: ['primary', 'alt'] })
+    && JSON.stringify(stylePrevCommand.defaults['desktop:macos']) === JSON.stringify({ code: 'Minus', modifiers: ['primary', 'alt'] }),
+    'shortcut default bindings use physical primary+alt keys')
+  assert(openCommand.defaults['web:linux'] === undefined && downCommand.defaults['web:linux'] === undefined
+    && styleNextCommand.defaults['web:linux'] === undefined && stylePrevCommand.defaults['web:linux'] === undefined,
+    'web:linux shortcuts stay unbound because DSH restricts web bindings there')
+  assert(openCommand.regions.join(',') === 'page,editable' && openCommand.modals.length === 0
+    && (openCommand.label().includes('打开 / 收起') || openCommand.label().includes('Open / toggle')),
+    'shortcut command is localized, page-only and modal-free')
+  assert(openCommand.resolve({ region: 'editable', modal: null }).status === 'pass'
+    && upCommand.resolve({ region: 'terminal', modal: null }).status === 'pass'
+    && openCommand.resolve({ region: 'page', modal: 'settings' }).status === 'pass'
+    && styleNextCommand.resolve({ region: 'page', modal: 'settings' }).status === 'pass'
+    && stylePrevCommand.resolve({ region: 'terminal', modal: null }).status === 'pass',
+    'shortcuts resolve to pass inside editable/terminal regions or over a modal')
+  const openResolution = openCommand.resolve({ region: 'page', modal: null })
+  assert(openResolution.status === 'handled', 'open shortcut resolves a target when the effort trigger is present')
+  if (openResolution.status === 'handled') openResolution.run()
+  await pause10(150)
+  const shortcutHost = document.querySelector('[data-effort-slider-host]')
+  const shortcutPanel = shortcutHost?.querySelector('[data-effort-panel="true"]')
+  assert(shortcutPanel !== null && shortcutPanel?.getAttribute('data-slider-style') === 'fire',
+    'open shortcut opens the effort panel anchored to the model trigger')
+  assert(document.activeElement === shortcutPanel?.querySelector('input[type="range"]'),
+    'open shortcut moves keyboard focus onto the slider')
+  assert((document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '').includes('已打开推理强度面板'),
+    'successful open shortcut shows a success toast')
+  const closeResolution = openCommand.resolve({ region: 'page', modal: null })
+  assert(closeResolution.status === 'handled', 'open shortcut resolves toggle-close while the panel is open')
+  if (closeResolution.status === 'handled') closeResolution.run()
+  await pause10(60)
+  assert(shortcutHost?.querySelector('[data-effort-panel="true"]') === null, 'open shortcut toggles the panel closed')
+  assert((document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '').includes('已收起推理强度面板'),
+    'successful close shortcut replaces the toast with close confirmation')
+  const waitShortcutEffort = async (expected) => {
+    const deadline = Date.now() + 2000
+    while (shortcutDirectory.store.getSnapshot().current?.reasoningEffort !== expected && Date.now() < deadline) await pause10(10)
+    return shortcutDirectory.store.getSnapshot().current?.reasoningEffort === expected
+  }
+  const runStep = async (command) => {
+    const resolution = command.resolve({ region: 'page', modal: null })
+    if (resolution.status === 'handled') resolution.run()
+    return resolution.status
+  }
+  assert(await runStep(upCommand) === 'handled' && await waitShortcutEffort('medium'),
+    'effort-up shortcut advances from low to medium through directory.select')
+  const upSelection = shortcutDirectory.selections.at(-1)
+  assert(upSelection?.provider === 'p-shortcut' && upSelection?.model === 'm-shortcut' && upSelection?.reasoningEffort === 'medium',
+    'shortcut write keeps provider/model and only changes reasoningEffort')
+  await pause10(40)
+  assert(memoryWrites.at(-1)?.[0] === 'rememberedEfforts'
+    && JSON.stringify(memoryWrites.at(-1)?.[1]) === JSON.stringify({ 'p-shortcut': { 'm-shortcut': 'medium' } }),
+    'successful shortcut commit records the model effort memory through ConfigForm')
+  assert((document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '').includes('已升一档：Medium'),
+    'successful effort-up shortcut shows a toast naming the new level')
+  assert(await runStep(upCommand) === 'handled' && await waitShortcutEffort('high'), 'effort-up shortcut advances to high')
+  const selectionsAtTop = shortcutDirectory.selections.length
+  assert(await runStep(upCommand) === 'pass' && shortcutDirectory.selections.length === selectionsAtTop,
+    'effort-up shortcut does nothing at the top boundary')
+  assert(await runStep(downCommand) === 'handled' && await waitShortcutEffort('medium'), 'effort-down shortcut steps back to medium')
+  assert(await runStep(downCommand) === 'handled' && await waitShortcutEffort('low'), 'effort-down shortcut steps back to low')
+  const selectionsAtBottom = shortcutDirectory.selections.length
+  assert(await runStep(downCommand) === 'pass' && shortcutDirectory.selections.length === selectionsAtBottom,
+    'effort-down shortcut does nothing at the bottom boundary')
+  shortcutDirectory.set({ ...shortcutDirectory.store.getSnapshot(), current: { provider: 'p-shortcut', model: 'm-default' } })
+  assert(await runStep(upCommand) === 'handled' && await waitShortcutEffort('low'),
+    'effort-up from the provider-default placeholder selects the first non-OFF level')
+  assert(await runStep(downCommand) === 'handled' && await waitShortcutEffort('off'),
+    'effort-down from low returns to OFF')
+  shortcutDirectory.set({ ...shortcutDirectory.store.getSnapshot(), current: { provider: 'p-shortcut', model: 'm-shortcut', reasoningEffort: 'low' } })
+  const originalShortcutSelect = shortcutDirectory.select
+  shortcutDirectory.select = async () => ({ ok: false, error: { code: 'E_SHORTCUT', message: 'simulated rejection' } })
+  const selectionsAtReject = shortcutDirectory.selections.length
+  assert(await runStep(upCommand) === 'handled', 'effort-up shortcut still resolves before a rejected write')
+  await pause10(80)
+  assert(shortcutDirectory.selections.length === selectionsAtReject && shortcutDirectory.store.getSnapshot().current?.reasoningEffort === 'low',
+    'rejected shortcut write is contained and the applied effort stays unchanged')
+  shortcutDirectory.select = originalShortcutSelect
+  // ---- 快捷键切换滑块样式：循环顺序、面板实时联动、native 可切回、连按队列与失败回退 ----
+  const waitScStyle = async (expected) => {
+    const deadline = Date.now() + 2000
+    while (scStyleCurrent !== expected && Date.now() < deadline) await pause10(10)
+    return scStyleCurrent === expected
+  }
+  const waitShortcutToast = async (text) => {
+    const deadline = Date.now() + 2000
+    while (!(document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '').includes(text) && Date.now() < deadline) await pause10(10)
+    return (document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '').includes(text)
+  }
+  assert(await runStep(styleNextCommand) === 'handled' && await waitScStyle('claude'),
+    'style-next shortcut advances fire to claude and persists sliderStyle')
+  assert(memoryWrites.at(-1)?.[0] === 'sliderStyle' && memoryWrites.at(-1)?.[1] === 'claude'
+    && await waitShortcutToast('已切换滑块样式：矩阵滑块'),
+    'successful style shortcut writes sliderStyle and shows the style name in toast')
+  // Open panel in claude, then switch via shortcut to native: panel switches live and closes on native.
+  assert(await runStep(openCommand) === 'handled' && await (async () => {
+    const deadline = Date.now() + 1500
+    while (document.querySelector('[data-effort-panel="true"]') === null && Date.now() < deadline) await pause10(10)
+    return document.querySelector('[data-effort-panel="true"]') !== null
+  })(), 'panel opens for live style-switch verification')
+  assert(await runStep(styleNextCommand) === 'handled' && await waitScStyle('native'),
+    'style-next advances claude to native in the settings card order')
+  assert(document.querySelector('[data-effort-slider-host]')?.getAttribute('data-slider-style') === 'native'
+    && document.querySelector('[data-effort-panel="true"]') === null
+    && await waitShortcutToast('已切换滑块样式：DSH 原生'),
+    'switching to native via shortcut hides custom panel and announces the native style')
+  assert(openCommand.resolve({ region: 'page', modal: null }).status === 'pass',
+    'open-panel shortcut stays inactive in native style')
+  assert(await runStep(styleNextCommand) === 'handled' && await waitScStyle('ripple'),
+    'style-next shortcut still works in native style and switches out of it to ripple')
+  // Wrap-around: prev from ripple back to native then to claude... use 15 steps to verify full cycle set.
+  const visitedStyles = new Set(['ripple'])
+  for (let i = 0; i < 15; i++) {
+    const expectedIndex = (['fire', 'claude', 'native', 'ripple', 'codex', 'aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass', 'vinyl', 'ink', 'tide', 'origami'].indexOf(scStyleCurrent) + 1) % 15
+    const expected = ['fire', 'claude', 'native', 'ripple', 'codex', 'aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass', 'vinyl', 'ink', 'tide', 'origami'][expectedIndex]
+    assert(await runStep(styleNextCommand) === 'handled' && await waitScStyle(expected),
+      `style-next cycle step ${i + 1} reaches ${expected}`)
+    visitedStyles.add(scStyleCurrent)
+  }
+  assert(visitedStyles.size === 15 && scStyleCurrent === 'ripple',
+    '15 consecutive style-next presses visit all fifteen styles once and return to the starting style')
+  // Rapid double trigger without awaiting must serialize into two distinct steps.
+  const burstPrev = stylePrevCommand.resolve({ region: 'page', modal: null })
+  const burstNext = styleNextCommand.resolve({ region: 'page', modal: null })
+  assert(burstPrev.status === 'handled' && burstNext.status === 'handled')
+  if (burstPrev.status === 'handled') burstPrev.run()
+  if (burstNext.status === 'handled') burstNext.run()
+  await pause10(120)
+  const lastBurstWrites = memoryWrites.filter(([field]) => field === 'sliderStyle').slice(-2).map(([, value]) => value)
+  assert(scStyleCurrent === 'ripple' && JSON.stringify(lastBurstWrites) === JSON.stringify(['native', 'ripple'])
+    && await waitShortcutToast('已切换滑块样式：涟漪矩阵'),
+    'rapid prev+next shortcut presses queue deterministically into native then ripple without losing a press')
+  // Rejected write leaves real style unchanged and rolls back the queue cursor.
+  rejectStyleWrite = true
+  const toastBeforeReject = document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? ''
+  assert(await runStep(styleNextCommand) === 'handled')
+  await pause10(60)
+  assert(scStyleCurrent === 'ripple'
+    && (document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '') === toastBeforeReject,
+    'rejected style shortcut write keeps the applied style and shows no success toast')
+  rejectStyleWrite = false
+  assert(await runStep(stylePrevCommand) === 'handled' && await waitScStyle('native'),
+    'after a rejected write the next shortcut computes from the actual applied style')
+  memorySnapshot = { ...memorySnapshot, writable: false }
+  assert(styleNextCommand.resolve({ region: 'page', modal: null }).status === 'pass',
+    'style shortcut resolves to pass when the settings form is read-only')
+  memorySnapshot = { ...memorySnapshot, writable: true }
+  scopedCleanups.get('ui-effort-slider: shortcuts')?.()
+  assert(registeredShortcuts.length === 0, 'disposing the shortcut registration removes all five commands')
+  shortcutDispose?.()
+  assert(document.querySelector('[data-effort-slider-host]') === null
+    && document.querySelector('[data-effort-slider-toast-host]') === null,
+    'shortcut host and toast host are removed by the plugin disposer')
+}
+
+// ---- 使用侧效率：模型档位记忆建议（通用面板 / Claude / Codex）与默认清除 ----
+{
+  const makeMemoryForm = () => {
+    const writes = []
+    let snapshot = { status: 'ready', writable: true, value: {} }
+    return {
+      writes,
+      form: {
+        getSnapshot: () => snapshot,
+        subscribe: () => () => {},
+        set: async (field, value) => {
+          writes.push([field, value])
+          snapshot = { ...snapshot, value: { ...snapshot.value, [field]: value } }
+          return true
+        },
+      },
+    }
+  }
+  const makeMemoryCtx = (directory, style, rememberedEfforts, form) => {
+    const cleanups = new Map()
+    let dispose = null
+    exportsObj.apply({
+      get: (name) => name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => directory } : undefined,
+      effect: (fn) => { dispose = fn() },
+      inject: (_deps, callback) => {
+        callback({
+          get: (name) => name === 'configForms' ? { get: () => form } : undefined,
+          effect: (fn, label) => {
+            const cleanup = fn()
+            if (typeof cleanup === 'function') cleanups.set(label, cleanup)
+          },
+        })
+        return () => {}
+      },
+    }, { sliderStyle: style, rememberedEfforts })
+    return { dispose, cleanups }
+  }
+
+  const fireDirectory = createDirectory({
+    current: { provider: 'p-mem', model: 'm-mem' },
+    groups: [{ id: 'p-mem', models: [{ id: 'm-mem', reasoning: { efforts: [{ id: 'low', name: 'Low' }, { id: 'medium', name: 'Medium' }, { id: 'high', name: 'High' }], defaultEffort: 'low' } }] }],
+    status: 'ready',
+  })
+  const fireMemory = makeMemoryForm()
+  const fireRuntime = makeMemoryCtx(fireDirectory, 'fire', { 'p-mem': { 'm-mem': 'high' } }, fireMemory.form)
+  enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await pause10(120)
+  const fireMemHost = document.querySelector('[data-effort-slider-host]')
+  const fireMemPanel = fireMemHost?.querySelector('[data-effort-panel="true"]')
+  const fireChip = fireMemPanel?.querySelector('[data-effort-memory-suggestion="true"]')
+  assert(fireChip?.textContent === '上次：High' && (fireChip?.getAttribute('title') ?? '').includes('沿用上次档位：High'),
+    'generic panel shows the one-click remembered effort suggestion when the session has no explicit effort')
+  fireChip?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await pause10(120)
+  assert(fireDirectory.store.getSnapshot().current?.reasoningEffort === 'high'
+    && fireDirectory.selections.at(-1)?.provider === 'p-mem' && fireDirectory.selections.at(-1)?.model === 'm-mem',
+    'clicking the memory suggestion applies the remembered effort through directory.select')
+  await pause10(60)
+  assert(fireMemPanel?.querySelector('[data-effort-memory-suggestion="true"]') === null,
+    'memory suggestion disappears once an explicit effort is applied')
+  const fireMemRange = fireMemPanel?.querySelector('input[type="range"]')
+  if (fireMemRange !== null && fireMemRange !== undefined) {
+    setNativeRangeValue.call(fireMemRange, '0')
+    fireMemRange.dispatchEvent(new window.Event('input', { bubbles: true }))
+    await pause10(60)
+    fireMemRange.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true }))
+    await pause10(140)
+  }
+  assert(fireDirectory.store.getSnapshot().current?.reasoningEffort === 'low', 'committed slider change writes low to the shared directory')
+  const fireMemoryWrite = fireMemory.writes.filter(([field]) => field === 'rememberedEfforts').at(-1)
+  assert(fireMemoryWrite !== undefined && JSON.stringify(fireMemoryWrite[1]) === JSON.stringify({ 'p-mem': { 'm-mem': 'low' } }),
+    'confirming a new explicit effort records it as the model memory')
+  fireRuntime.dispose?.()
+  await pause10(40)
+
+  const clearDirectory = createDirectory({
+    current: { provider: 'p-clear', model: 'm-clear' },
+    groups: [{ id: 'p-clear', models: [{ id: 'm-clear', reasoning: { efforts: [{ id: 'low', name: 'Low' }, { id: 'medium', name: 'Medium' }, { id: 'high', name: 'High' }] } }] }],
+    status: 'ready',
+  })
+  const clearMemory = makeMemoryForm()
+  const clearRuntime = makeMemoryCtx(clearDirectory, 'claude', { 'p-clear': { 'm-clear': 'high' } }, clearMemory.form)
+  enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await pause10(120)
+  const clearPanelHost = document.querySelector('[data-effort-slider-host]')
+  const clearPanel = clearPanelHost?.querySelector('[data-effort-panel="true"]')
+  const claudeMemoryChip = clearPanel?.querySelector('[data-effort-memory-suggestion="true"]')
+  assert(claudeMemoryChip?.textContent === '上次：High', 'Claude-style header also surfaces the memory suggestion')
+  claudeMemoryChip?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await pause10(120)
+  assert(clearDirectory.store.getSnapshot().current?.reasoningEffort === 'high', 'Claude-style memory suggestion applies the remembered effort')
+  await pause10(50)
+  const defaultChip = [...(clearPanel?.querySelectorAll('button') ?? [])].find((button) => button.textContent === '默认')
+  defaultChip?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await pause10(140)
+  assert(clearDirectory.store.getSnapshot().current?.reasoningEffort === undefined, 'choosing provider default clears the explicit session effort')
+  const clearWrite = clearMemory.writes.filter(([field]) => field === 'rememberedEfforts').at(-1)
+  assert(clearWrite !== undefined && JSON.stringify(clearWrite[1]) === '{}',
+    'resetting to provider default clears the model memory through ConfigForm')
+  clearRuntime.dispose?.()
+  await pause10(40)
+
+  const codexDirectory = createDirectory({
+    current: { provider: 'p-codex', model: 'm-codex' },
+    groups: [{ id: 'p-codex', models: [{ id: 'm-codex', reasoning: { efforts: [{ id: 'low', name: 'Low' }, { id: 'medium', name: 'Medium' }, { id: 'high', name: 'High' }] } }] }],
+    status: 'ready',
+  })
+  const codexMemory = makeMemoryForm()
+  const codexRuntime = makeMemoryCtx(codexDirectory, 'codex', { 'p-codex': { 'm-codex': 'medium' } }, codexMemory.form)
+  enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await pause10(140)
+  const codexHost = document.querySelector('[data-effort-slider-host]')
+  const codexPanel = codexHost?.querySelector('[data-effort-panel="true"]')
+  const codexChip = codexPanel?.querySelector('[data-effort-memory-suggestion="true"]')
+  assert(codexChip?.textContent === '上次：Medium', 'Codex-style card surfaces the memory suggestion')
+  codexChip?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await pause10(140)
+  assert(codexDirectory.store.getSnapshot().current?.reasoningEffort === 'medium', 'Codex-style memory suggestion applies the remembered effort')
+  codexRuntime.dispose?.()
+  await pause10(40)
+}
+
 // ---- DSH Settings page: visible entry, localized copy, ConfigForm saves and disposal ----
 let settingsSnapshot = { status: 'ready', value: { sliderStyle: 'claude' }, writable: true }
 const settingsFormListeners = new Set()
@@ -1409,6 +1837,71 @@ const settingsConfigForms = {
     return () => { whileServedDisposed = true; activeServedCleanup?.() }
   },
 }
+// Shortcut catalog/edit stub used by the settings page UI & real adapter.
+const settingsShortcutCatalogListeners = new Set()
+const settingsShortcutEdits = []
+const settingsShortcutRecording = []
+const shortcutDefaultBindings = {
+  'dsh-effort-slider.open': { code: 'KeyE', modifiers: ['control', 'alt'] },
+  'dsh-effort-slider.effort-up': { code: 'BracketRight', modifiers: ['control', 'alt'] },
+  'dsh-effort-slider.effort-down': { code: 'BracketLeft', modifiers: ['control', 'alt'] },
+  'dsh-effort-slider.style-next': { code: 'Period', modifiers: ['control', 'alt'] },
+  'dsh-effort-slider.style-prev': { code: 'Minus', modifiers: ['control', 'alt'] },
+}
+const shortcutKeycap = (code) => ({ KeyE: 'E', KeyK: 'K', KeyB: 'B', Equal: '=', BracketRight: ']', BracketLeft: '[', Period: '.', Minus: '-', Comma: ',' })[code] ?? code
+// Mirror DSH presentBinding().keys on Windows: literal '+' separator tokens are
+// already part of the returned array, e.g. ['Ctrl', '+', 'Alt', '+', '='].
+const shortcutFormatBinding = (binding) => {
+  if (binding === null) return []
+  const labels = binding.modifiers.map((modifier) => ({ control: 'Ctrl', meta: 'Win', alt: 'Alt', shift: 'Shift' })[modifier] ?? modifier)
+  const caps = [...labels, shortcutKeycap(binding.code)]
+  return caps.flatMap((label, index) => index === 0 ? [label] : ['+', label])
+}
+const settingsShortcutEntries = () => [
+  ['dsh-effort-slider.open', '打开 / 收起推理强度面板'],
+  ['dsh-effort-slider.effort-up', '推理强度升一档'],
+  ['dsh-effort-slider.effort-down', '推理强度降一档'],
+  ['dsh-effort-slider.style-next', '切换到下一种滑块样式'],
+  ['dsh-effort-slider.style-prev', '切换到上一种滑块样式'],
+].map(([id, label]) => ({ id, label, keys: shortcutFormatBinding(shortcutDefaultBindings[id]), binding: shortcutDefaultBindings[id], modified: false, conflicts: [], issue: null }))
+let settingsShortcutCatalog = settingsShortcutEntries()
+let settingsShortcutRevision = 1
+const notifySettingsShortcutCatalog = () => { for (const listener of [...settingsShortcutCatalogListeners]) listener() }
+const settingsShortcutService = {
+  runtime: 'desktop',
+  catalog: {
+    getSnapshot: () => settingsShortcutCatalog,
+    subscribe: (listener) => { settingsShortcutCatalogListeners.add(listener); return () => settingsShortcutCatalogListeners.delete(listener) },
+  },
+  config: {
+    getSnapshot: () => ({ status: 'ready', revision: settingsShortcutRevision, error: null }),
+    subscribe: () => () => {},
+  },
+  register: () => () => {},
+  describeBinding: (binding) => {
+    if (binding === null) return { binding: null, keys: [], issue: null, conflicts: [] }
+    if (binding.modifiers.length === 0) return { binding, keys: [], issue: 'modifier-required', conflicts: [] }
+    const canonical = (value) => JSON.stringify({ code: value.code, modifiers: [...value.modifiers].sort() })
+    const conflicts = settingsShortcutCatalog.filter((row) => row.binding !== null && canonical(row.binding) === canonical(binding)).map((row) => row.id)
+    return { binding, keys: shortcutFormatBinding(binding), issue: null, conflicts }
+  },
+  edit: async (edit, revision) => {
+    settingsShortcutEdits.push([edit, revision])
+    settingsShortcutRevision += 1
+    settingsShortcutCatalog = settingsShortcutCatalog.map((entry) => {
+      if (edit.type === 'set' && edit.id === entry.id) {
+        return { ...entry, binding: edit.binding, keys: shortcutFormatBinding(edit.binding), modified: true }
+      }
+      if (edit.type === 'reset' && edit.id === entry.id) {
+        return { ...entry, binding: shortcutDefaultBindings[entry.id], keys: shortcutFormatBinding(shortcutDefaultBindings[entry.id]), modified: false }
+      }
+      return entry
+    })
+    notifySettingsShortcutCatalog()
+    return { status: 'saved', snapshot: { status: 'ready', revision: settingsShortcutRevision, error: null } }
+  },
+  recording: async (active) => { settingsShortcutRecording.push(active) },
+}
 const settingsInjectedDeps = []
 const settingsEffectCleanups = new Map()
 const settingsCtx = {
@@ -1420,7 +1913,7 @@ const settingsCtx = {
   inject: (deps, callback) => {
     settingsInjectedDeps.push(deps)
     callback({
-      get: (name) => (name === 'slots' ? settingsSlots : name === 'configForms' ? settingsConfigForms : undefined),
+      get: (name) => (name === 'slots' ? settingsSlots : name === 'configForms' ? settingsConfigForms : name === 'shortcuts' ? settingsShortcutService : undefined),
       effect: (fn, label) => {
         const dispose = fn()
         if (typeof dispose === 'function') settingsEffectCleanups.set(label, dispose)
@@ -1430,8 +1923,8 @@ const settingsCtx = {
   },
 }
 exportsObj.apply(settingsCtx, { sliderStyle: styleRef })
-assert(JSON.stringify(settingsInjectedDeps) === JSON.stringify([['slots', 'configForms']]),
-  'client waits for the official Settings slot and ConfigForm services')
+assert(JSON.stringify(settingsInjectedDeps) === JSON.stringify([['slots', 'configForms'], ['configForms'], ['shortcuts']]),
+  'client waits for the official Settings slot, shares its ConfigForm for memory, and injects shortcuts')
 assert(typeof whileServedCallback === 'function',
   'client registers with configForms.whileServed instead of assuming the page is already served')
 whileServedCallback()
@@ -1447,7 +1940,7 @@ assert(slotRegistration?.options.inject()?.form === settingsForm,
 const settingsContainer = document.createElement('div')
 document.body.appendChild(settingsContainer)
 const settingsRoot = ReactDOMClient.createRoot(settingsContainer)
-settingsRoot.render(React.createElement(slotRegistration.component, { form: slotRegistration.options.inject().form }))
+settingsRoot.render(React.createElement(slotRegistration.component, slotRegistration.options.inject()))
 await pause10(100)
 assert(settingsContainer.querySelector('[data-effort-settings="true"]')?.getAttribute('data-current-style') === 'claude',
   'settings page surfaces the persisted Claude choice')
@@ -1460,6 +1953,45 @@ assert(!settingsText.includes('Claude'), 'settings page does not expose the reti
 assert(settingsContainer.querySelector('[data-effort-settings="true"]')?.className.length > 0
   && settingsContainer.querySelector('legend')?.textContent?.length > 0,
   'settings page renders its scoped stylesheet and a labelled fieldset')
+const expectedPluginVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
+const supportFooter = settingsContainer.querySelector('[data-effort-support-footer="true"]')
+const supportLinks = [...(supportFooter?.querySelectorAll('a') ?? [])]
+assert(supportFooter !== null
+  && supportFooter === settingsContainer.querySelector('[data-effort-settings="true"]')?.lastElementChild,
+  'settings page renders the support footer at the very bottom of the page')
+assert(supportFooter?.textContent?.includes('点个 Star ⭐')
+  && supportFooter.textContent.includes('遇到问题？提 issue ↗')
+  && supportFooter.textContent.includes(`v${expectedPluginVersion}`)
+  && !supportFooter.textContent.includes('__EFFORT_SLIDER_VERSION__'),
+  'support footer shows the localized Star/issue links and the exact package.json version')
+assert(supportLinks.length === 2
+  && supportLinks[0].getAttribute('href') === 'https://github.com/2768651338/dsh-effort-slider'
+  && supportLinks[1].getAttribute('href') === 'https://github.com/2768651338/dsh-effort-slider/issues'
+  && supportLinks.every((link) => link.getAttribute('target') === '_blank'
+    && (link.getAttribute('rel') ?? '').includes('noopener')
+    && (link.getAttribute('rel') ?? '').includes('noreferrer'))
+  && supportFooter.querySelector('nav')?.getAttribute('aria-label') === '项目支持',
+  'support footer links point to this repository and Issues with safe new-tab attributes')
+const initialEnabled = settingsContainer.querySelector('[data-effort-setting="enabled"] input[role="switch"]')
+const initialDebug = settingsContainer.querySelector('[data-effort-setting="debugReport"] input[role="switch"]')
+const initialDialect = settingsContainer.querySelector('[data-effort-setting="defaultDialect"] select')
+assert(initialEnabled?.checked === true && initialDebug?.checked === false,
+  'provisioning switches reflect Host defaults when ConfigForm omits those fields')
+assert((settingsContainer.querySelector('[data-effort-provisioning-notice="true"]')?.textContent ?? '').includes('如果不了解这些设置，请保持默认不要动'),
+  'provisioning section warns users who do not understand the settings to keep the defaults')
+assert(JSON.stringify([...(initialDialect?.options ?? [])].map((option) => option.value))
+  === JSON.stringify(['effort', 'deepseek', 'openrouter', 'together', 'zai', 'qwen', 'string-thinking', 'ant-ling']),
+  'default dialect select offers all eight wire dialects in Host order')
+assert((settingsContainer.querySelector('[data-effort-setting="defaultDialect"]')?.textContent ?? '').includes('reasoning_effort'),
+  'dialect effect hint explains the selected default dialect')
+const initialDiagnostics = settingsContainer.querySelector('[data-effort-diagnostic-text="true"]')?.textContent ?? ''
+assert(initialDiagnostics.includes('[dsh-effort-slider] 诊断摘要')
+  && initialDiagnostics.includes('滑块样式 (sliderStyle): claude')
+  && initialDiagnostics.includes('推理供给 (enabled): 已开启')
+  && initialDiagnostics.includes('默认线方言 (defaultDialect): effort')
+  && initialDiagnostics.includes('路由覆盖 (routes): （无）')
+  && initialDiagnostics.includes('诊断报告 (debugReport): 已关闭'),
+  'settings page renders a diagnostics summary from the saved configuration')
 const fireSetting = settingsContainer.querySelector('input[type="radio"][value="fire"]')
 fireSetting?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 await pause10(100)
@@ -1493,6 +2025,324 @@ settingsContainer.querySelector('input[type="radio"][value="claude"]')?.dispatch
 await pause10(100)
 assert(settingsContainer.querySelector('[role="alert"]')?.textContent?.includes('没有保存成功'),
   'rejected ConfigForm save shows an assertive error without changing the selected style')
+
+// ---- 设置页：供给配置四项控件写入 ConfigForm ----
+failSettingsSave = false
+const notifySettings = () => { for (const listener of [...settingsFormListeners]) listener() }
+const setNativeValue = (element, value) => {
+  const isSelect = element.tagName === 'SELECT'
+  const proto = isSelect ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype
+  const setter = Object.getOwnPropertyDescriptor(proto, 'value').set
+  // ReactDOM is imported before jsdom globals exist here, so text inputs take
+  // its legacy fallback: track focusin, then detect value changes on keyup.
+  if (!isSelect) element.dispatchEvent(new window.Event('focusin', { bubbles: true }))
+  setter.call(element, value)
+  element.dispatchEvent(new window.Event(isSelect ? 'change' : 'keyup', { bubbles: true }))
+  element.dispatchEvent(new window.Event('change', { bubbles: true }))
+}
+const findSettingsButton = (text) => [...settingsContainer.querySelectorAll('button')].find((button) => button.textContent?.trim() === text)
+const readSettingsDiagnostics = () => settingsContainer.querySelector('[data-effort-diagnostic-text="true"]')?.textContent ?? ''
+const clickSettings = (element) => element?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+
+// ---- 设置页：快捷键列表 + 录制 / 冲突 / 恢复默认 / 解绑（走 DSH shortcuts.edit）----
+const shortcutKeysText = (id) => settingsContainer.querySelector(`[data-effort-shortcut-keys="${id}"]`)?.textContent ?? ''
+const shortcutRow = (id) => settingsContainer.querySelector(`[data-effort-shortcut-row="${id}"]`)
+const shortcutRowButtons = (id) => [...(shortcutRow(id)?.querySelectorAll('button') ?? [])]
+assert(settingsContainer.querySelectorAll('[data-effort-shortcut-row]').length === 5,
+  'settings page lists all five registered effort and style shortcuts')
+assert(shortcutKeysText('dsh-effort-slider.open').includes('Ctrl + Alt + E')
+  && shortcutKeysText('dsh-effort-slider.effort-up').includes('Ctrl + Alt + ]')
+  && shortcutKeysText('dsh-effort-slider.effort-down').includes('Ctrl + Alt + [')
+  && shortcutKeysText('dsh-effort-slider.style-next').includes('Ctrl + Alt + .')
+  && shortcutKeysText('dsh-effort-slider.style-prev').includes('Ctrl + Alt + -'),
+  'shortcut section shows the current catalog keycaps')
+assert(!shortcutKeysText('dsh-effort-slider.open').includes('+ +')
+  && !shortcutKeysText('dsh-effort-slider.effort-down').includes('+ +'),
+  'Windows catalog separator tokens render without duplicate plus signs')
+const settingsKeydown = (init) => {
+  const event = new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+  window.dispatchEvent(event)
+  return event
+}
+// Style-row conflict naming uses the localized row label of the conflicting style command.
+clickSettings(shortcutRowButtons('dsh-effort-slider.style-next')[0])
+await pause10(40)
+const editsBeforeStyleConflict = settingsShortcutEdits.length
+settingsKeydown({ key: '-', code: 'Minus', ctrlKey: true, altKey: true })
+await pause10(80)
+assert(settingsShortcutEdits.length === editsBeforeStyleConflict
+  && (settingsContainer.querySelector('[data-effort-settings-section="shortcuts"] [role="alert"]')?.textContent ?? '').includes('与其它命令冲突：切换到上一种滑块样式'),
+  'recording a style binding conflicting with style-prev is blocked and names the style row')
+settingsKeydown({ key: 'Escape', code: 'Escape' })
+await pause10(40)
+assert(!shortcutKeysText('dsh-effort-slider.style-next').includes('请按下新的组合键'),
+  'Escape exits recording on the style-next shortcut row')
+clickSettings(shortcutRowButtons('dsh-effort-slider.open')[0])
+await pause10(40)
+assert(shortcutKeysText('dsh-effort-slider.open').includes('请按下新的组合键')
+  && settingsShortcutRecording.at(-1) === true,
+  'record button enters capture mode and enables the desktop recording bridge')
+const recordEvent = settingsKeydown({ key: 'K', code: 'KeyK', ctrlKey: true, shiftKey: true })
+await pause10(100)
+assert(recordEvent.defaultPrevented && settingsShortcutEdits.at(-1)?.[0]?.type === 'set'
+  && settingsShortcutEdits.at(-1)?.[0]?.id === 'dsh-effort-slider.open'
+  && JSON.stringify(settingsShortcutEdits.at(-1)?.[0]?.binding) === JSON.stringify({ code: 'KeyK', modifiers: ['control', 'shift'] })
+  && settingsShortcutEdits.at(-1)?.[1] === 1,
+  'recorded key combination is validated and saved through shortcuts.edit with the current revision')
+assert(shortcutKeysText('dsh-effort-slider.open').includes('Ctrl + Shift + K')
+  && shortcutKeysText('dsh-effort-slider.open').includes('已自定义')
+  && settingsShortcutRecording.at(-1) === false,
+  'shortcut row updates keycaps/custom badge and releases the recording bridge')
+clickSettings(shortcutRowButtons('dsh-effort-slider.open')[0])
+await pause10(40)
+const editsBeforeShortcutConflict = settingsShortcutEdits.length
+const conflictShortcutEvent = settingsKeydown({ key: ']', code: 'BracketRight', ctrlKey: true, altKey: true })
+await pause10(80)
+assert(conflictShortcutEvent.defaultPrevented && settingsShortcutEdits.length === editsBeforeShortcutConflict
+  && (settingsContainer.querySelector('[data-effort-settings-section="shortcuts"] [role="alert"]')?.textContent ?? '').includes('与其它命令冲突：推理强度升一档'),
+  'conflicting shortcut is blocked locally and names the conflicting command')
+const invalidShortcutEvent = settingsKeydown({ key: 'b', code: 'KeyB' })
+await pause10(60)
+assert(invalidShortcutEvent.defaultPrevented && settingsShortcutEdits.length === editsBeforeShortcutConflict
+  && (settingsContainer.querySelector('[data-effort-settings-section="shortcuts"] [role="alert"]')?.textContent ?? '').includes('这个组合键不可用'),
+  'modifier-less shortcut is rejected locally by describeBinding')
+const escapeShortcutEvent = settingsKeydown({ key: 'Escape', code: 'Escape' })
+await pause10(40)
+assert(escapeShortcutEvent.defaultPrevented
+  && !shortcutKeysText('dsh-effort-slider.open').includes('请按下新的组合键')
+  && settingsContainer.querySelector('[data-effort-settings-section="shortcuts"] [role="alert"]') === null,
+  'Escape cancels shortcut recording and clears its error')
+clickSettings(shortcutRowButtons('dsh-effort-slider.open')[1])
+await pause10(80)
+assert(settingsShortcutEdits.at(-1)?.[0]?.type === 'reset' && settingsShortcutEdits.at(-1)?.[0]?.id === 'dsh-effort-slider.open'
+  && shortcutKeysText('dsh-effort-slider.open').includes('Ctrl + Alt + E')
+  && !shortcutKeysText('dsh-effort-slider.open').includes('已自定义'),
+  'restore default resets the shortcut keycaps and clears the custom badge')
+clickSettings(shortcutRowButtons('dsh-effort-slider.effort-down')[2])
+await pause10(80)
+assert(settingsShortcutEdits.at(-1)?.[0]?.type === 'set' && settingsShortcutEdits.at(-1)?.[0]?.binding === null
+  && shortcutKeysText('dsh-effort-slider.effort-down').includes('未绑定')
+  && shortcutKeysText('dsh-effort-slider.effort-down').includes('已自定义'),
+  'unbind clears keycaps and marks the command customized')
+clickSettings(shortcutRowButtons('dsh-effort-slider.open')[0])
+await pause10(40)
+settingsKeydown({ key: '=', code: 'Equal', ctrlKey: true, altKey: true })
+await pause10(100)
+assert(shortcutKeysText('dsh-effort-slider.open').includes('Ctrl + Alt + =')
+  && !shortcutKeysText('dsh-effort-slider.open').includes('+ +'),
+  'Windows catalog separator tokens render Ctrl + Alt + = compactly without duplicate plus signs')
+
+const debugSwitch = settingsContainer.querySelector('[data-effort-setting="debugReport"] input[role="switch"]')
+clickSettings(debugSwitch)
+await pause10(100)
+assert(savedStyles.at(-1)?.[0] === 'debugReport' && savedStyles.at(-1)?.[1] === true && debugSwitch?.checked === true,
+  'debugReport switch saves the boolean through ConfigForm')
+assert(readSettingsDiagnostics().includes('诊断报告 (debugReport): 已开启'),
+  'diagnostics summary follows the saved debugReport value')
+
+const enabledSwitch = settingsContainer.querySelector('[data-effort-setting="enabled"] input[role="switch"]')
+clickSettings(enabledSwitch)
+await pause10(100)
+assert(savedStyles.at(-1)?.[0] === 'enabled' && savedStyles.at(-1)?.[1] === false && enabledSwitch?.checked === false,
+  'enabled switch saves false through ConfigForm')
+assert(readSettingsDiagnostics().includes('推理供给 (enabled): 已关闭'),
+  'diagnostics summary follows the saved enabled value')
+
+const dialectSelect = settingsContainer.querySelector('[data-effort-setting="defaultDialect"] select')
+setNativeValue(dialectSelect, 'qwen')
+await pause10(100)
+assert(savedStyles.at(-1)?.[0] === 'defaultDialect' && savedStyles.at(-1)?.[1] === 'qwen' && dialectSelect?.value === 'qwen',
+  'default dialect select saves qwen through ConfigForm')
+assert((settingsContainer.querySelector('[data-effort-setting="defaultDialect"]')?.textContent ?? '').includes('enable_thinking'),
+  'dialect effect hint follows the saved default dialect')
+assert(readSettingsDiagnostics().includes('默认线方言 (defaultDialect): qwen'),
+  'diagnostics summary follows the saved default dialect')
+
+clickSettings(findSettingsButton('新增路由覆盖'))
+await pause10(60)
+let routeRows = [...settingsContainer.querySelectorAll('[data-effort-route-row="true"]')]
+assert(routeRows.length === 1, 'add route override appends one editable row')
+const savedBeforeInvalidRoutes = savedStyles.length
+clickSettings(findSettingsButton('保存覆盖'))
+await pause10(60)
+assert(savedStyles.length === savedBeforeInvalidRoutes
+  && (settingsContainer.querySelector('[data-effort-setting="routes"] [role="alert"]')?.textContent ?? '').includes('路由名不能为空'),
+  'empty route name is rejected locally without writing ConfigForm')
+
+setNativeValue(settingsContainer.querySelector('[data-effort-route-row="true"] input[type="text"]'), '  my-gateway  ')
+await pause10(30)
+setNativeValue(settingsContainer.querySelector('[data-effort-route-row="true"] select'), 'deepseek')
+await pause10(60)
+assert((settingsContainer.querySelector('[data-effort-setting="routes"]')?.textContent ?? '').includes('有未保存的修改'),
+  'edited route draft is flagged as unsaved')
+clickSettings(findSettingsButton('保存覆盖'))
+await pause10(120)
+assert(savedStyles.at(-1)?.[0] === 'routes'
+  && JSON.stringify(savedStyles.at(-1)?.[1]) === JSON.stringify({ 'my-gateway': 'deepseek' }),
+  'route override saves trimmed route names and selected dialect as one routes object')
+assert(readSettingsDiagnostics().includes('路由覆盖 (routes): my-gateway=deepseek'),
+  'diagnostics summary includes the saved route override')
+
+clickSettings(findSettingsButton('新增路由覆盖'))
+await pause10(60)
+routeRows = [...settingsContainer.querySelectorAll('[data-effort-route-row="true"]')]
+assert(routeRows.length === 2, 'a second route row can be added')
+setNativeValue(routeRows[1].querySelector('input[type="text"]'), ' my-gateway ')
+setNativeValue(routeRows[1].querySelector('select'), 'qwen')
+await pause10(60)
+const savedBeforeDuplicateRoutes = savedStyles.length
+clickSettings(findSettingsButton('保存覆盖'))
+await pause10(60)
+assert(savedStyles.length === savedBeforeDuplicateRoutes
+  && (settingsContainer.querySelector('[data-effort-setting="routes"] [role="alert"]')?.textContent ?? '').includes('路由名重复：my-gateway'),
+  'duplicate route names are rejected locally without writing ConfigForm')
+clickSettings(routeRows[1].querySelector('button'))
+await pause10(60)
+assert(settingsContainer.querySelectorAll('[data-effort-route-row="true"]').length === 1,
+  'removing a route row deletes only that override')
+
+routeRows = [...settingsContainer.querySelectorAll('[data-effort-route-row="true"]')]
+setNativeValue(routeRows[0].querySelector('input[type="text"]'), 'temp-gateway')
+await pause10(60)
+clickSettings(findSettingsButton('还原'))
+await pause10(60)
+assert(settingsContainer.querySelector('[data-effort-route-row="true"] input[type="text"]')?.value === 'my-gateway',
+  'revert restores the persisted route draft')
+
+failSettingsSave = true
+routeRows = [...settingsContainer.querySelectorAll('[data-effort-route-row="true"]')]
+setNativeValue(routeRows[0].querySelector('input[type="text"]'), 'edge-gateway')
+await pause10(60)
+clickSettings(findSettingsButton('保存覆盖'))
+await pause10(100)
+assert((settingsContainer.querySelector('[data-effort-settings-section="provisioning"] [role="alert"]')?.textContent ?? '').includes('没有保存成功'),
+  'rejected route save shows an error in the provisioning section')
+assert(settingsContainer.querySelector('[data-effort-route-row="true"] input[type="text"]')?.value === 'edge-gateway',
+  'rejected route save keeps the unsaved draft')
+failSettingsSave = false
+clickSettings(findSettingsButton('保存覆盖'))
+await pause10(120)
+assert(savedStyles.at(-1)?.[0] === 'routes'
+  && JSON.stringify(savedStyles.at(-1)?.[1]) === JSON.stringify({ 'edge-gateway': 'deepseek' }),
+  'retrying the route save succeeds once ConfigForm accepts it')
+assert(readSettingsDiagnostics().includes('路由覆盖 (routes): edge-gateway=deepseek'),
+  'diagnostics summary follows the retried route save')
+
+routeRows = [...settingsContainer.querySelectorAll('[data-effort-route-row="true"]')]
+clickSettings(routeRows[0].querySelector('button'))
+await pause10(60)
+assert(settingsContainer.querySelectorAll('[data-effort-route-row="true"]').length === 0
+  && (settingsContainer.querySelector('[data-effort-setting="routes"]')?.textContent ?? '').includes('尚无路由覆盖'),
+  'removing the last route row shows the empty-override hint')
+clickSettings(findSettingsButton('保存覆盖'))
+await pause10(120)
+assert(savedStyles.at(-1)?.[0] === 'routes' && JSON.stringify(savedStyles.at(-1)?.[1]) === '{}',
+  'clearing all overrides saves an empty routes object')
+assert(readSettingsDiagnostics().includes('路由覆盖 (routes): （无）'),
+  'diagnostics summary reports no overrides after clearing')
+
+failSettingsSave = true
+const enabledAgain = settingsContainer.querySelector('[data-effort-setting="enabled"] input[role="switch"]')
+clickSettings(enabledAgain)
+await pause10(100)
+assert((settingsContainer.querySelector('[data-effort-settings-section="provisioning"] [role="alert"]')?.textContent ?? '').includes('没有保存成功')
+  && enabledAgain?.checked === false,
+  'rejected switch save shows an error and keeps the previous value')
+failSettingsSave = false
+
+settingsSnapshot = { ...settingsSnapshot, writable: false }
+notifySettings()
+await pause10(60)
+const provisioningFieldset = settingsContainer.querySelector('[data-effort-settings-section="provisioning"] fieldset')
+assert(provisioningFieldset?.disabled === true
+  && provisioningFieldset?.contains(settingsContainer.querySelector('[data-effort-setting="enabled"] input'))
+  && provisioningFieldset?.contains(settingsContainer.querySelector('[data-effort-setting="debugReport"] input'))
+  && provisioningFieldset?.contains(settingsContainer.querySelector('[data-effort-setting="defaultDialect"] select'))
+  && findSettingsButton('新增路由覆盖')?.disabled === true,
+  'read-only ConfigForm disables all provisioning controls')
+settingsSnapshot = { ...settingsSnapshot, writable: true }
+notifySettings()
+await pause10(60)
+assert(provisioningFieldset?.disabled === false
+  && findSettingsButton('新增路由覆盖')?.disabled === false,
+  'provisioning controls re-enable when ConfigForm becomes writable again')
+
+settingsSnapshot = {
+  ...settingsSnapshot,
+  value: { ...settingsSnapshot.value, rememberedEfforts: { 'p-mem': { 'm-mem': 'high' }, 'p-other': { 'm-2': 'low' } } },
+}
+notifySettings()
+await pause10(60)
+let memoryRows = [...settingsContainer.querySelectorAll('[data-effort-memory-row="true"]')]
+assert(memoryRows.length === 2
+  && (settingsContainer.querySelector('[data-effort-settings-section="memory"]')?.textContent ?? '').includes('p-mem')
+  && (settingsContainer.querySelector('[data-effort-settings-section="memory"]')?.textContent ?? '').includes('high'),
+  'settings page lists remembered model efforts')
+const savedBeforeMemoryDelete = savedStyles.length
+clickSettings(memoryRows[0].querySelector('button'))
+await pause10(100)
+assert(savedStyles.length === savedBeforeMemoryDelete + 1
+  && savedStyles.at(-1)?.[0] === 'rememberedEfforts'
+  && JSON.stringify(savedStyles.at(-1)?.[1]) === JSON.stringify({ 'p-other': { 'm-2': 'low' } }),
+  'removing one memory entry writes the remaining rememberedEfforts object')
+failSettingsSave = true
+clickSettings(settingsContainer.querySelector('[data-effort-memory-row="true"] button'))
+await pause10(100)
+assert((settingsContainer.querySelector('[data-effort-settings-section="memory"] [role="alert"]')?.textContent ?? '').includes('没有保存成功')
+  && settingsContainer.querySelectorAll('[data-effort-memory-row="true"]').length === 1,
+  'rejected memory removal shows an error and keeps the entry')
+failSettingsSave = false
+const findMemoryClearButton = () => [...(settingsContainer.querySelector('[data-effort-settings-section="memory"]')?.querySelectorAll('button') ?? [])]
+  .find((button) => (button.textContent ?? '').includes('清空全部记忆') || (button.textContent ?? '').includes('确认清空全部记忆'))
+const savedBeforeMemoryClear = savedStyles.length
+clickSettings(findMemoryClearButton())
+await pause10(60)
+assert(savedStyles.length === savedBeforeMemoryClear
+  && (findMemoryClearButton()?.textContent ?? '').includes('确认清空全部记忆'),
+  'first clear-all click only arms confirmation')
+clickSettings(findMemoryClearButton())
+await pause10(100)
+assert(savedStyles.at(-1)?.[0] === 'rememberedEfforts' && JSON.stringify(savedStyles.at(-1)?.[1]) === '{}',
+  'second clear-all click writes an empty memory map')
+assert((settingsContainer.querySelector('[data-effort-settings-section="memory"]')?.textContent ?? '').includes('尚无模型档位记忆'),
+  'memory section shows its empty state after clearing')
+
+let copiedDiagnostics = null
+const previousClipboard = Object.getOwnPropertyDescriptor(window.navigator, 'clipboard')
+Object.defineProperty(window.navigator, 'clipboard', {
+  configurable: true,
+  value: { writeText: async (text) => { copiedDiagnostics = text } },
+})
+clickSettings(findSettingsButton('复制排查信息'))
+await pause10(80)
+assert(copiedDiagnostics !== null && copiedDiagnostics.includes('[dsh-effort-slider] 诊断摘要')
+  && copiedDiagnostics.includes('默认线方言 (defaultDialect): qwen')
+  && copiedDiagnostics.includes('诊断报告 (debugReport): 已开启'),
+  'copy diagnostics writes the current summary to the clipboard')
+assert((settingsContainer.querySelector('[data-effort-diagnostics="true"]')?.textContent ?? '').includes('已复制到剪贴板'),
+  'clipboard success is announced to the user')
+Object.defineProperty(window.navigator, 'clipboard', {
+  configurable: true,
+  value: { writeText: async () => { throw new Error('clipboard denied') } },
+})
+clickSettings(findSettingsButton('复制排查信息'))
+await pause10(80)
+assert((settingsContainer.querySelector('[data-effort-diagnostics="true"]')?.textContent ?? '').includes('无法写入剪贴板'),
+  'clipboard failure offers a manual-copy fallback message')
+if (previousClipboard === undefined) delete window.navigator.clipboard
+else Object.defineProperty(window.navigator, 'clipboard', previousClipboard)
+
+document.documentElement.lang = 'en'
+settingsRoot.render(React.createElement(slotRegistration.component, slotRegistration.options.inject()))
+await pause10(60)
+const enFooter = settingsContainer.querySelector('[data-effort-support-footer="true"]')
+assert(enFooter?.textContent?.includes('Star on GitHub ⭐')
+  && enFooter.textContent.includes('Report an issue ↗')
+  && enFooter.textContent.includes(`v${expectedPluginVersion}`)
+  && enFooter.querySelector('nav')?.getAttribute('aria-label') === 'Project support',
+  'support footer switches to English labels and keeps the package version')
+document.documentElement.lang = 'zh-CN'
+
 settingsRoot.unmount()
 await pause10(40)
 const disposeSettingsPage = settingsEffectCleanups.get('ui-effort-slider: style settings page')

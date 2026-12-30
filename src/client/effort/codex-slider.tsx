@@ -40,6 +40,12 @@ export interface CodexSliderLabels {
   writeFailed: string
 }
 
+export interface CodexMemorySuggestion {
+  label: string
+  title: string
+  onApply: () => void
+}
+
 export interface CodexSliderProps {
   levels: readonly CodexLevel[]
   /** Applied level index, kept in sync with the shared model directory. */
@@ -51,6 +57,8 @@ export interface CodexSliderProps {
   modelName: string
   disabled: boolean
   writeError?: boolean
+  /** 仅在会话未显式设档且有有效记忆时出现的一键沿用建议。 */
+  memorySuggestion?: CodexMemorySuggestion
   labels: CodexSliderLabels
   emptyState?: CodexEmptyState
   /** Persist one level; resolves true only when the directory accepted it. */
@@ -81,7 +89,7 @@ const pointerIndex = (
 
 export function CodexSlider(props: CodexSliderProps): ReactElement {
   const {
-    levels, appliedIndex, resetIndex, contextKey, modelName, disabled, writeError, labels, emptyState,
+    levels, appliedIndex, resetIndex, contextKey, modelName, disabled, writeError, memorySuggestion, labels, emptyState,
     onCommit, onReset, onSelectModel, onGestureStart, onGestureEnd,
   } = props
   const count = levels.length
@@ -330,6 +338,17 @@ export function CodexSlider(props: CodexSliderProps): ReactElement {
               <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M4.5 2.7 7.8 6 4.5 9.3" />
               </svg>
+            </button>
+          )}
+          {memorySuggestion !== undefined && (
+            <button
+              type="button"
+              className={css.memoryChip}
+              data-effort-memory-suggestion="true"
+              title={memorySuggestion.title}
+              onClick={memorySuggestion.onApply}
+            >
+              {memorySuggestion.label}
             </button>
           )}
         </div>

@@ -26,7 +26,7 @@
 
 [功能](#功能) · [兼容性](#兼容性) · [安装 / 卸载](#安装--卸载) · [快速开始](#快速开始) · [配置](#配置) · [权限与数据](#权限与数据) · [工作原理](#工作原理) · [常见问题](#常见问题) · [开发](#开发) · [项目文档](#项目文档)<br>
 
-**演示截图**——以下为既有五种滑块样式（均取最高档）：
+**演示截图**——（均取最高档）：
 
 | `fire` — WebGL 火焰 | `claude` — 矩阵滑块 |
 | --- | --- |
@@ -40,15 +40,11 @@
 | --- |
 | <img src="assets/screenshots/slider-codex.png" alt="codex 样式：最高档的蓝紫流光轨道、星点与紫色绽光" width="360"> |
 
-**十种新增样式实机截图**——浅色主题、最高档；取自隔离 DSH `0.3.0-rc.1` 的真实 Chromium 界面：
-
 | `aurora` — 极光流线 | `pixel` — 像素刻度 | `coral` — 珊瑚暖光 |
 | --- | --- | --- |
 | <img src="assets/screenshots/slider-aurora.png" alt="极光流线：青蓝至紫色渐变轨道与浅色圆钮" width="281"> | <img src="assets/screenshots/slider-pixel.png" alt="像素刻度：像素网格、蓝色分段轨道与方形白色旋钮" width="281"> | <img src="assets/screenshots/slider-coral.png" alt="珊瑚暖光：桃色表面、珊瑚渐变轨道与暖色圆钮" width="281"> |
 | `inset` — 嵌入凹槽 | `orbit` — 轨道环 | `glass` — 玻璃透镜 |
 | <img src="assets/screenshots/slider-inset.png" alt="嵌入凹槽：银灰内嵌轨道与凸起金属旋钮" width="281"> | <img src="assets/screenshots/slider-orbit.png" alt="轨道环：深蓝底卡片、蓝紫节点与环绕光环" width="281"> | <img src="assets/screenshots/slider-glass.png" alt="玻璃透镜：乳白半透明表面、蓝紫粉光管与半透明圆钮" width="281"> |
-
-第二批四款：
 
 | `vinyl` — 黑胶唱片 | `ink` — 水墨朱印 | `tide` — 潮汐波光 |
 | --- | --- | --- |
@@ -56,7 +52,7 @@
 | `origami` — 折纸棱光 | | |
 | <img src="assets/screenshots/slider-origami.png" alt="折纸棱光：柔和纸面、彩纸渐变轨道与风筝形切面旋钮" width="281"> | | |
 
-同组深色主题的真实截图以 `-dark.png` 为后缀保存在 [`assets/screenshots`](assets/screenshots)。键盘操作后截图保留了焦点描边；颜色、构图和动效仍以上述真实宿主验证为准。
+同组深色主题的真实截图以 `-dark.png` 为后缀保存在 [`assets/screenshots`](assets/screenshots)。
 
 
 
@@ -75,15 +71,18 @@
 | ✨ Codex 流光 | 第五种外观（`codex`）：紧凑圆角卡片，浅色白底配中性文字、深色炭灰底配近白文字，普通档为蓝色进度轨；仅当前档位 `id === 'max'` 时渐变为蓝紫流光并点亮 18 颗漂移星点与紫色流动辉光，进入最高档瞬间白色圆钮周围绽出 12 枚粒子。指针拖动仅预览，松手或键盘确认才写入；减少动态效果时保留静态最高档轨道 |
 | 🎨 六种紧凑外观 | `aurora`：青蓝→紫色轨道、玻璃高光与最高档一次扫光；`pixel`：像素网格、方形刻度与旋钮、随档位加速的扫描光；`coral`：珊瑚桃色暖调、带刻度圆钮与确认非默认档位时的双圈波纹；`inset`：随主题切换的内嵌凹槽与凸起金属质感旋钮；`orbit`：固定深空底色的旋转轨道环，最高档提速并展开第二轨道与蓝紫辉光；`glass`：支持背景模糊的磨砂胶囊、蓝紫粉渐变光管与半透明圆钮。六种样式共用原生 range 输入、键盘操作和无障碍语义 |
 | 🎨 四种新外观 | `vinyl`：暖色封套内的琥珀沟槽与迷你黑胶旋钮，扫光随档位加快；`ink`：宣纸细纹、墨迹轨道与朱砂方钮，墨晕柔和呼吸；`tide`：深海青碧轨道、流动浪花高光与海玻璃卵石旋钮，气泡从旋钮旁上浮；`origami`：彩纸折面轨道、风筝切面旋钮与随档位加速的棱光。四款共用原生 range 输入、键盘操作和无障碍语义 |
+| ⚙️ 供给配置与诊断 | 设置页集中配置 `enabled`、`defaultDialect`、`routes`、`debugReport`，并生成可复制的诊断摘要；`fire`、`ripple` 与 10 款紧凑变体的 `?` 排查提示实时显示当前路由、生效方言（含来源）与开关状态 |
+| ⌨️ 官方快捷键与模型档位记忆 | 通过 DSH 官方 `ctx.shortcuts` 注册五个可改绑命令（打开/收起面板、升一档、降一档、下一种滑块样式、上一种滑块样式），并在插件设置页「快捷键」区展示当前键位、支持录制新组合键、恢复默认与解绑（快捷键操作成功后页面底部有轻量 Toast 反馈）；每个模型成功提交的显式档位记入 `rememberedEfforts`，会话未显式设档时面板头部提供「上次：<档位>」一键沿用建议（不自动写入），设置页可查看、删除或清空记忆 |
+| ⭐ 页脚项目支持栏 | 设置页最底部提供「点个 Star · 提 issue」GitHub 新标签页快捷入口（仅在用户点击时跳转，无后台请求）与自动同步 `package.json` 的版本号，随亮暗主题与中英文界面适配 |
 | 🏁 OFF/MAX 刻度 | 首尾档位固定显示 `OFF` / `MAX`，中间档位显示 API 返回名 |
 | 🎨 档位状态 | 档位名实时显示在面板头部并随档位切换颜色/辉光；关闭面板后菜单行与模型座位入口按钮（「模型 · 档位」）同色保持（v0.2.3） |
 | 🌐 通用思考强度 | 未声明 `reasoning` 元数据的第三方模型自动获得通用 5 档刻度；pi-ai 模型自动补写线级字典，**热生效**（v0.2.0） |
 
 只写 `reasoningEffort`，不动模型选择；无多档推理等级的模型显示「当前模型不提供多档推理等级」。
 
-### 通用思考强度（v0.2.0，v0.3.0 简化）
+### 通用思考强度
 
-**任何自定义的第三方模型/提供商都支持思考强度调节，且产生线上实际作用**：
+**任何自定义的第三方模型/提供商都支持思考强度调节，且有实际作用**：
 
 - **线级供给（宿主，pi-ai）**：自动为 `llm-pi-ai` 设置里缺少 `reasoningEfforts` 的自定义模型
   补写 `reasoningEfforts` 字典与 `compat` 线方言（**热生效，无需重启**），由 pi-ai 按方言把档位
@@ -115,21 +114,21 @@
 
 | 项目 | 值 |
 | --- | --- |
-| DSH 版本 | **0.3.0-rc.1**（`engines.dsh` = `>=0.3.0-rc.1 <0.4.0-0`）；开发类型固定 0.3.0-rc.1，Windows 上以隔离的真实 `dsh web` profile 验收 |
-| 不再支持 | DSH ≤ 0.1.5 —— v0.4.0 面向 0.2.0 引入的 `SettingsForms` settings 服务（DSH 0.1.5 请使用 v0.3.0；v0.2.5 及更早还导入了 `@deepseek-ai/dsh-client-runtime`，该包在 0.1.1-rc.2 之后已被移除）。**v0.9.0 不支持 DSH 0.2.x，请停留在 v0.5.2。** |
+| DSH 版本 | **`>=0.3.0-rc.1 <0.4.1-0`**（`engines.dsh` 一致）：覆盖 DSH `0.3.x` 与 `0.4.0-rc.x`；已在 `0.3.0-rc.1`、`0.3.0-rc.3`、`0.4.0-rc.2` 三个真实宿主上跑通全量 E2E，同范围内其余未单独列出的预发布小版本按同一代码路径兼容但未逐一实测；开发类型固定 0.3.0-rc.1，Windows 上以隔离的真实 `dsh web` profile 验收 |
+| 不支持范围 | DSH ≤ `0.2.x`（DSH 0.2.x 请停留在 `v0.5.2`）、未验证的 `0.4.1-alpha.x` 及 `>=0.5.0` 预发布版本；DSH 用 `includePrerelease: true` 评估 `engines.dsh`，`<0.4.1-0` 的上界会排除 `0.4.1-alpha.x` |
 | 安装机制 | `dsh plugin --profile web add`（bundle patch + 双半区） |
 | 依赖 | `ctx.sessions`（`@deepseek-ai/dsh-api-session-controller`）与 `ctx.modelDirectories`（`@deepseek-ai/dsh-client-ui-model-selection`）；宿主：`ctx.llm`、`ctx.settings`（`SettingsForms`） |
 | 客户端模块请求 | 除平台基座（`react` / `react-dom/client` / `react/jsx-runtime`）外无任何请求 —— 所有 DSH import 都是纯类型、打包时被擦除 |
 
 ## 安装 / 卸载
 
-> **v0.9.0 发布状态：** 源码已推送，GitHub `v0.9.0` Release 已发布；npm 发布被当前账号的一次性密码要求以 `EOTP` 拒绝，`0.9.0` **尚未上线 npm**。请先使用下方 GitHub 命令；只有 npm 发布成功并读回后才能使用 `@txc2768651338/dsh-effort-slider@0.9.0` 的 npm 安装命令。
+> **v0.10.0 安装说明：** 本版本兼容 DSH `0.3.x` 与 `0.4.0-rc.x` / `0.4.0`，在 DSH NEXT `0.3.0-rc.3`（桌面版）上同样适用。npm 包、GitHub 安装与本地构建产物共用同一版本号与 `lib/` 构建产物；安装后均需重启 DSH 并刷新一次页面。
 
 ```sh
-# npm（仅在 npm registry 已发布 0.9.0 后）
-dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.9.0
+# npm（推荐，固定版本）
+dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.0
 
-# 当前可用：直接从 GitHub 安装（lib/ 构建产物已提交，无需本地构建）
+# 或直接从 GitHub 安装（lib/ 构建产物已提交，无需本地构建）
 dsh plugin --profile web add github:2768651338/dsh-effort-slider#main
 
 # 或本地构建后从检出目录安装
@@ -162,9 +161,9 @@ DevTools Console 出现 `[effort-slider] intercept row: ...` 表示拦截成功�
 
 | 项目 | 详情 |
 | --- | --- |
-| 插件级选项 | 插件的 profile entry 配置（`enabled` / `sliderStyle` / `defaultDialect` / `routes` / `debugReport`）；DSH 经 SettingsForms 展示 volatile 字段，保存后无需重挂载即生效 |
+| 插件级选项 | 插件的 profile entry 配置（`enabled` / `sliderStyle` / `defaultDialect` / `routes` / `debugReport` / `rememberedEfforts`）；插件设置页可视化配置前五项（滑块样式、推理强度供给开关、默认线方言、路由覆盖表与诊断报告），`rememberedEfforts` 由面板成功提交与设置页「模型档位记忆」区自动维护；DSH 经 SettingsForms 展示 volatile 字段，保存后无需重挂载即生效 |
 | 滑块样式 | `fire`：现有火焰面板（默认）；`native`：DSH 原生等级菜单；`claude`（持久化键名）：现有的主题感知矩阵滑块，保持不变；`ripple`：涟漪矩阵，确认新档时释放切档光环、火花与扫光，最高档展开能量矩阵；`codex`：Codex 流光，按亮/暗主题使用白色或炭灰卡片，普通档蓝色填充，只有明确处于最高档时才点亮蓝紫流光、漂移星点与紫色辉光；`aurora`：青紫渐变光晕；`pixel`：像素网格与方形旋钮；`coral`：珊瑚暖色与圆润旋钮；`inset`：内嵌凹槽与凸起旋钮；`orbit`：轨道环与蓝紫节点；`glass`：磨砂玻璃与半透明高光；`vinyl`：黑胶唱片与琥珀沟槽；`ink`：水墨朱印与宣纸墨晕；`tide`：深海潮汐与上浮气泡；`origami`：纸艺切面与棱光彩带。设置会持久保存，并实时同步到当前页面 |
-| 默认值 | `enabled: true`，`sliderStyle: fire`，`defaultDialect: effort`，`debugReport: false` |
+| 默认值 | `enabled: true`，`sliderStyle: fire`，`defaultDialect: effort`，`routes: {}`，`debugReport: false`，`rememberedEfforts: {}` |
 | 环境变量 | 无自有变量，遵循 DSH 的 `DSH_HOME` 解析 |
 | 敏感项 | 无 — 不读取、不存储任何密钥/令牌/凭据 |
 
@@ -176,7 +175,21 @@ effort-slider:
   routes:
     my-gateway: deepseek # 按路由覆盖
   debugReport: false     # 每轮供给输出明细报告（路由/模型/方言/写入或跳过原因），并以 llm/stream 逐请求追踪档位，均输出到宿主日志
+  rememberedEfforts: {}  # 模型档位记忆（provider → model → 档位 id），由插件自动维护并持久化，默认空
 ```
+
+插件设置页除滑块样式外，还提供「推理供给」与「诊断摘要」两块（「推理供给」区顶部会醒目提示：如果不了解这些设置，请保持默认不要动）：
+
+- `enabled`：推理强度供给开关。关闭后只停止为缺少 reasoning 声明的自定义模型补写档位字典，**不会回滚已写入的档位**（热生效）。
+- `defaultDialect`：默认线方言下拉框，8 种方言均附一句线级效果说明（例如 `qwen` → `enable_thinking`）。线方言只在声明 `api: openai-completions` 的路由上翻译档位。
+- `routes`：路由覆盖表。为个别路由指定不同方言；路由名会去首尾空白、必须非空且不可重复，空表即清空全部覆盖。编辑后需点「保存覆盖」整体写入；保存失败会保留草稿并提示，可点「还原」放弃未保存修改。
+- `debugReport`：诊断报告开关；开启后在宿主日志输出逐模型供给明细与逐请求档位追踪（搜索 `effort-slider: [debug]`）。
+- **诊断摘要**：按当前保存的配置实时生成，展示五项配置当前值，并可用「复制排查信息」复制到问题反馈中（不包含会话内容或凭据）。客户端拿不到宿主侧逐模型供给结果与逐请求日志，因此摘要只陈述当前配置与客户端可见事实，不宣称方言已生效；`fire`、`ripple` 与 10 款紧凑变体的 `?` 排查提示也会显示当前路由、生效方言（含来源）与开关状态，Claude 与 Codex 样式请以设置页诊断摘要为准。
+- **底部项目支持栏**：设置页最底部的无边框微明度横条，左侧为「点个 Star ⭐ · 遇到问题？提 issue ↗」两个 GitHub 链接（点击后在新标签页分别打开本仓库与 Issues，支持键盘 Tab 聚焦与可见焦点环），右侧为当前版本号（构建时由 `tsdown` 从 `package.json` 注入，无需手改前端常量）；文案随中英文界面切换，字重与颜色随亮暗主题适配。链接点击会在浏览器控制台留下 `[effort-slider] support link opened` 记录，无后台预取。
+
+**快捷键与模型档位记忆（使用侧效率）**：插件通过 DSH 官方 `ctx.shortcuts` 注册五个可改绑命令：打开 / 收起推理强度面板（`dsh-effort-slider.open`，默认 `Primary+Alt+E`）、升一档（`dsh-effort-slider.effort-up`，默认 `Primary+Alt+]`）、降一档（`dsh-effort-slider.effort-down`，默认 `Primary+Alt+[`）、下一种滑块样式（`dsh-effort-slider.style-next`，默认 `Primary+Alt+.`）、上一种滑块样式（`dsh-effort-slider.style-prev`，默认 `Primary+Alt+-`）。`Primary` 在 Windows / Linux 为 Ctrl、macOS 为 Command。命令在页面区域与插件面板自身控件（包括聚焦后的滑块）内生效，其它输入框、编辑器、终端与模态层不触发；打开/收起与升/降档命令在 `native` 样式下不接管，但切换滑块样式两个命令在 `native` 下依然生效，方便不打开设置页就切回定制滑块。插件设置页的「快捷键」区列出全部五个命令，展示 DSH 快捷键目录中的当前键位，并可直接「录制快捷键」「恢复默认」或「解绑」——录制时按下新的组合键（Esc 取消），经官方 `shortcuts.edit` 持久化到本机，不依赖 DSH 是否提供快捷键设置页；与其它命令冲突、缺少修饰键或平台不允许的组合会在保存前被拦下并提示冲突命令名称（Web Linux 默认未绑定，受宿主允许的 Web 组合限制）。使用快捷键成功打开/收起面板、升降档或切换样式后，页面底部会弹出一枚不拦截点击的轻量成功 Toast（打开/收起提示、升降档后的新档位名称，或「已切换滑块样式：<样式名>」），约 1.8 秒后自动消失并尊重减少动态效果偏好；鼠标打开面板不弹 Toast。升 / 降档沿当前模型声明档位顺序前进或后退（无显式档位但有模型默认档时从默认档起步；处于「默认」占位时升档选首个非 OFF 档、降档落到 OFF），到边界、目录未就绪、不可路由或写入被拒时不写，写入复用 `directory.select` 且不改变 provider / model。**切换滑块样式**按设置页卡片顺序在 15 种样式间循环（`fire → claude → native → ripple → codex → aurora → pixel → coral → inset → orbit → glass → vinyl → ink → tide → origami → fire`，`style-prev` 反向），首尾相接；写入走与设置页同一个 `configForms` 表单，立即热生效并持久化到 profile：面板打开时会实时换肤，切到 `native` 会自动收起定制面板。快速连按进入串行写入队列（游标先行推进，不丢步也不乱序）；配置表单未就绪、不可写或未注入 `configForms` 时快捷键直接放行不拦截按键；写入被拒或抛错时不弹成功 Toast、只记控制台 `warn` 并保持当前生效样式，后续按键从真实样式重新计算，成功切换同时记录 `console.info` 便于回溯。
+
+**模型档位记忆**（Host Config `rememberedEfforts`，结构 `provider → model → 档位 id`，默认 `{}`，最多 200 个模型）：面板成功提交显式档位后经现有 ConfigForm 写入该模型记忆（拖动中的节流预览不计入，只记松手 / 失焦 / 键盘 / 点击确认与快捷键切档）；选择或重置为「默认」时清除该模型记忆。打开面板时若当前会话没有显式 `reasoningEffort`、记忆档位仍在当前模型可选档位中且不同于模型声明的默认档，头部会显示一枚紧凑的「上次：<档位>」按钮，点击后才写入；**不会自动应用**，避免与用户主动选择的「默认」互相拉扯或静默拉到高成本档。设置页「模型档位记忆」区列出所有条目（provider / model / 档位），可逐条删除或两步确认清空，全部 15 种样式通用；记忆只保存上述三个 id，不保存会话内容或凭据。
 
 在 DSH 的本插件设置表单中选择 **滑块样式**，保存后刷新页面仍保留。原生模式由 DSH 自己展示等级选择；各定制外观共用原有的模型目录与档位写入逻辑。**矩阵滑块**（`claude`）保留既有实现，参考 [dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)（MIT）中的紧凑等级控件，以点阵刻度、竖向胶囊旋钮和填充轨道呈现，跟随 DSH 亮暗主题与减少动态效果设置。
 
@@ -195,9 +208,10 @@ effort-slider:
 | 范围 | 内容 |
 | --- | --- |
 | 文件（读） | 无 — 不读写任何用户文件（设置经 DSH settings 服务） |
-| 网络 | 无自有网络请求 — 面板读写浏览器内的 Model Controller 共享目录，最终 `session.selectModel` 调用复用 DSH 既有连接 |
+| 网络 | 无自有后台网络请求 — 面板读写浏览器内的 Model Controller 共享目录，最终 `session.selectModel` 调用复用 DSH 既有连接；设置页底部 Star / issue 链接仅在用户主动点击时于新标签页打开 GitHub |
 | 凭据 | 永不读取 |
 | 用户数据 | 不读取（不接触会话内容/消息/提示词；仅经共享模型目录读写当前会话的 provider/model/`reasoningEffort`） |
+| 档位记忆 | 仅在插件 DSH 设置项 `rememberedEfforts` 中保存 provider id、模型 id 与档位 id（最多 200 个模型）；不保存会话内容、提示词或凭据 |
 
 ## 工作原理
 
@@ -218,9 +232,12 @@ effort-slider:
 | 模型菜单没有「推理等级」行 | 该模型未声明 reasoning 元数据且宿主供给未生效 — 确认重启过 DSH，并在插件的设置页（其 profile entry 配置）检查 `enabled`；将 `debugReport` 设为 `true` 后到宿主日志查看逐模型供给明细 |
 | 面板显示「当前模型不支持思考强度调节」 | 通用兜底未启用 — 升级到 v0.2.0+ 并重启 |
 | 插件根本没加载（行被标了 `disabled: true`） | 旧构建曾在 `~/.dsh/profiles/web/cordis.patch.yml` 里被关掉；删掉该行再重启 |
-| 拖动后档位不生效 | 检查目标端点的线方言是否匹配（见上方方言表 —— 方言只在 `api: openai-completions` 路由上翻译），或为该路由显式设置 `defaultDialect`。将 `debugReport` 设为 `true` 后，宿主日志覆盖整条可验证链路：逐模型明细精确写出写了什么（或因何跳过）并标注方言不生效的路由；`[debug] request route=… model=… effort=…` 行证明每次调用携带的档位。剩下只有 pi-ai 内部的线上翻译是插件观测不到的。面板的 `?` 按钮复述了这份排查清单 |
+| 拖动后档位不生效 | 先在插件设置页的「诊断摘要」或面板内的 `?` 排查提示（fire、ripple 与 10 款紧凑变体）核对当前路由、生效方言与开关状态；再检查目标端点的线方言是否匹配（见上方方言表 —— 方言只在 `api: openai-completions` 路由上翻译），或为该路由显式设置 `defaultDialect`。将 `debugReport` 设为 `true` 后，宿主日志覆盖整条可验证链路：逐模型明细精确写出写了什么（或因何跳过）并标注方言不生效的路由；`[debug] request route=… model=… effort=…` 行证明每次调用携带的档位。剩下只有 pi-ai 内部的线上翻译是插件观测不到的。面板的 `?` 按钮复述了这份排查清单 |
 | 安装后仍出现另一个滑块 | 由其他维护者维护的无 scope 包 `dsh-effort-slider` 也使用 `ui-effort-slider` 条目和同一 CSS 标签。请在 DSH 插件管理中停用该竞争 bundle，保留 `@txc2768651338/dsh-effort-slider` 启用，然后完整重启 DSH；其安装文件可以保留。同机安装不代表两套滑块可以同时控制同一菜单 |
 | 与其它皮肤插件冲突 | 若同时安装了会拦截「推理等级」行的皮肤（如 dsh-ui-web 系列的 aurora），需将其拦截段禁用，避免双面板 |
+| 快捷键无反应或想改绑 | 在插件设置页的「快捷键」区查看并修改「打开 / 收起推理强度面板」「推理强度升一档 / 降一档」「切换到下一种 / 上一种滑块样式」五个命令：点「录制快捷键」按下新组合（Esc 取消），或点「恢复默认」「解绑」；录制结果经 DSH 官方 `shortcuts.edit` 写入本机快捷键偏好，冲突/缺少修饰键/平台不允许的组合会在保存前提示；默认键位为 `Primary+Alt+E`、`Primary+Alt+]`、`Primary+Alt+[`、`Primary+Alt+.`、`Primary+Alt+-`。输入框、编辑器、终端或模态层打开时按设计不触发；`native` 样式下打开/收起与升/降档不接管（切换样式仍可用，可直接切回定制样式）；Web Linux 默认未绑定，请按宿主允许的组合自行绑定；快捷键写入失败只记控制台 warn 且不改变当前档位或滑块样式 |
+| 面板出现「上次：<档位>」 | 表示当前会话未显式设置档位且该模型有仍有效的档位记忆。点击按钮才应用；选择 / 重置「默认」会清除记忆，也可在设置页「模型档位记忆」逐条删除或两步确认清空；不会自动写入 |
+| 浅色模式下默认「火焰滑块」面板变透明、标题/刻度失掉原配色、`?`/`×` 露出浏览器默认按钮外观，拖动时还可能出现黑色底轨与丢失的圆钮 | 这是 v0.9.0 发布包中的已知问题（紧凑变体共用 `--v-*` 样式误命中同样带有 `data-slider-style` 的 `fire`），已在 **v0.10.0** 正式修复：共享规则改由 `data-effort-visual-variant` 限定，`fire` 恢复其自带的深色紫光卡片（浅色宿主下也保持原设计），其余样式继续各自随主题显示。升级到 `@txc2768651338/dsh-effort-slider@0.10.0` 并刷新/重启宿主即可解决 |
 | 重启后版本仍显示旧版 | `file:` 安装是快照拷贝 — 用 `github:` 安装或重跑 add 后再重启 |
 | 日志在哪 | 宿主错误看 DSH 启动日志（`debugReport: true` 时供给明细与逐请求档位追踪以 `effort-slider: [debug]` 行输出）；客户端错误看浏览器 DevTools（F12）Console（`[effort-slider]` 前缀） |
 
@@ -277,6 +294,18 @@ CI 运行 typecheck、单元测试、构建新鲜度门禁和真实 DSH 验收�
 ## 项目文档
 
 项目文档规范见仓库根目录的 [`AGENTS.md`](AGENTS.md)。中文 `README.md` 是主版本；每次新增用户可见功能、修改配置、调整兼容范围或修复用户可见问题，都必须在同一批变更中同步本 README 及各语言翻译（尤其是英文版 [README_EN.md](docs/lang/README_EN.md)）。每个 GitHub Release 必须同时包含对应的 `## 中文` 和 `## English` 说明，并根据仓库证据核对版本、命令、验证结果与已知限制。
+
+- [设置页供给配置与诊断能力：实施与验证记录（2026-12-30）](docs/testing/settings-diagnostics-20261230.md)
+- [使用侧效率：官方快捷键与模型档位记忆实施及验证记录（2026-12-30）](docs/testing/usage-efficiency-20261230.md)
+- [快捷键设置页内展示与自定义：实施及验证记录（2026-12-30）](docs/testing/shortcut-settings-ui-20261230.md)
+- [设置页底部项目支持栏：实施与验证记录（2026-12-30）](docs/testing/settings-support-footer-20261230.md)
+- [快捷键切换滑块样式：实施与验证记录（2026-12-30）](docs/testing/style-shortcuts-20261230.md)
+
+### 宣传片
+
+《把思考，调到刚刚好。》—— `v0.9.0` 产品宣传片，62.5 秒、1920×1080、30 fps，采用项目方提供的 MP3 配乐（节拍对齐剪辑、淡入淡出与响度归一化）和画面内嵌中文文案。从一次拖动的手感出发，展示默认 WebGL 火焰跟随、三种核心响应、第三方模型的通用思考强度、15 种外观，以及 GitHub 直装流程。
+
+[观看正片](docs/promo/dsh-effort-slider-promo-1080p.mp4) · [海报](docs/promo/dsh-effort-slider-promo-poster.png) · [分镜总览](docs/promo/dsh-effort-slider-promo-storyboard.jpg) · [制作与验收记录](docs/promo/README.md) · [可复现工程归档](docs/promo/dsh-effort-slider-promo-source.zip)
 
 ## 许可证与安全
 

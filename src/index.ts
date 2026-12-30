@@ -80,6 +80,9 @@ export const Config = z.object({
   ]).default(DEFAULT_SLIDER_STYLE).description('滑块样式 / Slider style')),
   defaultDialect: liveField(z.union(DIALECT_KEYS).default('effort')),
   routes: liveField(z.dict(z.union(DIALECT_KEYS)).default({})),
+  // 模型档位记忆：provider -> model -> 最近一次显式档位 id。仅由客户端经 ConfigForm
+  // 读写，Host 不消费；volatile 字段随 DSH 设置持久化并同步给客户端。
+  rememberedEfforts: liveField(z.dict(z.dict(z.string())).default({})),
   // 供给诊断报告（P3-1）：开启后每轮供给输出逐路由逐模型明细（写入了什么/
   // 为何跳过），替代单行计数。明细行数与模型数成正比，默认关闭平衡日志噪音。
   debugReport: liveField(z.boolean().default(false)),
@@ -93,6 +96,7 @@ interface EffortSliderConfig {
   sliderStyle: SliderStyle
   defaultDialect: WireDialect
   routes: Record<string, WireDialect>
+  rememberedEfforts: Record<string, Record<string, string>>
   debugReport: boolean
 }
 
@@ -137,6 +141,7 @@ export function apply(ctx: Context, config?: ConfigInput): void {
     sliderStyle: readValue(config?.sliderStyle, DEFAULT_SLIDER_STYLE),
     defaultDialect: readValue(config?.defaultDialect, 'effort'),
     routes: { ...readValue(config?.routes, {}) },
+    rememberedEfforts: { ...readValue(config?.rememberedEfforts, {}) },
     debugReport: readValue(config?.debugReport, false),
   })
   let disposed = false

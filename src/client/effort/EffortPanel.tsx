@@ -11,6 +11,13 @@ import { rippleTier } from './ripple-fx.ts'
 import { useWebglFire } from './useWebglFire.ts'
 import { effortWriter, snapshotOf, type DirectorySelection, type DirectoryState, type EffortLevel, type ModelDirectoryLike } from './directory.ts'
 import { CODEX_PANEL_W, PANEL_W, THUMB_W } from './metrics.ts'
+import {
+  DEFAULT_RUNTIME_CONFIG,
+  effectiveDialect,
+  rememberedEffortFor,
+  type EffortRuntimeConfig,
+  type RememberedEfforts,
+} from './runtime-config.ts'
 import type { SliderStyle } from '../../slider-style.ts'
 import css from './effort.module.css'
 
@@ -19,6 +26,12 @@ export interface EffortPanelProps {
   sessionId: string
   directory: ModelDirectoryLike
   sliderStyle?: Exclude<SliderStyle, 'native'>
+  /** 当前客户端可见的供给配置（只读事实，用于排查提示）。 */
+  runtimeConfig?: EffortRuntimeConfig
+  /** 模型档位记忆：当前会话无显式档位时作为可点击的一键沿用建议。 */
+  rememberedEfforts?: RememberedEfforts
+  /** 成功提交显式档位（effortId）或清除默认（null）时回调外层持久化。 */
+  onEffortMemory?: (provider: string, model: string, effortId: string | null) => void
   onClose: () => void
   /** 档位变化回调：面板外层用它给模型菜单行的档位文字着色。 */
   onEffortChange?: (effortId: string | null) => void
@@ -64,6 +77,13 @@ const STRINGS = {
     chooseModel: '更改模型',
     // {route} 会替换为当前模型所在路由（routes.<路由>）；路由未知时回退为 routes。
     helpHint: '拖动了但模型思考行为没变？可能是线方言没配对：在插件设置检查 {route} 或 defaultDialect（对照 README 方言表）；开启 debugReport 可在宿主日志核对插件写入了什么、请求携带了哪档。',
+    helpStatus: '当前：路由 {route} · 生效方言 {dialect}（来源：{source}）· 推理供给{enabled} · 诊断报告{debug}。',
+    sourceRoute: '路由覆盖',
+    sourceDefault: '默认方言',
+    switchOn: '已开启',
+    switchOff: '已关闭',
+    lastUsed: '上次：{level}',
+    lastUsedTitle: '沿用上次档位：{level}',
   },
   en: {
     claudeLabel: 'Reasoning effort',
@@ -82,6 +102,13 @@ const STRINGS = {
     reset: 'Reset to default reasoning effort',
     chooseModel: 'Change model',
     helpHint: 'Dragged but the model\u2019s thinking didn\u2019t change? The wire dialect may be wrong: check {route} or defaultDialect in the plugin settings (see the README dialect table); enable debugReport to verify in the host log what the plugin wrote and which effort requests carry.',
+    helpStatus: 'Now: route {route} · effective dialect {dialect} ({source}) · provisioning {enabled} · debugReport {debug}.',
+    sourceRoute: 'route override',
+    sourceDefault: 'default',
+    switchOn: 'on',
+    switchOff: 'off',
+    lastUsed: 'Last: {level}',
+    lastUsedTitle: 'Use last effort: {level}',
   },
 } as const
 
@@ -161,7 +188,10 @@ function useDirectory(directory: ModelDirectoryLike): {
  * @param props - session + shared directory + close verb.
  */
 export function EffortPanel(props: EffortPanelProps): ReactElement {
-  const { sessionId, directory, onClose, onEffortChange, sliderStyle = 'fire' } = props
+  const {
+    sessionId, directory, onClose, onEffortChange, sliderStyle = 'fire',
+    runtimeConfig = DEFAULT_RUNTIME_CONFIG, rememberedEfforts, onEffortMemory,
+  } = props
   const ripple = sliderStyle === 'ripple'
   const visualCompact = sliderStyle === 'aurora' || sliderStyle === 'pixel' || sliderStyle === 'coral'
     || sliderStyle === 'inset' || sliderStyle === 'orbit' || sliderStyle === 'glass'
@@ -260,6 +290,14 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
   const usable = !loadFailed && !dirLoading && current !== null && model !== undefined
     && state?.routable !== false && efforts.length >= 2
     && (!draggingRef.current || (gestureModel.current?.provider === current.provider && gestureModel.current.model === current.model))
+  // 模型档位记忆：仅在当前会话没有显式档位且记忆档位仍然有效（且不同于模型默认档）时给出建议。
+  const declaredDefaultId = model?.reasoning?.defaultEffort
+  const rememberedId = usable && current !== null && current.reasoningEffort === undefined
+    ? rememberedEffortFor(rememberedEfforts ?? {}, current.provider, current.model)
+    : undefined
+  const rememberedLevel = rememberedId === undefined ? undefined : efforts.find((entry) => entry.id === rememberedId)
+  const showRemembered = rememberedLevel !== undefined
+    && (declaredDefaultId === undefined || rememberedLevel.id !== declaredDefaultId)
 
   // 宿主 store 自行进入 error 时把原始错误带进 console（UI 只展示统一文案，
   // 不把目录服务的措辞直接推给用户）。
@@ -351,7 +389,7 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
   }
 
   /** 写入当前档位到会话（供拖动中节流调用）；涟漪滑块用结果解锁失败档位的重试。 */
-  const writeEffort = async (v: number): Promise<boolean> => {
+  const writeEffort = async (v: number, options?: { commit?: boolean; forget?: boolean }): Promise<boolean> => {
     if (!usable || current === null) return false
     // store 可能已切换模型，而 React 尚未完成下一次渲染；此时不能把旧闭包的
     // provider/model 再写回去。每笔档位写入都核对当前共享快照。
@@ -377,6 +415,11 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
         model: current.model,
         reasoningEffort: effort.id,
       })
+      // 拖动中的节流预览写入不算最终确认，避免拖动过程反复改写档位记忆；
+      // 松手/失焦/键盘/点击/快捷键才记录（重置为默认时 forget 清除）。
+      if (seq === writeSeqRef.current && options?.commit !== false) {
+        onEffortMemory?.(current.provider, current.model, options?.forget ? null : effort.id)
+      }
       return true
     } catch (error: unknown) {
       console.warn('[effort-slider] selectModel failed:', error)
@@ -406,7 +449,7 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
         const now = performance.now()
         if (now - lastWriteRef.current >= 16) {
           lastWriteRef.current = now
-          writeEffort(v)
+          writeEffort(v, { commit: false })
         }
       }
       return
@@ -420,7 +463,7 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
       const now = performance.now()
       if (now - lastWriteRef.current >= 16) {
         lastWriteRef.current = now
-        writeEffort(v)
+        writeEffort(v, { commit: false })
       }
     })
   }
@@ -456,7 +499,11 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
   }
 
   const restoreProviderDefault = async (): Promise<boolean> => {
-    if (!usable || !hasDefaultChoice || current === null || isDefaultChoice) return false
+    if (!usable || !hasDefaultChoice || current === null) return false
+    if (isDefaultChoice) {
+      onEffortMemory?.(current.provider, current.model, null)
+      return true
+    }
     const latest = snapshotOf(directory)
     if (latest?.current != null && (latest.current.provider !== current.provider || latest.current.model !== current.model)) return false
     writtenEffortRef.current = null
@@ -471,6 +518,7 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
     }
     try {
       await saveEffort({ provider: current.provider, model: current.model })
+      if (seq === writeSeqRef.current) onEffortMemory?.(current.provider, current.model, null)
       return true
     } catch (error: unknown) {
       console.warn('[effort-slider] selectModel failed:', error)
@@ -483,6 +531,20 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
       return false
     }
   }
+
+  const applyRemembered = (): void => {
+    if (rememberedLevel === undefined) return
+    const index = efforts.findIndex((entry) => entry.id === rememberedLevel.id)
+    if (index < 0) return
+    void writeEffort(index * step100)
+  }
+  const codexMemory = showRemembered && rememberedLevel !== undefined
+    ? {
+        label: t.lastUsed.replace('{level}', displayName(rememberedLevel)),
+        title: t.lastUsedTitle.replace('{level}', displayName(rememberedLevel)),
+        onApply: applyRemembered,
+      }
+    : undefined
 
   if (codex) {
     const codexName = (entry: EffortLevel): string =>
@@ -507,10 +569,13 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
     }
     const codexReset = async (): Promise<boolean> => {
       if (!usable || current === null) return false
-      if (hasDefaultChoice) return isDefaultChoice || await restoreProviderDefault()
+      if (hasDefaultChoice) return restoreProviderDefault()
       if (defaultIndex < 0 || defaultIndex >= efforts.length) return false
-      if (current.reasoningEffort === efforts[defaultIndex]?.id) return true
-      return writeEffort(defaultIndex * step100)
+      if (current.reasoningEffort === efforts[defaultIndex]?.id) {
+        onEffortMemory?.(current.provider, current.model, null)
+        return true
+      }
+      return writeEffort(defaultIndex * step100, { forget: true })
     }
     const codexVars = { '--effort-panel-w': `${CODEX_PANEL_W}px` } as React.CSSProperties
     return (
@@ -522,6 +587,7 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
           resetIndex={codexResetIndex}
           contextKey={codexContext}
           modelName={codexModelName}
+          memorySuggestion={codexMemory}
           disabled={!usable}
           writeError={usable && writeError}
           labels={{ slider: t.slider, reset: t.reset, chooseModel: t.chooseModel, writeFailed: t.writeFailed }}
@@ -553,7 +619,14 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
   // 排查提示（P3-2）点名当前模型所在路由；目录里是显示名还是路由 id 不完全
   // 可控，为空时回退为不带路由名的泛指，宁可含糊也不给错路由。
   const routeRef = current !== null && current.provider.length > 0 ? `routes.${current.provider}` : 'routes'
-  const helpHintText = t.helpHint.replace('{route}', routeRef)
+  const effective = effectiveDialect(runtimeConfig, current?.provider)
+  const helpStatusText = t.helpStatus
+    .replace('{route}', routeRef)
+    .replace('{dialect}', effective.dialect)
+    .replace('{source}', effective.source === 'route' ? t.sourceRoute : t.sourceDefault)
+    .replace('{enabled}', runtimeConfig.enabled ? t.switchOn : t.switchOff)
+    .replace('{debug}', runtimeConfig.debugReport ? t.switchOn : t.switchOff)
+  const helpHintText = `${t.helpHint.replace('{route}', routeRef)} ${helpStatusText}`
   /**
    * 刻度点/标签布点：原生 thumb 的行程是「半 thumb 宽 → 容器宽 - 半 thumb 宽」，
    * 两端各缩进 THUMB_W/2——按行程布点才能与滑块的实际吸附位置对齐，
@@ -632,6 +705,17 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
                   onClick={() => { void restoreProviderDefault() }}
                >{t.defaultLabel}</button>}
             </div>
+            {showRemembered && rememberedLevel !== undefined && (
+              <button
+                type="button"
+                className={css.claudeMemoryChip}
+                data-effort-memory-suggestion="true"
+                title={t.lastUsedTitle.replace('{level}', displayName(rememberedLevel))}
+                onClick={applyRemembered}
+              >
+                {t.lastUsed.replace('{level}', displayName(rememberedLevel))}
+              </button>
+            )}
             <div className={css.claudeEnds} data-effort-ends="true" aria-hidden="true">
               <span>{t.faster}</span>
               <span>{t.stronger}</span>
@@ -671,6 +755,17 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
                 </button>
               </div>
             </div>
+            {showRemembered && rememberedLevel !== undefined && (
+              <button
+                type="button"
+                className={css.memoryChip}
+                data-effort-memory-suggestion="true"
+                title={t.lastUsedTitle.replace('{level}', displayName(rememberedLevel))}
+                onClick={applyRemembered}
+              >
+                {t.lastUsed.replace('{level}', displayName(rememberedLevel))}
+              </button>
+            )}
             {helpOpen && (
               <div id="effort-help-hint" role="tooltip" className={css.helpHint}>
                 {helpHintText}

@@ -9,6 +9,8 @@
 
 > **Nota de sincronização (2026-12-20):** Esta tradução está em atualização; as versões vigentes são a [principal em chinês](../../README.md) e a [em inglês](README_EN.md). Agora há quinze estilos: os anteriores `fire` (padrão), `claude`, `ripple`, `codex` e `native`, além dos dez novos `aurora`, `pixel`, `coral`, `inset`, `orbit`, `glass`, `vinyl`, `ink`, `tide` e `origami`. As descrições dos dez novos estilos ainda não foram traduzidas nesta página. `sliderStyle` é salvo no perfil e entra em vigor sem remontar o plugin. `codex` é um cartão compacto adaptado ao tema com trilho azul e botão branco; ao chegar a MAX surgem o gradiente azul-violeta, estrelas à deriva e um brilho violeta. Arrastar apenas pré-visualiza; soltar ou usar o teclado confirma o valor, e com movimento reduzido o gradiente estático de MAX é mantido. As demais seções serão sincronizadas em breve.
 
+> **Ainda não traduzido (2026-12-30):** Os novos controles de provisionamento (enabled, defaultDialect, routes, debugReport), o resumo de diagnóstico, os atalhos oficiais, a memória de esforço por modelo (rememberedEfforts) e o novo rodapé de suporte com links de Star/issue do GitHub e número da versão ainda não foram traduzidos aqui; consulte a [versão principal em chinês](../../README.md) e a [em inglês](README_EN.md).
+
 <div align="center">
 
 # dsh-effort-slider
@@ -95,7 +97,7 @@ pi-ai, então o dialeto não tem efeito no protocolo ali:
 
 ## Instalação / Desinstalação
 
-> **Estado da publicação da v0.9.0:** o código-fonte foi enviado e a versão `v0.9.0` do GitHub está publicada. A publicação no npm foi recusada com `EOTP` porque a conta exige uma senha de uso único; a `0.9.0` **ainda não está disponível no npm**. Por enquanto, use a instalação do GitHub abaixo.
+> **Versão v0.10.0:** compatível com DSH `>=0.3.0-rc.1 <0.4.1-0` (DSH `0.3.x` e `0.4.0-rc.x` / `0.4.0`). O pacote npm e a instalação via GitHub contêm os mesmos artefatos `lib/` compilados (`dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.0`; novidades em [chinês](../../README.md) / [inglês](README_EN.md)).
 
 ```sh
 # Disponível agora: instalar do GitHub (os artefatos de lib/ estão commitados, sem build local necessário)
@@ -170,6 +172,7 @@ effort-slider:
 | O plugin não carrega de jeito nenhum (linha com `disabled: true`) | Um build antigo foi desligado em `~/.dsh/profiles/web/cordis.patch.yml`; apague essa linha e reinicie |
 | Arrastar não tem efeito | Verifique se o dialeto de protocolo do endpoint alvo corresponde (veja a tabela de dialetos — dialetos traduzem apenas em rotas `api: openai-completions`) ou defina `defaultDialect` para a rota. Com `debugReport: true` o log do host cobre toda a cadeia verificável: o relatório por modelo diz exatamente o que foi gravado (ou omitido, e por quê) e sinaliza rotas onde o dialeto não se aplica, e as linhas `[debug] request route=… model=… effort=…` provam qual nível cada chamada carrega. Resta apenas a tradução de protocolo dentro do pi-ai, que nenhum plugin pode observar. O botão `?` do painel repete esta lista de verificação |
 | Conflitos com outros plugins de skin | Se outra skin que intercepta a linha Effort estiver instalada (ex.: a skin aurora do dsh-ui-web), desative a interceptação dela para evitar painéis duplicados |
+| No modo claro, o painel padrão «Fire» fica transparente, o título e a escala perdem as cores, `?`/`×` mostram botões padrão do navegador, ou ao arrastar aparece a trilha preta sem o botão | As regras compartilhadas `--v-*` adicionadas em v0.9.0 para as variantes compactas também atingiam `fire`, que igualmente tem `data-slider-style`. O código-fonte deste repositório já contém a correção: as regras compartilhadas são restritas a `data-effort-visual-variant`; `fire` recupera seu próprio cartão escuro com brilho violeta (também em um host claro) e as demais variantes mantêm o tratamento de tema. A correção já está incluída em **v0.10.0**: atualize para `@txc2768651338/dsh-effort-slider@0.10.0` e atualize ou reinicie o host. Veja também a versão principal em chinês ([README.md](../../README.md)) |
 | A versão continua antiga depois de reiniciar | Instalações `file:` são cópias de snapshot — use a especificação `github:` ou rode `add` de novo antes de reiniciar |
 | Onde estão os logs? | Erros do host: log de inicialização do DSH (com `debugReport: true`, os detalhes do provisionamento e os rastreios de esforço por requisição aparecem como linhas `effort-slider: [debug]`); erros do cliente: Console do DevTools do navegador (F12) (prefixo `[effort-slider]`) |
 

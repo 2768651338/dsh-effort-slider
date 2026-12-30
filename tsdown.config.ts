@@ -15,7 +15,7 @@ const ID = 'dsh-effort-slider'
 // DSH loads the client by its distribution package name. Scope the CSS tag to
 // the same name too: a legacy unscoped plugin may share the UI row id and leave
 // a style tag behind without sharing this package's stylesheet.
-const manifest = JSON.parse(await readFile(resolvePath('package.json'), 'utf8')) as { name: string }
+const manifest = JSON.parse(await readFile(resolvePath('package.json'), 'utf8')) as { name: string; version: string }
 const PACKAGE_NAME = manifest.name
 
 /** 浏览器 externals：shell 共享的冻结模块表（本插件仅依赖这三个平台种子）。 */
@@ -78,6 +78,8 @@ const clientConfig: UserConfig = {
     'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV ?? 'production'),
     'import.meta.env.MODE': JSON.stringify(process.env.NODE_ENV ?? 'production'),
     'import.meta.env': JSON.stringify({ MODE: process.env.NODE_ENV ?? 'production' }),
+    // 设置页页脚版本号直接取自 package.json，发版升版本时无需手改前端常量。
+    '__EFFORT_SLIDER_VERSION__': JSON.stringify(manifest.version),
   },
   plugins: [{
     name: 'dsh-effort-slider-css-inline',

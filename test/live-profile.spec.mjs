@@ -315,9 +315,327 @@ try {
     'the fire radio reflects the live ConfigForm default')
   assert.equal(await firstSettings.settingsPage.getByRole('radio', { name: /Codex/ }).isChecked(), false,
     'the Codex glow radio is present and initially off')
+  {
+    // Provisioning settings + diagnostics summary + live facts in the real host.
+    const entry = (value) => value.find((item) => item.id === 'ui-effort-slider')?.config
+    const settingsPage = firstSettings.settingsPage
+    const dialectSelect = settingsPage.locator('[data-effort-setting="defaultDialect"] select')
+    assert.equal(await dialectSelect.locator('option').count(), 8,
+      'the real Settings page exposes all eight wire dialects')
+    const diagnostics = settingsPage.locator('[data-effort-diagnostic-text="true"]')
+    const waitDiagnostics = async (needle) => {
+      await page.waitForFunction((text) => document.querySelector('[data-effort-diagnostic-text="true"]')?.textContent?.includes(text) === true, needle)
+    }
+    await waitDiagnostics('滑块样式 (sliderStyle): fire')
+    assert.ok((await diagnostics.innerText()).includes('滑块样式 (sliderStyle): fire'),
+      'the real Settings page renders a diagnostics summary for the saved configuration')
+    const debugSwitch = settingsPage.locator('[data-effort-setting="debugReport"] input[role="switch"]')
+    assert.equal(await debugSwitch.isChecked(), false, 'debugReport defaults to off in the real host')
+    await debugSwitch.click()
+    await waitProfile((value) => entry(value)?.debugReport === true, 'Profile did not persist debugReport=true')
+    await waitDiagnostics('诊断报告 (debugReport): 已开启')
+    assert.equal(await debugSwitch.isChecked(), true, 'the real switch reflects the accepted debugReport save')
+    assert.ok((await diagnostics.innerText()).includes('诊断报告 (debugReport): 已开启'),
+      'the diagnostics summary follows the real debugReport save')
+
+    await dialectSelect.selectOption('qwen')
+    await waitProfile((value) => entry(value)?.defaultDialect === 'qwen', 'Profile did not persist defaultDialect=qwen')
+    await waitDiagnostics('默认线方言 (defaultDialect): qwen')
+    assert.ok((await settingsPage.locator('[data-effort-setting="defaultDialect"]').innerText()).includes('enable_thinking'),
+      'the real dialect hint follows the saved default dialect')
+    assert.ok((await diagnostics.innerText()).includes('默认线方言 (defaultDialect): qwen'),
+      'the diagnostics summary follows the real defaultDialect save')
+
+    await settingsPage.getByRole('button', { name: '新增路由覆盖' }).click()
+    await settingsPage.getByRole('button', { name: '保存覆盖' }).click()
+    await settingsPage.locator('[data-effort-setting="routes"] [role="alert"]').waitFor({ state: 'visible' })
+    assert.ok((await settingsPage.locator('[data-effort-setting="routes"]').innerText()).includes('路由名不能为空'),
+      'empty route names are rejected in the real Settings page')
+    const routeRow = settingsPage.locator('[data-effort-route-row="true"]').first()
+    await routeRow.locator('input[type="text"]').fill('live-gateway')
+    await routeRow.locator('select').selectOption('deepseek')
+    await settingsPage.getByRole('button', { name: '保存覆盖' }).click()
+    await waitProfile((value) => entry(value)?.routes?.['live-gateway'] === 'deepseek',
+      'Profile did not persist routes.live-gateway=deepseek')
+    await waitDiagnostics('路由覆盖 (routes): live-gateway=deepseek')
+    assert.ok((await diagnostics.innerText()).includes('路由覆盖 (routes): live-gateway=deepseek'),
+      'the diagnostics summary follows the real route override save')
+    await settingsPage.locator('[data-effort-route-row="true"] button').click()
+    await settingsPage.getByRole('button', { name: '保存覆盖' }).click()
+    await waitProfile((value) => {
+      const routes = entry(value)?.routes
+      return routes === undefined || Object.keys(routes).length === 0
+    }, 'Profile did not persist cleared routes')
+    await waitDiagnostics('路由覆盖 (routes): （无）')
+
+    const enabledSwitch = settingsPage.locator('[data-effort-setting="enabled"] input[role="switch"]')
+    await enabledSwitch.click()
+    await waitProfile((value) => entry(value)?.enabled === false, 'Profile did not persist enabled=false')
+    await waitDiagnostics('推理供给 (enabled): 已关闭')
+    await enabledSwitch.click()
+    await waitProfile((value) => entry(value)?.enabled === true, 'Profile did not persist enabled=true')
+    await waitDiagnostics('推理供给 (enabled): 已开启')
+    assert.ok((await diagnostics.innerText()).includes('推理供给 (enabled): 已开启'),
+      'the diagnostics summary follows the real enabled switch')
+    await debugSwitch.click()
+    await waitProfile((value) => entry(value)?.debugReport === false, 'Profile did not persist debugReport=false')
+    await waitDiagnostics('诊断报告 (debugReport): 已关闭')
+    await dialectSelect.selectOption('effort')
+    await waitProfile((value) => entry(value)?.defaultDialect === 'effort', 'Profile did not persist defaultDialect=effort')
+    await waitDiagnostics('默认线方言 (defaultDialect): effort')
+    console.log('ok: real Settings page saves enabled, defaultDialect, routes and debugReport and updates diagnostics')
+  }
+  // DSH web:linux restricts browser bindings to a tiny whitelist (Primary+/,
+  // Primary+Shift+,, Primary+Shift+.) and ships no defaults for our commands.
+  const isWebLinux = await page.evaluate(() => document.documentElement.dataset.platform === undefined
+    && !/mac|win/i.test(navigator.platform))
+  let recordedEffort = 'off'
+  if (!isWebLinux) {
+    // Shortcut catalog shown inside the plugin settings page + real editing through DSH shortcuts.edit.
+    const shortcutSection = firstSettings.settingsPage.locator('[data-effort-settings-section="shortcuts"]')
+    await shortcutSection.locator('[data-effort-shortcut-row="dsh-effort-slider.open"]').waitFor({ state: 'visible', timeout: 10000 })
+    assert.equal(await shortcutSection.locator('[data-effort-shortcut-row]').count(), 5,
+      'real Settings page lists all five effort and style shortcuts')
+    const styleNextKeys = await shortcutSection.locator('[data-effort-shortcut-keys="dsh-effort-slider.style-next"]').innerText()
+    const stylePrevKeys = await shortcutSection.locator('[data-effort-shortcut-keys="dsh-effort-slider.style-prev"]').innerText()
+    assert.ok(styleNextKeys.includes('Ctrl') && styleNextKeys.includes('Alt') && styleNextKeys.includes('.') && !styleNextKeys.includes('+ +'),
+      `real catalog renders default style-next binding: ${styleNextKeys}`)
+    assert.ok(stylePrevKeys.includes('Ctrl') && stylePrevKeys.includes('Alt') && stylePrevKeys.includes('-') && !stylePrevKeys.includes('+ +'),
+      `real catalog renders default style-prev binding: ${stylePrevKeys}`)
+    await page.waitForFunction(() => {
+      const text = document.querySelector('[data-effort-shortcut-keys="dsh-effort-slider.open"]')?.textContent ?? ''
+      return text.includes('Ctrl') && text.includes('E')
+    }, null, { timeout: 10000 })
+    const openShortcutRow = shortcutSection.locator('[data-effort-shortcut-row="dsh-effort-slider.open"]')
+    assert.ok((await openShortcutRow.locator('[data-effort-shortcut-keys="dsh-effort-slider.open"]').innerText()).includes('Ctrl'),
+      'real shortcut catalog renders the default open binding')
+    await openShortcutRow.getByRole('button', { name: /录制快捷键/ }).click()
+    await page.waitForFunction(() => (document.querySelector('[data-effort-shortcut-keys="dsh-effort-slider.open"]')?.textContent ?? '').includes('请按下新的组合键'),
+      null, { timeout: 5000 })
+    await page.keyboard.press('Control+Alt+Shift+K')
+    await page.waitForFunction(() => {
+      const text = document.querySelector('[data-effort-shortcut-keys="dsh-effort-slider.open"]')?.textContent ?? ''
+      const alert = document.querySelector('[data-effort-settings-section="shortcuts"] [role="alert"]')?.textContent ?? ''
+      return alert === '' && text.includes('已自定义')
+    }, null, { timeout: 10000 })
+    console.log('ok: real Settings page records a custom effort shortcut through DSH shortcuts.edit')
+  } else {
+    // web:linux starts unbound and rejects non-whitelisted combinations before saving.
+    const shortcutSection = firstSettings.settingsPage.locator('[data-effort-settings-section="shortcuts"]')
+    await shortcutSection.locator('[data-effort-shortcut-row="dsh-effort-slider.open"]').waitFor({ state: 'visible', timeout: 10000 })
+    assert.equal(await shortcutSection.locator('[data-effort-shortcut-row]').count(), 5,
+      'web:linux Settings page lists all five effort and style shortcuts')
+    for (const id of ['dsh-effort-slider.open', 'dsh-effort-slider.effort-up', 'dsh-effort-slider.effort-down', 'dsh-effort-slider.style-next', 'dsh-effort-slider.style-prev']) {
+      const text = await shortcutSection.locator(`[data-effort-shortcut-keys="${id}"]`).innerText()
+      assert.ok(text.includes('未绑定'), `web:linux ${id} starts unbound by default: ${text}`)
+    }
+    const openRow = shortcutSection.locator('[data-effort-shortcut-row="dsh-effort-slider.open"]')
+    await openRow.getByRole('button', { name: /录制快捷键/ }).click()
+    await page.waitForFunction(() => (document.querySelector('[data-effort-shortcut-keys="dsh-effort-slider.open"]')?.textContent ?? '').includes('请按下新的组合键'), null, { timeout: 5000 })
+    await page.keyboard.press('Control+Alt+Shift+K')
+    await page.waitForFunction(() => (document.querySelector('[data-effort-settings-section="shortcuts"] [role="alert"]')?.textContent ?? '').includes('这个组合键不可用'), null, { timeout: 5000 })
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => document.querySelector('[data-effort-settings-section="shortcuts"] [role="alert"]') === null, null, { timeout: 5000 })
+    console.log('ok: web:linux defaults unbound and non-whitelisted recording is rejected')
+  }
+  {
+    // Support footer at the bottom of the settings page: links, version, keyboard focus and narrow width.
+    const footer = firstSettings.settingsPage.locator('[data-effort-support-footer="true"]')
+    await footer.scrollIntoViewIfNeeded()
+    await footer.waitFor({ state: 'visible', timeout: 10000 })
+    const links = footer.locator('a')
+    assert.equal(await links.count(), 2, 'real settings footer renders Star and Issue links')
+    assert.equal(await links.nth(0).getAttribute('href'), 'https://github.com/2768651338/dsh-effort-slider')
+    assert.equal(await links.nth(1).getAttribute('href'), 'https://github.com/2768651338/dsh-effort-slider/issues')
+    for (let i = 0; i < 2; i++) {
+      assert.equal(await links.nth(i).getAttribute('target'), '_blank')
+      assert.match((await links.nth(i).getAttribute('rel')) ?? '', /noopener/)
+    }
+    assert.equal((await footer.locator('span').last().innerText()).trim(), `v${packageManifest.version}`,
+      'real settings footer version matches package.json')
+    const footerIsLast = await footer.evaluate((element) => element.parentElement?.lastElementChild === element)
+    assert.equal(footerIsLast, true, 'support footer sits after every settings section')
+    await firstSettings.settingsPage.locator('[data-effort-diagnostics="true"] button').last().focus()
+    await page.keyboard.press('Tab')
+    const focusedFooterLink = await page.evaluate(() => {
+      const active = document.activeElement
+      if (!(active instanceof HTMLAnchorElement)) return null
+      const style = getComputedStyle(active)
+      return { href: active.getAttribute('href'), outlineWidth: style.outlineWidth, outlineStyle: style.outlineStyle }
+    })
+    assert.equal(focusedFooterLink?.href, 'https://github.com/2768651338/dsh-effort-slider',
+      'Tab from the last settings control focuses the footer Star link')
+    assert.notEqual(focusedFooterLink?.outlineStyle, 'none', 'keyboard focus shows a visible footer link outline')
+    assert.notEqual(focusedFooterLink?.outlineWidth, '0px')
+    const lightFooterStyle = await footer.evaluate((element) => {
+      const style = getComputedStyle(element)
+      const rect = element.getBoundingClientRect()
+      const parent = element.parentElement?.getBoundingClientRect()
+      return { fontWeight: style.fontWeight, background: style.backgroundColor, insideParent: parent ? rect.left >= parent.left - 1 && rect.right <= parent.right + 1 : false }
+    })
+    assert.equal(lightFooterStyle.fontWeight, '400', 'light theme footer uses normal font weight')
+    assert.equal(lightFooterStyle.insideParent, true, 'footer stays inside the settings page width')
+    await page.setViewportSize({ width: 390, height: 844 })
+    const narrowFooterBox = await footer.boundingBox()
+    assert.ok(narrowFooterBox && narrowFooterBox.x >= 0 && narrowFooterBox.x + narrowFooterBox.width <= 390,
+      'footer fits inside a 390px narrow settings viewport')
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await footer.scrollIntoViewIfNeeded()
+    await footer.screenshot({ path: join(runRoot, 'settings-footer-light.png') })
+    console.log('ok: real settings footer links, version, keyboard focus and narrow layout pass')
+  }
   await page.screenshot({ path: join(runRoot, 'settings-default.png') })
   await page.keyboard.press('Escape')
   await firstSettings.dialog.waitFor({ state: 'detached' })
+  const effortConfigOf = (value) => value.find((entry) => entry.id === 'ui-effort-slider')?.config
+  if (!isWebLinux) {
+    // The custom binding persisted by DSH shortcuts actually drives the command.
+    await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+    await page.keyboard.press('Control+Alt+Shift+K')
+    const customShortcutPanel = page.locator('[data-effort-panel="true"]')
+    await customShortcutPanel.waitFor({ state: 'visible', timeout: 10000 })
+    await page.waitForFunction(() => (document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '').includes('已打开推理强度面板'),
+      null, { timeout: 3000 })
+    await page.keyboard.press('Escape')
+    await customShortcutPanel.waitFor({ state: 'detached', timeout: 10000 })
+    console.log('ok: recorded effort shortcut opens the effort panel in the real host')
+    {
+      const { dialog: resetShortcutDialog, settingsPage: resetShortcutSettings } = await openStyleSettings()
+      const openShortcutRow = resetShortcutSettings.locator('[data-effort-shortcut-row="dsh-effort-slider.open"]')
+      await openShortcutRow.getByRole('button', { name: /恢复默认/ }).click()
+      await page.waitForFunction(() => {
+        const keys = document.querySelector('[data-effort-shortcut-keys="dsh-effort-slider.open"]')?.textContent ?? ''
+        return keys.includes('Ctrl') && !keys.includes('已自定义')
+      }, null, { timeout: 10000 })
+      await page.keyboard.press('Escape')
+      await resetShortcutDialog.waitFor({ state: 'detached' })
+      console.log('ok: real Settings page restores the default effort shortcut')
+    }
+    // ---- 使用侧效率：真实宿主快捷键（Control+Alt+E / ] / [ / . / -）与模型档位记忆 ----
+    await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+    await page.keyboard.press('Control+Alt+e')
+    const shortcutPanel = page.locator('[data-effort-panel="true"]')
+    await shortcutPanel.waitFor({ state: 'visible', timeout: 10000 })
+    assert.equal(await page.evaluate(() => document.activeElement?.matches('[data-effort-panel="true"] input[type="range"], [data-effort-panel="true"] [role="slider"]') === true), true,
+      'real DSH open shortcut opens the effort panel and focuses the slider')
+    await page.waitForFunction(() => (document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '').includes('已打开推理强度面板'),
+      null, { timeout: 3000 })
+    await page.screenshot({ path: join(runRoot, 'shortcut-open-panel.png') })
+    await page.keyboard.press('Control+Alt+e')
+    await shortcutPanel.waitFor({ state: 'detached', timeout: 10000 })
+    await page.waitForFunction(() => (document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '').includes('已收起推理强度面板'),
+      null, { timeout: 3000 })
+    console.log('ok: real DSH shortcut opens and closes the effort panel with keyboard focus on the slider')
+    await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+    await page.keyboard.press('Control+Alt+]')
+    await page.waitForFunction(() => (document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '').includes('已升一档：Low'),
+      null, { timeout: 3000 })
+    await waitProfile((value) => defaultOf(value).reasoningEffort === 'low', 'effort-up shortcut did not persist low')
+    const upMemory = await waitProfile((value) => effortConfigOf(value)?.rememberedEfforts?.['release-deepseek']?.['deepseek-chat'] === 'low',
+      'effort-up shortcut did not remember low')
+    assert.equal(effortConfigOf(upMemory)?.rememberedEfforts?.['release-deepseek']?.['deepseek-chat'], 'low')
+    await page.keyboard.press('Control+Alt+[')
+    await page.waitForFunction(() => (document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '').includes('已降一档：OFF'),
+      null, { timeout: 3000 })
+    await waitProfile((value) => defaultOf(value).reasoningEffort === 'off', 'effort-down shortcut did not persist off')
+    await waitProfile((value) => effortConfigOf(value)?.rememberedEfforts?.['release-deepseek']?.['deepseek-chat'] === 'off',
+      'effort-down shortcut did not remember off')
+    recordedEffort = 'off'
+    console.log('ok: real DSH shortcuts step effort up/down through directory.select and persist model memory')
+    {
+      // Real style switching via Control+Alt+. / Control+Alt+-: fire -> claude -> native -> (prev in native) claude -> fire.
+      await waitForSliderStyle('fire', 'style shortcut test expects initial fire style')
+      const blurActive = () => page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+      await blurActive()
+      await page.keyboard.press('Control+Alt+.')
+      await waitProfile((value) => effortConfigOf(value)?.sliderStyle === 'claude', 'style-next shortcut did not persist sliderStyle=claude')
+      await waitForSliderStyle('claude', 'style-next shortcut did not reach the live client style ref')
+      await page.waitForFunction(() => (document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '').includes('已切换滑块样式：矩阵滑块'),
+        null, { timeout: 5000 })
+      await page.keyboard.press('Control+Alt+.')
+      await waitProfile((value) => effortConfigOf(value)?.sliderStyle === 'native', 'style-next shortcut did not persist sliderStyle=native')
+      await waitForSliderStyle('native', 'style-next shortcut did not apply native style to the client')
+      // In native mode the style shortcut must still fire so the user can switch back to a custom style.
+      await blurActive()
+      await page.keyboard.press('Control+Alt+-')
+      await waitProfile((value) => effortConfigOf(value)?.sliderStyle === 'claude', 'style-prev shortcut in native mode did not restore claude')
+      await waitForSliderStyle('claude', 'style-prev shortcut in native mode did not update the client style')
+      await blurActive()
+      await page.keyboard.press('Control+Alt+-')
+      await waitProfile((value) => effortConfigOf(value)?.sliderStyle === 'fire', 'style-prev shortcut did not return to sliderStyle=fire')
+      await waitForSliderStyle('fire', 'style-prev shortcut did not restore fire on the live client')
+      await page.waitForFunction(() => (document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '').includes('已切换滑块样式：火焰滑块'),
+        null, { timeout: 5000 })
+      console.log('ok: real DSH shortcuts cycle slider style forward/backward, persist to profile and switch out of native')
+    }
+  } else {
+    // Record whitelisted bindings (Primary+Shift+Comma / Primary+Shift+Period) and exercise them for real.
+    {
+      const { dialog, settingsPage } = await openStyleSettings()
+      for (const [id, combo] of [['dsh-effort-slider.open', 'Control+Shift+,'], ['dsh-effort-slider.effort-up', 'Control+Shift+.']]) {
+        const row = settingsPage.locator(`[data-effort-shortcut-row="${id}"]`)
+        await row.getByRole('button', { name: /录制快捷键/ }).click()
+        await page.waitForFunction((keyId) => (document.querySelector(`[data-effort-shortcut-keys="${keyId}"]`)?.textContent ?? '').includes('请按下新的组合键'), id, { timeout: 5000 })
+        await page.keyboard.press(combo)
+        await page.waitForFunction((keyId) => {
+          const text = document.querySelector(`[data-effort-shortcut-keys="${keyId}"]`)?.textContent ?? ''
+          const alert = document.querySelector('[data-effort-settings-section="shortcuts"] [role="alert"]')?.textContent ?? ''
+          return alert === '' && text.includes('已自定义')
+        }, id, { timeout: 10000 })
+      }
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'detached' })
+    }
+    await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+    await page.keyboard.press('Control+Shift+,')
+    const panel = page.locator('[data-effort-panel="true"]')
+    await panel.waitFor({ state: 'visible', timeout: 10000 })
+    await page.keyboard.press('Escape')
+    await panel.waitFor({ state: 'detached', timeout: 10000 })
+    await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+    await page.keyboard.press('Control+Shift+.')
+    await page.waitForFunction(() => (document.querySelector('[data-effort-slider-toast="true"]')?.textContent ?? '').includes('已升一档：Low'), null, { timeout: 5000 })
+    await waitProfile((value) => defaultOf(value).reasoningEffort === 'low', 'web:linux whitelisted effort-up did not persist low')
+    await waitProfile((value) => effortConfigOf(value)?.rememberedEfforts?.['release-deepseek']?.['deepseek-chat'] === 'low', 'web:linux effort-up did not remember low')
+    recordedEffort = 'low'
+    console.log('ok: web:linux recorded whitelisted shortcuts open the panel and step effort with memory')
+    {
+      const { dialog, settingsPage } = await openStyleSettings()
+      for (const id of ['dsh-effort-slider.open', 'dsh-effort-slider.effort-up']) {
+        const row = settingsPage.locator(`[data-effort-shortcut-row="${id}"]`)
+        await row.getByRole('button', { name: /恢复默认/ }).click()
+        await page.waitForFunction((keyId) => {
+          const text = document.querySelector(`[data-effort-shortcut-keys="${keyId}"]`)?.textContent ?? ''
+          return text.includes('未绑定') && !text.includes('已自定义')
+        }, id, { timeout: 10000 })
+      }
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'detached' })
+      console.log('ok: web:linux reset restores unbound defaults')
+    }
+  }
+  {
+    const { dialog: memoryDialog, settingsPage: memorySettings } = await openStyleSettings()
+    const memoryRow = memorySettings.locator('[data-effort-memory-row="true"]').first()
+    await memoryRow.waitFor({ state: 'visible', timeout: 10000 })
+    await page.waitForFunction((effort) => [...document.querySelectorAll('[data-effort-memory-row="true"]')].some((row) => {
+      const text = row.textContent ?? ''
+      return text.includes('release-deepseek') && text.includes('deepseek-chat') && text.includes(effort)
+    }), recordedEffort, { timeout: 10000 })
+    const memoryRowText = await memoryRow.innerText()
+    assert.ok(memoryRowText.includes('release-deepseek') && memoryRowText.includes('deepseek-chat') && memoryRowText.includes(recordedEffort),
+      `real Settings page lists the remembered model effort: ${memoryRowText}`)
+    await memoryRow.locator('button').click()
+    await waitProfile((value) => {
+      const remembered = effortConfigOf(value)?.rememberedEfforts
+      return remembered === undefined || Object.keys(remembered).length === 0
+        || Object.keys(remembered['release-deepseek'] ?? {}).length === 0
+    }, 'removing the remembered model effort did not persist')
+    await page.waitForFunction(() => document.querySelectorAll('[data-effort-memory-row="true"]').length === 0)
+    await page.keyboard.press('Escape')
+    await memoryDialog.waitFor({ state: 'detached' })
+    console.log('ok: real Settings page lists and removes remembered model effort')
+  }
   // Exercise the actual settings write path first: default fire -> Claude.
   await styleConfig('claude')
   console.log('ok: a visible Settings section opens and saves the Claude slider style')
@@ -506,10 +824,14 @@ try {
   await watchFlicker()
   console.log('ok: outside click closes the panel')
   console.log('ok: real mouse drag persists off and max')
-  const colors = await modelTrigger.evaluate((trigger) => [...trigger.children]
-    .filter((child) => child.tagName === 'SPAN').map((child) => child.style.color))
-  assert.equal(colors[0], '', 'model label keeps its own styling')
-  assert.notEqual(colors[1], '', 'effort caption is colored')
+  const triggerSpans = await modelTrigger.evaluate((trigger) => [...trigger.children]
+    .filter((child) => child.tagName === 'SPAN')
+    .map((child) => ({ text: (child.textContent ?? '').trim(), color: child.style.color })))
+  const modelLabel = triggerSpans.find((span) => span.text === 'DeepSeek Chat')
+  const effortCaption = triggerSpans.find((span) => span.text !== '' && span !== modelLabel)
+  assert.ok(modelLabel !== undefined && effortCaption !== undefined, 'trigger exposes model label and effort caption spans')
+  assert.equal(modelLabel.color, '', 'model label keeps its own styling')
+  assert.notEqual(effortCaption.color, '', 'effort caption is colored')
   // The compact Claude card intentionally has no fire-only troubleshooting
   // button. Move focus away from its native range instead, which exercises
   // the same commit/focus handoff without assuming the old header DOM.
@@ -730,6 +1052,13 @@ try {
   const darkPreviewAccent = await rippleSettingsPage.locator('[data-effort-style-option="ripple"] [aria-hidden="true"]')
     .evaluate((preview) => getComputedStyle(preview).getPropertyValue('--preview-ripple-accent').trim())
   assert.equal(darkPreviewAccent, '#e29075', 'Ripple settings preview uses the fixed Claude coral accent in dark theme')
+  {
+    const darkFooter = rippleSettingsPage.locator('[data-effort-support-footer="true"]')
+    await darkFooter.scrollIntoViewIfNeeded()
+    const darkFooterWeight = await darkFooter.evaluate((element) => getComputedStyle(element).fontWeight)
+    assert.equal(darkFooterWeight, '360', 'dark theme footer applies the 360 dark font-weight compensation')
+    await darkFooter.screenshot({ path: join(runRoot, 'settings-footer-dark.png') })
+  }
   await page.keyboard.press('Escape')
   await rippleSettingsDialog.waitFor({ state: 'detached' })
   const rootMenu = page.getByRole('menuitem', { name: /^(推理等级|Effort)/ })
@@ -1379,14 +1708,111 @@ try {
   assert.equal(await page.locator('[data-effort-panel="true"]').count(), 0,
     'native mode does not replace the DSH-provided Effort control')
 
+  const readFireVisual = () => panel.evaluate((root) => {
+    const surface = root.querySelector('[data-effort-surface="true"]')
+    const track = root.querySelector('[data-effort-track="true"]')
+    const trackBg = track.querySelector('[class*="_trackBg"]')
+    const glow = root.firstElementChild
+    const label = root.querySelector('[class*="_labelText"]')
+    const status = root.querySelector('[class*="_status"]')
+    const activeLabel = root.querySelector('[class*="_levelLabelActive"]')
+    const activeDot = root.querySelector('[class*="_dotActive"]')
+    const help = root.querySelector('[class*="_help"]')
+    const surfaceStyle = getComputedStyle(surface)
+    const glowStyle = getComputedStyle(glow)
+    const statusStyle = getComputedStyle(status)
+    const trackStyle = getComputedStyle(track)
+    const dotStyle = getComputedStyle(activeDot)
+    const helpStyle = getComputedStyle(help)
+    return {
+      isDark: document.body.hasAttribute('data-ds-dark-theme'),
+      style: root.getAttribute('data-slider-style'),
+      hasVisualVariant: root.hasAttribute('data-effort-visual-variant'),
+      hasVariantFill: root.querySelector('[data-effort-variant-fill="true"]') !== null,
+      canvases: root.querySelectorAll('canvas').length,
+      surfaceBackgroundImage: surfaceStyle.backgroundImage,
+      surfaceBoxShadow: surfaceStyle.boxShadow,
+      surfaceBorderRadius: surfaceStyle.borderRadius,
+      glowBackgroundImage: glowStyle.backgroundImage,
+      glowOpacity: glowStyle.opacity,
+      labelColor: getComputedStyle(label).color,
+      statusColor: statusStyle.color,
+      statusFontFamily: statusStyle.fontFamily,
+      statusFontStyle: statusStyle.fontStyle,
+      statusTextShadow: statusStyle.textShadow,
+      activeLabelColor: getComputedStyle(activeLabel).color,
+      trackBackgroundColor: trackStyle.backgroundColor,
+      trackBorderColor: trackStyle.borderTopColor,
+      trackBorderRadius: trackStyle.borderRadius,
+      trackBgImage: getComputedStyle(trackBg).backgroundImage,
+      dotBackground: dotStyle.backgroundColor,
+      dotBoxShadow: dotStyle.boxShadow,
+      helpColor: helpStyle.color,
+      helpBackground: helpStyle.backgroundColor,
+      helpBorderColor: helpStyle.borderTopColor,
+      helpBorderRadius: helpStyle.borderRadius,
+    }
+  })
+  const assertFireStyled = (visual, theme) => {
+    assert.equal(visual.style, 'fire', `${theme}: the fire panel is the rendered style`)
+    assert.equal(visual.isDark, theme === 'dark', `${theme}: the selected host theme is active for fire`)
+    assert.equal(visual.hasVisualVariant, false, `${theme}: fire never opts into the --v-* compact-variant layer`)
+    assert.equal(visual.hasVariantFill, false, `${theme}: fire keeps its own track instead of variant fills`)
+    assert.equal(visual.canvases, 1, `${theme}: fire still mounts its WebGL renderer`)
+    assert.equal(visual.surfaceBackgroundImage,
+      'linear-gradient(160deg, rgb(14, 10, 22) 0%, rgb(20, 14, 32) 50%, rgb(12, 8, 24) 100%)',
+      `${theme}: fire keeps its own dark-card gradient instead of losing it to undefined --v-* variables`)
+    assert.equal(visual.surfaceBorderRadius, '13px', `${theme}: fire keeps its card radius`)
+    assert.match(visual.surfaceBoxShadow, /rgba\(0, 0, 0, 0\.5\) 0px 8px 32px 0px/,
+      `${theme}: fire keeps its card shadow`)
+    assert.match(visual.glowBackgroundImage, /linear-gradient/, `${theme}: fire keeps its purple glow`)
+    assert.equal(visual.glowOpacity, '0.6', `${theme}: fire glow keeps its opacity`)
+    assert.equal(visual.labelColor, 'rgb(136, 128, 160)', `${theme}: fire label uses its own muted purple ink`)
+    assert.equal(visual.statusColor, 'rgb(216, 180, 254)', `${theme}: fire apex status keeps its lavender ink`)
+    assert.equal(visual.statusFontStyle, 'italic', `${theme}: fire status keeps its italic display type`)
+    assert.match(visual.statusFontFamily, /Georgia/, `${theme}: fire status keeps its serif family`)
+    assert.notEqual(visual.statusTextShadow, 'none', `${theme}: fire apex status keeps its glow`)
+    assert.equal(visual.activeLabelColor, 'rgb(192, 132, 252)', `${theme}: fire active scale label stays lit`)
+    assert.equal(visual.trackBackgroundColor, 'rgb(8, 5, 14)', `${theme}: fire keeps its dark track bed`)
+    assert.equal(visual.trackBorderColor, 'rgba(168, 85, 247, 0.08)', `${theme}: fire keeps its track hairline`)
+    assert.equal(visual.trackBorderRadius, '8px', `${theme}: fire keeps its rounded track corners`)
+    assert.equal(visual.trackBgImage, 'linear-gradient(135deg, rgb(12, 5, 24), rgb(6, 3, 12))',
+      `${theme}: fire keeps its track gradient layer`)
+    assert.equal(visual.dotBackground, 'rgb(192, 132, 252)', `${theme}: fire active tick stays visible`)
+    assert.equal(visual.dotBoxShadow, 'rgba(168, 85, 247, 0.9) 0px 0px 8px 0px',
+      `${theme}: fire active tick keeps its glow`)
+    assert.equal(visual.helpColor, 'rgb(136, 128, 160)', `${theme}: fire help button keeps its icon ink`)
+    assert.equal(visual.helpBackground, 'rgba(168, 85, 247, 0.08)', `${theme}: fire help button keeps its tinted surface`)
+    assert.equal(visual.helpBorderColor, 'rgba(168, 85, 247, 0.18)', `${theme}: fire help button keeps its border tint`)
+    assert.equal(visual.helpBorderRadius, '50%', `${theme}: fire help button stays circular`)
+  }
   await styleConfig('fire')
   await modelTrigger.click()
   await page.getByRole('menuitem', { name: /^(推理等级|Effort)/ }).click()
   await panel.waitFor({ state: 'visible' })
   assert.equal(await panel.getAttribute('data-slider-style'), 'fire', 'live switch restores the original fire panel')
   assert.equal(await panel.locator('canvas').count(), 1, 'fire style mounts the WebGL renderer')
+  await page.waitForFunction(() => document.querySelector('[data-effort-panel="true"] input[type=range]:enabled') !== null)
+  await panel.locator('input[type=range]').press('End')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', 'fire End did not persist max')
+  await page.waitForFunction(() => {
+    const root = document.querySelector('[data-effort-panel="true"]')
+    return root?.getAttribute('data-slider-style') === 'fire'
+      && root.querySelector('[class*="_statusGlow"]') !== null
+      && root.querySelector('[class*="_levelLabelActive"]')?.textContent === 'MAX'
+      && root.querySelector('[class*="_dotActive"]') !== null
+  })
+  // The label/tick color transitions take 150–250 ms after the real write lands.
+  await page.waitForTimeout(320)
+  const fireLightVisual = await readFireVisual()
+  assertFireStyled(fireLightVisual, 'light')
+  await panel.screenshot({ path: join(runRoot, 'live-style-fire-light-max.png') })
+  console.log('ok: real host light theme keeps the fire card, type, track, ticks and controls styled')
   await panel.getByRole('button', { name: /排查帮助|Troubleshooting/ }).click()
   assert.equal(await panel.getByRole('tooltip').isVisible(), true)
+  const liveTooltip = await panel.getByRole('tooltip').innerText()
+  assert.ok(liveTooltip.includes('生效方言 effort（来源：默认方言）') && liveTooltip.includes('推理供给已开启'),
+    'the real panel help shows live provisioning facts from the Host-synced config refs')
   await panel.getByRole('button', { name: /排查帮助|Troubleshooting/ }).click()
   await page.reload({ waitUntil: 'domcontentloaded' })
   await modelTrigger.click({ timeout: 60000 })
@@ -1394,6 +1820,54 @@ try {
   await panel.waitFor({ state: 'visible' })
   assert.equal(await panel.getAttribute('data-slider-style'), 'fire', 'the changed fire style survives a full DSH reload')
   assert.equal(await panel.locator('canvas').count(), 1)
+  await panel.locator('input[type=range]:enabled').waitFor({ state: 'visible', timeout: 30000 })
+  await page.waitForFunction(() => {
+    const root = document.querySelector('[data-effort-panel="true"]')
+    return root?.getAttribute('data-slider-style') === 'fire'
+      && root.querySelector('[class*="_statusGlow"]') !== null
+      && root.querySelector('[class*="_levelLabelActive"]')?.textContent === 'MAX'
+  })
+  await page.waitForTimeout(320)
+  const fireReloadedLight = await readFireVisual()
+  assertFireStyled(fireReloadedLight, 'light')
+  await panel.locator('input[type=range]').press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  const fireDarkDialog = await openSettingsDialog()
+  await fireDarkDialog.getByRole('button', { name: /^(深色|Dark)$/ }).click()
+  await page.waitForFunction(() => document.body.hasAttribute('data-ds-dark-theme'))
+  await waitProfile((value) => value.find((entry) => entry.id === 'ui-theme')?.config.preference === 'dark',
+    'Dark theme preference did not persist before the fire appearance check')
+  await page.keyboard.press('Escape')
+  await fireDarkDialog.waitFor({ state: 'detached' })
+  await modelTrigger.click({ timeout: 60000 })
+  await page.getByRole('menuitem', { name: /^(推理等级|Effort)/ }).click()
+  await panel.waitFor({ state: 'visible' })
+  await page.waitForFunction(() => document.querySelector('[data-effort-panel="true"] input[type=range]:enabled') !== null)
+  await page.waitForFunction(() => {
+    const root = document.querySelector('[data-effort-panel="true"]')
+    return root?.getAttribute('data-slider-style') === 'fire'
+      && root.querySelector('[class*="_statusGlow"]') !== null
+      && root.querySelector('[class*="_levelLabelActive"]')?.textContent === 'MAX'
+  })
+  await page.waitForTimeout(320)
+  const fireDarkVisual = await readFireVisual()
+  assertFireStyled(fireDarkVisual, 'dark')
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(fireDarkVisual).filter(([key]) => key !== 'isDark')),
+    Object.fromEntries(Object.entries(fireReloadedLight).filter(([key]) => key !== 'isDark')),
+    'fire keeps the same self-contained palette in both host themes',
+  )
+  await panel.screenshot({ path: join(runRoot, 'live-style-fire-dark-max.png') })
+  console.log('ok: real host dark theme keeps the same self-contained fire appearance')
+  await panel.locator('input[type=range]').press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  const fireLightAgainDialog = await openSettingsDialog()
+  await fireLightAgainDialog.getByRole('button', { name: /^(浅色|Light)$/ }).click()
+  await page.waitForFunction(() => !document.body.hasAttribute('data-ds-dark-theme'))
+  await waitProfile((value) => value.find((entry) => entry.id === 'ui-theme')?.config.preference === 'light',
+    'Light theme preference did not persist after the fire appearance check')
+  await page.keyboard.press('Escape')
+  await fireLightAgainDialog.waitFor({ state: 'detached' })
 
   const changed = await profile()
   changed.find((entry) => entry.id === 'ui-effort-slider').config.defaultDialect = 'qwen'
@@ -1412,6 +1886,7 @@ try {
     codexPalette: { lightMax: codexLightPalette, lightMedium: codexLightMedium, darkMax: codexDarkPalette },
     codexReduced: codexReducedMotion,
     newStyleVisuals,
+    fireThemes: { light: fireReloadedLight, dark: fireDarkVisual },
     modelPreserved: true, narrowViewport: true, liveDialectUpdate: true, mouseSelection: true,
     outsideClick: true, coinstalled: process.env.DSH_TEST_COINSTALL === '1', browserErrors: pageErrors,
     scope: 'Plugin configuration, DSH native Effort selection, Fire/Matrix/Ripple/Codex/Aurora/Pixel/Coral/Inset/Orbit/Glass/Vinyl/Ink/Tide/Origami appearance in light and dark themes, theme tokens, model directory and Session selection; no model generation request was sent.',

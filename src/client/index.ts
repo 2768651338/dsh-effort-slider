@@ -14,10 +14,30 @@ import { createRoot, type Root } from 'react-dom/client'
 import { createElement } from 'react'
 import { EffortPanel } from './effort/EffortPanel.tsx'
 import { effortColorFor, effortColorFromLabel, effortIdFromLabel, canonicalEffortId } from './effort/effortColors.ts'
-import { currentSessionId, type ModelDirectoriesLike, type SessionsLike } from './effort/directory.ts'
+import { currentSessionId, selectEffort, type ModelDirectoriesLike, type SessionsLike } from './effort/directory.ts'
 import { CLAUDE_PANEL_H, CLAUDE_PANEL_W, CODEX_PANEL_H, CODEX_PANEL_W, PANEL_W, PANEL_H } from './effort/metrics.ts'
-import { DEFAULT_SLIDER_STYLE, isCompactSliderStyle, normalizeSliderStyle, type SliderStyle } from '../slider-style.ts'
+import { DEFAULT_SLIDER_STYLE, isCompactSliderStyle, normalizeSliderStyle, SLIDER_STYLE_NAMES, stepSliderStyle, type SliderStyle } from '../slider-style.ts'
 import { EffortSettingsPage, type SliderStyleSettingsForm } from './settings/EffortStyleSettings.tsx'
+import { ShortcutToast } from './effort/ShortcutToast.tsx'
+import {
+  effortIdsForModel,
+  normalizeDialect,
+  normalizeRememberedEfforts,
+  normalizeRoutes,
+  stepEffortId,
+  withRememberedEffort,
+  type EffortRuntimeConfig,
+  type RememberedEfforts,
+} from './effort/runtime-config.ts'
+import {
+  createShortcutsSettingsAdapter,
+  EFFORT_SHORTCUT_IDS,
+  registerEffortShortcuts,
+  type EffortShortcutContext,
+  type ShortcutsServiceLike,
+  type ShortcutsSettingsAdapter,
+} from './effort/shortcuts.ts'
+import type { WireDialect } from '../effort-core.ts'
 
 /** Structural contract of a Host volatile field synced by DSH ClientEntries. */
 interface SyncedStyleRef {
@@ -26,10 +46,26 @@ interface SyncedStyleRef {
 }
 interface ClientConfig {
   sliderStyle?: SliderStyle | SyncedStyleRef
+  enabled?: boolean | SyncedStyleRef
+  defaultDialect?: WireDialect | SyncedStyleRef
+  routes?: Record<string, WireDialect> | SyncedStyleRef
+  debugReport?: boolean | SyncedStyleRef
+  rememberedEfforts?: RememberedEfforts | SyncedStyleRef
+}
+
+/** 读取 volatile 配置引用（或静态值）；引用尚未就绪时回退到 Host 默认值。 */
+function readSynced<T>(value: T | SyncedStyleRef | undefined, fallback: T): T {
+  if (typeof value === 'object' && value !== null && typeof (value as SyncedStyleRef).get === 'function') {
+    const current = (value as SyncedStyleRef).get()
+    return current === undefined ? fallback : current as T
+  }
+  return value === undefined ? fallback : value as T
 }
 
 const SETTINGS_NAMESPACE = 'ui-effort-slider'
 const SETTINGS_MODULE = '@txc2768651338/dsh-effort-slider'
+/** 快捷键成功 Toast 的停留时长（毫秒）。 */
+const SHORTCUT_TOAST_VISIBLE_MS = 1800
 
 /** 本页用到的 DSH settings.section 槽位能力（不引入私有 UI 包）。 */
 interface SettingsSlots {
@@ -62,12 +98,17 @@ function settingsLabel(): string {
   return /^zh([_-]|$)/i.test(lang) ? '滑块样式' : 'Effort slider'
 }
 
+function isZhUi(): boolean {
+  const lang = (document.documentElement?.lang || navigator.language || '').trim()
+  return /^zh([_-]|$)/i.test(lang)
+}
+
 /**
  * 在 DSH Settings 的「常规」侧栏注册可见的样式页。
  * 动态 inject 让底层旧版 DSH 仍可使用基础面板：只有 settings/configForms
  * 两项服务都可用时，才用标准 Slot + ConfigForm 接入；Host 负责校验与持久化。
  */
-function registerStyleSettings(ctx: ClientContext): void {
+function registerStyleSettings(ctx: ClientContext, shortcutsUi: ShortcutsSettingsAdapter): void {
   const host = ctx as ClientContext & {
     inject?: (deps: string[], callback: (scope: SettingsScope) => void) => unknown
   }
@@ -92,7 +133,7 @@ function registerStyleSettings(ctx: ClientContext): void {
           order: 40,
           module: SETTINGS_MODULE,
           label: settingsLabel,
-          inject: () => ({ form }),
+          inject: () => ({ form, shortcuts: shortcutsUi }),
         }, EffortSettingsPage))
       }),
       'ui-effort-slider: style settings page',
@@ -239,20 +280,26 @@ function paintAllEffortRows(): void {
 
 /**
  * 模型菜单的入口触发按钮（输入框上方的模型座位，aria-haspopup="menu"）：
- * 官方在第一个 span 显示模型名、第二个 span 显示当前档位名。
+ * 0.2/0.3 结构为 [模型名, 档位名] 两个直接子 span；0.4 起在模型名槽前增加
+ * 图标 span、模型名改为嵌套 span 的槽位，直接子 span 变成 [图标, 模型名槽, 档位名]。
+ * 两种结构里档位名都是最后一个有文本的直接子 span；只有模型名一个非空 span
+ * （例如模型不提供推理档位）时不涂色，避免把模型名当档位名。
  * 这里给档位名涂上与菜单行一致的颜色（菜单关闭后触发按钮常驻可见）。
  */
+function effortTriggerValueSpan(trigger: HTMLElement): HTMLSpanElement | null {
+  const spans = Array.from(trigger.children)
+    .filter((child): child is HTMLSpanElement => child.tagName === 'SPAN')
+    .filter((span) => (span.textContent ?? '').trim().length > 0)
+  return spans.length >= 2 ? (spans[spans.length - 1] ?? null) : null
+}
 function paintTriggerEffort(): void {
   for (const trigger of Array.from(document.querySelectorAll<HTMLElement>('button[aria-haspopup="menu"]'))) {
     const aria = trigger.getAttribute('aria-label') ?? ''
     // 只有显示档位的触发器才带「推理等级 / reasoning effort」的可访问标签。
     if (!matchesEffortTriggerAria(aria)) continue
     effortUiDetected = true
-    // 0.2.1 的模型名 slot 会再嵌套 span；只数按钮的直接子节点，避免把模型名
-    // 当成档位着色，或给第三方模型名装饰组件染色。
-    const spans = Array.from(trigger.children).filter((child): child is HTMLSpanElement => child.tagName === 'SPAN')
-    const value = spans[1]
-    if (value === undefined) continue
+    const value = effortTriggerValueSpan(trigger)
+    if (value === null) continue
     const valueText = (value.textContent ?? '').trim()
     // 与菜单行同一套着色依据：文本校验优先，过期档位回退文本反推，再失败回退官方原色。
     if (uiState.lastEffortId !== null && lastEffortMatchesText(valueText)) {
@@ -280,10 +327,21 @@ export function apply(ctx: ClientContext, config?: ClientConfig): void {
     typeof styleRef === 'object' && styleRef !== null ? styleRef.get() : styleRef,
   )
   uiState.sliderStyle = readStyle()
+  const readRuntimeConfig = (): EffortRuntimeConfig => ({
+    enabled: readSynced<boolean>(config?.enabled, true) !== false,
+    defaultDialect: normalizeDialect(readSynced<unknown>(config?.defaultDialect, undefined)),
+    routes: normalizeRoutes(readSynced<unknown>(config?.routes, undefined)),
+    debugReport: readSynced<boolean>(config?.debugReport, false) === true,
+  })
+  let runtimeConfig = readRuntimeConfig()
+  let rememberedEfforts = normalizeRememberedEfforts(readSynced<unknown>(config?.rememberedEfforts, undefined))
+  let settingsForm: SliderStyleSettingsForm | null = null
+  let shortcutsService: ShortcutsServiceLike | null = null
+  const shortcutsUi = createShortcutsSettingsAdapter(() => shortcutsService, Object.values(EFFORT_SHORTCUT_IDS))
   // 每次装配重置识别诊断状态（cordis 配置变更会 dispose 后重新 apply）。
   effortUiDetected = false
   unrecognizedMenuWarned = false
-  registerStyleSettings(ctx)
+  registerStyleSettings(ctx, shortcutsUi)
 
   const sessions = ctx.get('sessions') as SessionsLike | undefined
   const directories = ctx.get('modelDirectories') as ModelDirectoriesLike | undefined
@@ -313,6 +371,37 @@ export function apply(ctx: ClientContext, config?: ClientConfig): void {
   let panelDirectory: ReturnType<ModelDirectoriesLike['directoryFor']> | null = null
   let panelSizeObserver: ResizeObserver | null = null
   let disposed = false
+  let toastHost: HTMLDivElement | null = null
+  let toastRoot: Root | null = null
+  let toastTimer: number | null = null
+  let toastNonce = 0
+  const showShortcutToast = (message: string): void => {
+    if (disposed) return
+    if (toastHost === null) {
+      toastHost = document.createElement('div')
+      toastHost.dataset.effortSliderToastHost = ''
+      body.appendChild(toastHost)
+      toastRoot = createRoot(toastHost)
+    }
+    toastNonce += 1
+    toastRoot?.render(createElement(ShortcutToast, { message, nonce: toastNonce }))
+    if (toastTimer !== null) window.clearTimeout(toastTimer)
+    toastTimer = window.setTimeout(() => {
+      toastTimer = null
+      if (!disposed) toastRoot?.render(null)
+    }, SHORTCUT_TOAST_VISIBLE_MS)
+  }
+  const shortcutToastText = (
+    kind: 'open' | 'close' | 'up' | 'down' | 'style',
+    detail?: string,
+  ): string => {
+    const zh = isZhUi()
+    if (kind === 'open') return zh ? '已打开推理强度面板' : 'Reasoning effort panel opened'
+    if (kind === 'close') return zh ? '已收起推理强度面板' : 'Reasoning effort panel closed'
+    if (kind === 'up') return zh ? `已升一档：${detail}` : `Effort increased: ${detail}`
+    if (kind === 'down') return zh ? `已降一档：${detail}` : `Effort decreased: ${detail}`
+    return zh ? `已切换滑块样式：${detail}` : `Slider style: ${detail}`
+  }
   // rAF 节流状态必须属于本次 apply。否则旧 activation 在 dispose 后仍可能把
   // 菜单行颜色写回 DOM，覆盖 native 模式的清理或下一次 activation 的状态。
   let paintQueued = false
@@ -422,6 +511,9 @@ export function apply(ctx: ClientContext, config?: ClientConfig): void {
       sessionId: panelSession,
       directory: panelDirectory,
       sliderStyle: uiState.sliderStyle,
+      runtimeConfig,
+      rememberedEfforts,
+      onEffortMemory: updateRemembered,
       onClose: () => hidePanel(true),
       onEffortChange,
     }))
@@ -451,6 +543,46 @@ export function apply(ctx: ClientContext, config?: ClientConfig): void {
     paintAllEffortRows()
   }
 
+  /** 经 ConfigForm 持久化模型档位记忆；没有可用或只读的设置表单时静默跳过并留 warn。 */
+  function persistRememberedEfforts(next: RememberedEfforts): void {
+    const form = settingsForm
+    if (form === null) return
+    let snapshot
+    try {
+      snapshot = form.getSnapshot()
+    } catch (error) {
+      console.warn('[effort-slider] remembered effort not saved: settings form is unavailable:', error)
+      return
+    }
+    if (snapshot.status !== 'ready' || snapshot.writable !== true) {
+      console.warn('[effort-slider] remembered effort not saved: settings form is not writable')
+      return
+    }
+    const previous = rememberedEfforts
+    rememberedEfforts = next
+    void (async () => {
+      try {
+        const accepted = await form.set('rememberedEfforts', next)
+        if (!accepted) throw new Error('settings form rejected the update')
+      } catch (error) {
+        console.warn('[effort-slider] remembered effort save failed:', error)
+        if (rememberedEfforts === next) rememberedEfforts = previous
+      }
+      if (root !== null) renderPanel()
+    })()
+  }
+
+  /** 面板成功提交显式档位或清除默认时更新该模型的记忆（effortId 为 null 表示清除）。 */
+  function updateRemembered(provider: string, model: string, effortId: string | null): void {
+    const next = withRememberedEffort(rememberedEfforts, provider, model, effortId)
+    if (next === null) {
+      console.warn('[effort-slider] remembered effort update ignored (invalid key or capacity reached):', provider, model)
+      return
+    }
+    if (JSON.stringify(next) === JSON.stringify(rememberedEfforts)) return
+    persistRememberedEfforts(next)
+  }
+
   const stopStyleWatch = typeof styleRef === 'object' && styleRef !== null
     ? styleRef.subscribe(() => {
         if (disposed) return
@@ -467,6 +599,18 @@ export function apply(ctx: ClientContext, config?: ClientConfig): void {
         paintAllEffortRows()
       })
     : undefined
+  // 供给配置与记忆变化时刷新打开中的面板（诊断提示与记忆建议随之更新）。
+  const stopRuntimeWatches: Array<() => void> = []
+  for (const ref of [config?.enabled, config?.defaultDialect, config?.routes, config?.debugReport, config?.rememberedEfforts]) {
+    if (typeof ref === 'object' && ref !== null && typeof ref.subscribe === 'function') {
+      stopRuntimeWatches.push(ref.subscribe(() => {
+        if (disposed) return
+        runtimeConfig = readRuntimeConfig()
+        rememberedEfforts = normalizeRememberedEfforts(readSynced<unknown>(config?.rememberedEfforts, undefined))
+        renderPanel()
+      }))
+    }
+  }
   paintAllEffortRows()
 
   // 官方菜单每次打开都会重新挂载行、档位文本变化会替换文本节点；
@@ -550,6 +694,180 @@ export function apply(ctx: ClientContext, config?: ClientConfig): void {
   window.addEventListener('scroll', repositionPanel, true)
   window.addEventListener('resize', repositionPanel)
 
+  // ---- 官方快捷键命令（DSH ctx.shortcuts）：只解析当前页面区域的目标 ----
+  // 样式切换串行写入队列：快速连按时 pendingStyleTarget 先在前台推进游标，
+  // 实际 form.set 按顺序落盘，既不丢按键也不会乱序覆盖；被拒绝时清空游标回退真实样式。
+  let styleWriteChain: Promise<void> = Promise.resolve()
+  let pendingStyleTarget: SliderStyle | null = null
+  let pendingStyleWrites = 0
+  const resolveShortcutStyleStep = (direction: 1 | -1, context: EffortShortcutContext): (() => void) | null => {
+    if (!allowShortcutContext(context)) return null
+    const form = settingsForm
+    if (form === null) return null
+    let snapshot: ReturnType<SliderStyleSettingsForm['getSnapshot']>
+    try {
+      snapshot = form.getSnapshot()
+    } catch (error) {
+      console.warn('[effort-slider] slider style shortcut settings snapshot unavailable:', error)
+      return null
+    }
+    if (snapshot.status !== 'ready' || snapshot.writable !== true) return null
+    // 注意：native 样式下同样允许解析，用户才能用快捷键切回定制滑块。
+    return () => {
+      if (disposed || settingsForm !== form) return
+      const nextTarget = stepSliderStyle(pendingStyleTarget ?? readStyle(), direction)
+      pendingStyleTarget = nextTarget
+      pendingStyleWrites += 1
+      styleWriteChain = styleWriteChain.then(async () => {
+        try {
+          const accepted = await form.set('sliderStyle', nextTarget)
+          if (accepted) {
+            console.info(`[effort-slider] shortcut switched sliderStyle to ${nextTarget}`)
+            const names = SLIDER_STYLE_NAMES[nextTarget]
+            showShortcutToast(shortcutToastText('style', isZhUi() ? names.zh : names.en))
+          } else {
+            console.warn(`[effort-slider] slider style shortcut write rejected for ${nextTarget}`)
+          }
+        } catch (error) {
+          console.warn('[effort-slider] slider style shortcut write failed:', error)
+        } finally {
+          pendingStyleWrites -= 1
+          if (pendingStyleWrites === 0) pendingStyleTarget = null
+        }
+      })
+    }
+  }
+  const findEffortTrigger = (): HTMLElement | null => {
+    for (const trigger of Array.from(document.querySelectorAll<HTMLElement>('button[aria-haspopup="menu"]'))) {
+      if (matchesEffortTriggerAria(trigger.getAttribute('aria-label') ?? '')) return trigger
+    }
+    return null
+  }
+  const focusPanelControl = (attempt = 0): void => {
+    if (root === null || disposed) return
+    const control = host.querySelector<HTMLElement>('[role="slider"]:not([aria-disabled="true"]), input[type="range"]:not(:disabled)')
+    if (control !== null) {
+      control.focus({ preventScroll: true })
+      return
+    }
+    if (attempt >= 6) return
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => focusPanelControl(attempt + 1))
+    else window.setTimeout(() => focusPanelControl(attempt + 1), 16)
+  }
+  /** 仅 body 页面区域或插件自身面板控件内响应；其它输入框、编辑器与终端不接管。 */
+  const allowShortcutContext = (context: EffortShortcutContext): boolean => {
+    if (context.modal !== null) return false
+    if (context.region === 'page') return true
+    return context.region === 'editable' && context.target instanceof window.Node && host.contains(context.target)
+  }
+  const resolveShortcutOpen = (context: EffortShortcutContext): (() => void) | null => {
+    if (!allowShortcutContext(context)) return null
+    if (uiState.sliderStyle === 'native') return null
+    if (root !== null) return () => {
+      hidePanel(true)
+      showShortcutToast(shortcutToastText('close'))
+    }
+    const trigger = findEffortTrigger()
+    const sessionId = currentSessionId(sessions)
+    if (trigger === null || sessionId === undefined) return null
+    return () => {
+      if (!trigger.isConnected || uiState.sliderStyle === 'native') return
+      if (showPanel(sessionId, trigger)) {
+        focusPanelControl()
+        showShortcutToast(shortcutToastText('open'))
+      }
+    }
+  }
+  const resolveShortcutStep = (direction: 1 | -1, context: EffortShortcutContext): (() => void) | null => {
+    if (!allowShortcutContext(context)) return null
+    const sessionId = currentSessionId(sessions)
+    if (sessionId === undefined) return null
+    let directory
+    try {
+      directory = directories.directoryFor(sessionId)
+    } catch (error) {
+      console.warn('[effort-slider] effort shortcut: model directory unavailable:', error)
+      return null
+    }
+    const snapshot = directory.store.getSnapshot()
+    const current = snapshot.current
+    if (current === null || snapshot.pending != null || snapshot.routable === false
+      || snapshot.status === 'idle' || snapshot.status === 'loading'
+      || snapshot.status === 'error' || snapshot.status === 'selecting') return null
+    const group = snapshot.groups.find((entry) => entry.id === current.provider)
+    const model = group?.models.find((entry) => entry.id === current.model)
+    if (model === undefined) return null
+    const nextId = stepEffortId(
+      current.reasoningEffort,
+      model.reasoning?.defaultEffort,
+      effortIdsForModel(model),
+      direction,
+    )
+    if (nextId === null) return null
+    const effortLabel = (id: string): string => {
+      if (id === 'off') return 'OFF'
+      if (id === 'max') return 'Ultracode'
+      const declaredName = model.reasoning?.efforts?.find((entry) => entry.id === id)?.name
+      if (declaredName !== undefined && declaredName.length > 0) return declaredName
+      return ({ low: 'Low', medium: 'Medium', high: 'High' } as Record<string, string>)[id] ?? id
+    }
+    return () => {
+      const latest = directory.store.getSnapshot()
+      const latestCurrent = latest.current
+      if (latestCurrent === null || latestCurrent.provider !== current.provider || latestCurrent.model !== current.model) return
+      if (latest.pending != null || latest.routable === false || latest.status === 'selecting') return
+      void (async () => {
+        try {
+          await selectEffort(directory, { provider: current.provider, model: current.model, reasoningEffort: nextId })
+          uiState.lastEffortId = nextId
+          updateRemembered(current.provider, current.model, nextId)
+          paintAllEffortRows()
+          showShortcutToast(shortcutToastText(direction > 0 ? 'up' : 'down', effortLabel(nextId)))
+        } catch (error) {
+          console.warn('[effort-slider] effort shortcut write failed:', error)
+        }
+      })()
+    }
+  }
+  const injectable = ctx as ClientContext & {
+    inject?: (deps: string[], callback: (scope: SettingsScope) => unknown) => unknown
+  }
+  if (typeof injectable.inject === 'function') {
+    // 记忆写入用的 ConfigForm 与设置页共用同一个 Host entry 表单，不依赖设置页是否已打开。
+    injectable.inject(['configForms'], (scope) => {
+      const configForms = scope.get('configForms') as Partial<ConfigFormsLike> | undefined
+      if (typeof configForms?.get !== 'function') return
+      const form = configForms.get(SETTINGS_NAMESPACE) as SliderStyleSettingsForm
+      settingsForm = form
+      scope.effect(() => () => {
+        if (settingsForm === form) settingsForm = null
+      }, 'ui-effort-slider: memory form')
+    })
+    injectable.inject(['shortcuts'], (scope) => {
+      const shortcuts = scope.get('shortcuts') as Partial<ShortcutsServiceLike> | undefined
+      if (shortcuts === undefined || typeof shortcuts.register !== 'function') {
+        console.warn('[effort-slider] shortcuts service unavailable — keyboard commands disabled')
+        return
+      }
+      shortcutsService = shortcuts as ShortcutsServiceLike
+      shortcutsUi.refresh()
+      scope.effect(() => {
+        const dispose = registerEffortShortcuts(shortcuts as ShortcutsServiceLike, {
+          resolveOpen: resolveShortcutOpen,
+          resolveStep: resolveShortcutStep,
+          resolveStyleStep: resolveShortcutStyleStep,
+        }, isZhUi())
+        return () => {
+          dispose()
+          if (shortcutsService === shortcuts) {
+            shortcutsService = null
+            shortcutsUi.refresh()
+          }
+        }
+      }, 'ui-effort-slider: shortcuts')
+    })
+  }
+
   ctx.effect(
     () => () => {
       disposed = true
@@ -568,11 +886,20 @@ export function apply(ctx: ClientContext, config?: ClientConfig): void {
       paintObserver?.disconnect()
       stopSessionWatch?.()
       stopStyleWatch?.()
+      for (const stop of stopRuntimeWatches) stop()
       panelSizeObserver?.disconnect()
       clearEffortTones()
       uiState.lastEffortId = null
       hidePanel()
       host.remove()
+      if (toastTimer !== null) {
+        window.clearTimeout(toastTimer)
+        toastTimer = null
+      }
+      toastRoot?.unmount()
+      toastRoot = null
+      toastHost?.remove()
+      toastHost = null
     },
     'ui-effort-slider: effort panel',
   )
