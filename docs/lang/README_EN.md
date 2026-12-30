@@ -22,7 +22,7 @@
 
 Click the **Effort** row (second row of the official model menu) to open the plugin panel. Choose the visual style in DSH settings, drag between OFF and MAX, and let the control snap to a supported level on release. `fire` provides the WebGL flame treatment, `claude` provides the Matrix slider, `ripple` adds tier-specific bursts and an apex energy matrix, `codex` provides a blue-to-purple rail with a white knob, drifting stars and an apex bloom, `aurora` is a cyan-blue-to-violet rail with an apex sweep, `pixel` is a pixel grid with a scanning light, `coral` is a warm coral dial with confirmation ripples, `inset` is a machined recessed groove, `orbit` is an orbital ring around the active node, `glass` is a frosted glass capsule, `vinyl` pairs brushed amber grooves with a miniature record knob, `ink` pairs an ink-wash rail with a carved cinnabar seal, `tide` brings a deep-sea rail, sea-glass knob and rising bubbles, `origami` folds a faceted ribbon with a kite-cut knob, and `native` hands the row back to DSH. The host can provision effort metadata and wire dialects for custom third-party models, with optional `debugReport` diagnostics.
 
-[Features](#features) · [Compatibility](#compatibility) · [Install / Uninstall](#install--uninstall) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Permissions & Data](#permissions--data) · [How It Works](#how-it-works) · [Troubleshooting](#troubleshooting) · [Development](#development) · [Project Documentation](#project-documentation)
+[Features](#features) · [Compatibility](#compatibility) · [Install / Uninstall](#install--uninstall) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Permissions & Data](#permissions--data) · [How It Works](#how-it-works) · [Troubleshooting](#troubleshooting) · [Development](#development)
 
 **Demo screenshots** — the five existing effort-slider styles, all shown at max:
 
@@ -287,25 +287,6 @@ CI runs typecheck, unit tests, the build-freshness gate and live DSH validation 
 The hot-update bridge feature-detects DSH 0.2.1's internal HMR transaction context before enqueueing work. Settings writes still use the revision-checked public API and its exclusive queue. The live test reads the host version from `DSH_TEST_VERSION`; CI validates `0.3.0-rc.1`, `0.3.0-rc.3` and `0.4.0-rc.2`.
 
 **Contributing.** Fork → change → `pnpm build` → run `pnpm test` → open a PR against `main`. Small fixes (docs, tests) are welcome without prior discussion; report issues with the DSH version and the exact error.
-
-## Project Documentation
-
-The project documentation rules live in [`AGENTS.md`](../../AGENTS.md). The Chinese [README.md](../../README.md) is the primary version; every user-visible feature, configuration change, compatibility change, and fix must be reflected in the Chinese README and synchronized translations in `docs/lang/` (including this English README) in the same change set. Each GitHub Release must include matching `## 中文` and `## English` sections, with versions, commands, validation results, and known limits checked against repository evidence.
-
-- [Settings-page provisioning controls and diagnostics: implementation and verification record (2026-12-30)](../testing/settings-diagnostics-20261230.md)
-- [Usage efficiency: official shortcuts and model effort memory implementation and verification record (2026-12-30)](../testing/usage-efficiency-20261230.md)
-- [Shortcut list and customization on the plugin settings page: implementation and verification record (2026-12-30)](../testing/shortcut-settings-ui-20261230.md)
-- [Settings-page support footer: implementation and verification record (2026-12-30)](../testing/settings-support-footer-20261230.md)
-- [Switching slider styles with keyboard shortcuts: implementation and verification record (2026-12-30)](../testing/style-shortcuts-20261230.md)
-- [v0.10.0 release verification record (GitHub push / Release / npm, 2026-12-30)](../testing/release-v0.10.0-20261230.md)
-- [DSH 0.4.0-rc.2 adaptation record (development baseline / type contracts / CI / real host, 2026-12-30)](../testing/adaptation-dsh-0.4.0-rc.2-20261230.md)
-- [v0.10.1 release verification record (GitHub push / Release / npm, 2026-12-30)](../testing/release-v0.10.1-20261230.md)
-
-### Promo film
-
-**“Effort, made effortless.”** A 62.5-second, 1920×1080, 30 fps product film for `v0.9.0`, with project-supplied MP3 music (beat-aligned edit, fades, and loudness normalization) and on-screen Chinese copy. Starting from the feel of one gesture, it tours the default WebGL fire follower, three core responses, universal reasoning effort for third-party models, 15 appearances, and the GitHub direct-install flow.
-
-[Watch the film](../promo/dsh-effort-slider-promo-1080p.mp4) · [Poster](../promo/dsh-effort-slider-promo-poster.png) · [Storyboard](../promo/dsh-effort-slider-promo-storyboard.jpg) · [Production and verification notes](../promo/README.md) · [Reproducible project archive](../promo/dsh-effort-slider-promo-source.zip)
 
 ## License & Security
 

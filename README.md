@@ -24,7 +24,7 @@
 
 点击模型菜单（官方 root 菜单第二行）的 **「推理等级」**即可打开插件面板。样式可在 DSH 设置中选择，拖动 OFF 到 MAX，松手后吸附到支持的档位。`fire` 提供 WebGL 火焰效果，`claude` 提供矩阵滑块，`ripple` 提供分档确认特效和最高档能量矩阵，`codex` 提供蓝紫渐变轨道、白色圆钮与最高档星点绽光，`aurora` 是青蓝至紫色渐变轨道与最高档扫光，`pixel` 是像素网格与扫描光，`coral` 是珊瑚暖色表盘与确认波纹，`inset` 是机加工内嵌凹槽，`orbit` 是环绕节点的轨道环，`glass` 是磨砂玻璃胶囊，`vinyl` 是琥珀色沟槽与迷你黑胶旋钮，`ink` 是宣纸墨迹与朱砂印章方钮，`tide` 是深海青碧轨道与随浪气泡，`origami` 是彩纸折面与风筝切面旋钮，`native` 则交回 DSH 原生选择器。宿主侧还能为自定义第三方模型补齐推理元数据和 wire 方言，并可通过 `debugReport` 查看诊断信息。
 
-[功能](#功能) · [兼容性](#兼容性) · [安装 / 卸载](#安装--卸载) · [快速开始](#快速开始) · [配置](#配置) · [权限与数据](#权限与数据) · [工作原理](#工作原理) · [常见问题](#常见问题) · [开发](#开发) · [项目文档](#项目文档)<br>
+[功能](#功能) · [兼容性](#兼容性) · [安装 / 卸载](#安装--卸载) · [快速开始](#快速开始) · [配置](#配置) · [权限与数据](#权限与数据) · [工作原理](#工作原理) · [常见问题](#常见问题) · [开发](#开发)<br>
 
 **演示截图**——（均取最高档）：
 
@@ -290,25 +290,6 @@ CI 运行 typecheck、单元测试、构建新鲜度门禁和真实 DSH 验收�
 热更新桥接会检测 DSH 0.2.1 内部的 HMR 事务上下文，在排队前退出该异步上下文；实际写入仍使用带修订号校验的公开设置 API 及其独占队列。真实测试通过 `DSH_TEST_VERSION` 读取宿主版本；v0.6.0 在 0.3.0-rc.1 上验证了拖动隔离与外部点击关闭，0.2.x 宿主保持 v0.5.2 的实现。
 
 **贡献.** Fork → 修改 → `pnpm build` → 跑 `pnpm test` → 向 `main` 开 PR。小修复（文档、测试）无需事先讨论；报告问题时附 DSH 版本与具体报错。
-
-## 项目文档
-
-项目文档规范见仓库根目录的 [`AGENTS.md`](AGENTS.md)。中文 `README.md` 是主版本；每次新增用户可见功能、修改配置、调整兼容范围或修复用户可见问题，都必须在同一批变更中同步本 README 及各语言翻译（尤其是英文版 [README_EN.md](docs/lang/README_EN.md)）。每个 GitHub Release 必须同时包含对应的 `## 中文` 和 `## English` 说明，并根据仓库证据核对版本、命令、验证结果与已知限制。
-
-- [设置页供给配置与诊断能力：实施与验证记录（2026-12-30）](docs/testing/settings-diagnostics-20261230.md)
-- [使用侧效率：官方快捷键与模型档位记忆实施及验证记录（2026-12-30）](docs/testing/usage-efficiency-20261230.md)
-- [快捷键设置页内展示与自定义：实施及验证记录（2026-12-30）](docs/testing/shortcut-settings-ui-20261230.md)
-- [设置页底部项目支持栏：实施与验证记录（2026-12-30）](docs/testing/settings-support-footer-20261230.md)
-- [快捷键切换滑块样式：实施与验证记录（2026-12-30）](docs/testing/style-shortcuts-20261230.md)
-- [v0.10.0 发布验证记录（GitHub 推送 / Release / npm，2026-12-30）](docs/testing/release-v0.10.0-20261230.md)
-- [DSH 0.4.0-rc.2 适配验证记录（开发基线 / 类型契约 / CI / 真实宿主，2026-12-30）](docs/testing/adaptation-dsh-0.4.0-rc.2-20261230.md)
-- [v0.10.1 发布验证记录（GitHub 推送 / Release / npm，2026-12-30）](docs/testing/release-v0.10.1-20261230.md)
-
-### 宣传片
-
-《把思考，调到刚刚好。》—— `v0.9.0` 产品宣传片，62.5 秒、1920×1080、30 fps，采用项目方提供的 MP3 配乐（节拍对齐剪辑、淡入淡出与响度归一化）和画面内嵌中文文案。从一次拖动的手感出发，展示默认 WebGL 火焰跟随、三种核心响应、第三方模型的通用思考强度、15 种外观，以及 GitHub 直装流程。
-
-[观看正片](docs/promo/dsh-effort-slider-promo-1080p.mp4) · [海报](docs/promo/dsh-effort-slider-promo-poster.png) · [分镜总览](docs/promo/dsh-effort-slider-promo-storyboard.jpg) · [制作与验收记录](docs/promo/README.md) · [可复现工程归档](docs/promo/dsh-effort-slider-promo-source.zip)
 
 ## 许可证与安全
 
