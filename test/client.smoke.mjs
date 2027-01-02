@@ -1345,6 +1345,449 @@ await pause10(50)
 assert(document.querySelector('[data-effort-slider-host]') === null && styleListeners.size === 0,
   'disposing the Codex host releases its panel and synced style listener')
 
+// ---- Big Fat Fish（大肥鱼）: fish knob drag, hold-to-grab sticker, release without commit ----
+const fishDirectory = createDirectory({
+  current: { provider: 'p13', model: 'm13', reasoningEffort: 'medium' },
+  groups: [{ id: 'p13', models: [{ id: 'm13', name: 'Fish Test', reasoning: {
+    defaultEffort: 'off',
+    efforts: [
+      { id: 'off', name: 'Off' },
+      { id: 'low', name: 'Low' },
+      { id: 'medium', name: 'Medium' },
+      { id: 'high', name: 'High' },
+      { id: 'max', name: 'Ultracode' },
+    ],
+  } }] }],
+  status: 'ready',
+  routable: true,
+})
+let fishDispose = null
+const fishContext = {
+  get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => fishDirectory } : undefined),
+  effect: (fn) => { fishDispose = fn() },
+}
+styleRef.set('fish')
+exportsObj.apply(fishContext, { sliderStyle: styleRef })
+const fishHost = document.querySelector('[data-effort-slider-host]')
+enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+await pause10(140)
+const fishPanel = fishHost?.querySelector('[data-effort-panel="true"]')
+const fishRoot = fishPanel?.querySelector('[data-effort-fish="true"]')
+const fishSlider = fishPanel?.querySelector('[role="slider"]')
+const fishTilt = fishPanel?.querySelector('[data-effort-fish-tilt="true"]')
+const fishReset = fishPanel?.querySelector('button[aria-label="重置为默认推理强度"]')
+assert(fishPanel?.dataset.sliderStyle === 'fish' && fishPanel?.hasAttribute('data-fish-panel')
+  && fishRoot !== null && fishSlider !== null
+  && fishPanel?.querySelector('input[type="range"]') === null && fishPanel?.querySelector('canvas') === null,
+  'fish style mounts its own ocean card without WebGL, native range markup or legacy sliding styles')
+assert(fishPanel?.querySelector('[data-effort-fish-card="true"]') !== null
+  && fishRoot?.querySelector('[data-effort-knob="true"] img')?.getAttribute('src')?.startsWith('data:image/webp;base64,')
+  && fishRoot?.querySelector('[data-effort-fish-strip="true"]')?.getAttribute('style')?.includes('data:image/webp;base64,'),
+  'the fish knob renders the inlined 大肥鱼 portrait and the grabbed state preloads the inlined sticker strip')
+assert(fishRoot?.querySelector('[data-effort-fish-tail="true"]')?.getAttribute('style')?.includes('data:image/webp;base64,')
+  && fishRoot?.querySelector('[data-effort-fish-sparks="true"]')?.getAttribute('style')?.includes('data:image/webp;base64,')
+  && fishRoot?.querySelectorAll('[data-effort-fish-bubble="true"]').length === 3
+  && fishRoot?.querySelectorAll('[data-tick]').length === 0,
+  'the filled rail carries the inlined whale-tail watermark and three rising bubbles, the sticker carries its inlined blue sparks, and the old bead ticks are gone')
+assert(fishRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Medium'
+  && fishPanel?.querySelector('[data-effort-fish-hint="true"]')?.textContent?.includes('长按大肥鱼，把它拎起来')
+  && fishRoot?.querySelector('button[aria-label="更改模型: Fish Test"]') !== null
+  && fishReset instanceof window.HTMLButtonElement && fishReset.disabled === false,
+  'fish card renders the current level, model switcher, reset control and the long-press hint')
+assert(fishSlider?.getAttribute('aria-label') === '思考强度' && fishSlider?.getAttribute('aria-valuemin') === '0'
+  && fishSlider?.getAttribute('aria-valuemax') === '4' && fishSlider?.getAttribute('aria-valuenow') === '2'
+  && fishSlider?.getAttribute('aria-valuetext') === 'Medium' && fishSlider?.getAttribute('aria-describedby') !== null,
+  'fish slider exposes accessible value semantics and is described by the hold hint')
+assert(fishSlider?.style.getPropertyValue('--fish-ratio') === '0.5000'
+  && fishRoot?.querySelectorAll('[data-effort-fish-track="true"] span').length > 0
+  && fishRoot?.getAttribute('data-fish-state') === 'idle',
+  'the fish knob starts at the applied medium ratio and the track paints its scale')
+assert(fishRoot?.querySelectorAll('[data-effort-fish-label="true"]').length === 5
+  && fishRoot?.querySelectorAll('[data-effort-fish-label="true"]')[4]?.textContent === 'MAX',
+  'the fish rail renders one label per stop from OFF through MAX')
+
+const fishKey = (key, options = {}) => new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options })
+const fishKeyUp = (key) => new window.KeyboardEvent('keyup', { key, bubbles: true, cancelable: true })
+if (fishSlider !== null && fishSlider !== undefined) {
+  fishSlider.getBoundingClientRect = () => ({ x: 10, y: 20, left: 10, top: 20, right: 268, bottom: 88, width: 258, height: 68, toJSON() {} })
+  const fishPointer = (type, x, y = 54, pointerId = 41) => {
+    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 })
+    Object.defineProperties(event, { pointerId: { value: pointerId }, isPrimary: { value: true } })
+    return event
+  }
+  const knobCenter = (index) => 10 + 42 + (index / 4) * (258 - 84)
+
+  // A quick tap on the fish changes nothing and must not commit.
+  fishSlider.dispatchEvent(fishPointer('pointerdown', knobCenter(2)))
+  await pause10(40)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'pressing' && fishDirectory.selections.length === 0
+    && fishRoot?.querySelector('[data-effort-fish-hint="true"]')?.hasAttribute('data-active') === true,
+    'pressing the fish knob enters the pressing state with an active hint and no write')
+  fishSlider.dispatchEvent(fishPointer('pointerup', knobCenter(2)))
+  await pause10(50)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'idle' && fishDirectory.selections.length === 0
+    && fishRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Medium',
+    'a quick tap on the fish knob commits nothing and keeps the applied level')
+
+  // Long press: hold still for the threshold, then wiggle the pointer and release.
+  fishSlider.dispatchEvent(fishPointer('pointerdown', knobCenter(2), 45, 42))
+  await pause10(150)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'pressing' && fishDirectory.selections.length === 0,
+    'the fish knob stays pressed before the hold threshold, keeping its applied level')
+  await pause10(330)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'grabbed' && fishRoot?.hasAttribute('data-grabbed') === true
+    && fishRoot?.getAttribute('data-level') === 'medium'
+    && fishPanel?.querySelector('[data-effort-fish-status="true"]')?.textContent === '大肥鱼被拎起来了'
+    && fishPanel?.querySelector('[data-effort-fish-hint="true"]')?.textContent?.includes('被拎起来啦 · 松手放回原位')
+    && fishDirectory.selections.length === 0 && fishSlider.getAttribute('aria-valuenow') === '2',
+    'holding the fish past the threshold lifts it into the grabbed sticker state without changing the level')
+  fishSlider.dispatchEvent(fishPointer('pointermove', knobCenter(2) + 20, 47, 42))
+  await pause10(40)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'grabbed'
+    && fishTilt?.style.getPropertyValue('--grab-x') === '12.0px'
+    && fishTilt?.style.getPropertyValue('--grab-tilt') === '16.0deg'
+    && fishDirectory.selections.length === 0,
+    'moving the pointer while grabbed swings the sticker with a clamped offset and tilt, still without a write')
+  fishSlider.dispatchEvent(fishPointer('pointerup', knobCenter(2) + 20, 47, 42))
+  await pause10(40)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'dropping' && fishDirectory.selections.length === 0
+    && fishTilt?.style.getPropertyValue('--grab-x') === '0px'
+    && fishTilt?.style.getPropertyValue('--grab-tilt') === '0deg'
+    && fishRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Medium'
+    && fishSlider.getAttribute('aria-valuenow') === '2',
+    'releasing a grabbed fish drops it back with zero writes and unchanged Medium value')
+  await pause10(600)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'idle' && fishDirectory.selections.length === 0,
+    'the dropping animation settles back to idle without committing anything')
+
+  // Dragging from the fish: continuous ratio then a single commit on release.
+  fishSlider.dispatchEvent(fishPointer('pointerdown', knobCenter(2), 45, 43))
+  await pause10(30)
+  fishSlider.dispatchEvent(fishPointer('pointermove', knobCenter(4) + 10, 45, 43))
+  await pause10(50)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'dragging'
+    && fishSlider.style.getPropertyValue('--fish-ratio') === '1.0000'
+    && fishRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Ultracode'
+    && fishRoot?.hasAttribute('data-max') === true
+    && fishDirectory.selections.length === 0,
+    'dragging past the slop cancels the hold and tracks the pointer continuously to the maximum stop without writing')
+  fishSlider.dispatchEvent(fishPointer('pointerup', knobCenter(4) + 10, 45, 43))
+  await pause10(120)
+  assert(fishDirectory.selections.length === 1 && fishDirectory.selections[0].reasoningEffort === 'max'
+    && fishSlider.getAttribute('aria-valuetext') === 'Ultracode'
+    && fishRoot?.getAttribute('data-fish-state') === 'idle',
+    'releasing a fish drag commits the previewed maximum exactly once through the shared directory')
+
+  // Dragging from the track and cancelling snaps back without writing.
+  const selectionsAfterDrag = fishDirectory.selections.length
+  fishSlider.dispatchEvent(fishPointer('pointerdown', knobCenter(2), 45, 44))
+  await pause10(40)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'dragging'
+    && fishRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Medium'
+    && fishSlider.style.getPropertyValue('--fish-ratio') === '0.5000',
+    'pressing the empty track jumps the fish to that ratio and starts a drag')
+  fishSlider.dispatchEvent(fishPointer('pointercancel', knobCenter(2), 45, 44))
+  await pause10(50)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'idle' && fishDirectory.selections.length === selectionsAfterDrag
+    && fishRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Ultracode'
+    && fishSlider.style.getPropertyValue('--fish-ratio') === '1.0000',
+    'pointer cancellation snaps the fish back to the applied maximum without writing')
+
+  // Keyboard: arrows commit, Space/Enter hold grabs without committing, Escape cancels.
+  fishSlider.dispatchEvent(fishKey('ArrowLeft'))
+  await pause10(100)
+  assert(fishDirectory.selections.length === selectionsAfterDrag + 1
+    && fishDirectory.selections.at(-1).reasoningEffort === 'high'
+    && fishRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'High'
+    && fishSlider.style.getPropertyValue('--fish-ratio') === '0.7500',
+    'ArrowLeft moves the fish to High and commits it')
+  const selectionsBeforeSpace = fishDirectory.selections.length
+  fishSlider.dispatchEvent(fishKey(' '))
+  await pause10(40)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'grabbed'
+    && fishPanel?.querySelector('[data-effort-fish-status="true"]')?.textContent === '大肥鱼被拎起来了',
+    'holding Space on the focused fish slider starts the grabbed state')
+  fishSlider.dispatchEvent(fishKey(' ', { repeat: true }))
+  await pause10(30)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'grabbed' && fishDirectory.selections.length === selectionsBeforeSpace,
+    'auto-repeated Space keydowns neither restart nor commit the grabbed state')
+  fishSlider.dispatchEvent(fishKeyUp(' '))
+  await pause10(40)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'dropping'
+    && fishDirectory.selections.length === selectionsBeforeSpace
+    && fishSlider.getAttribute('aria-valuetext') === 'High',
+    'releasing Space drops the fish back without changing High')
+  await pause10(600)
+  fishSlider.dispatchEvent(fishKey('Enter'))
+  await pause10(40)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'grabbed', 'holding Enter also picks the fish up')
+  fishSlider.dispatchEvent(fishKey('Escape'))
+  await pause10(40)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'dropping' && fishDirectory.selections.length === selectionsBeforeSpace,
+    'Escape cancels a keyboard grab without changing the value')
+  fishSlider.dispatchEvent(fishKeyUp('Enter'))
+  await pause10(600)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'idle', 'keyboard grab settles back to idle')
+
+  // Reset returns to the declared default, and failure reverts an optimistic preview.
+  fishReset?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await pause10(120)
+  assert(fishDirectory.selections.at(-1)?.reasoningEffort === 'off'
+    && fishRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'OFF'
+    && fishSlider.getAttribute('aria-valuenow') === '0'
+    && fishSlider.style.getPropertyValue('--fish-ratio') === '0.0000',
+    'the fish reset control writes the declared default OFF and returns the knob to the left end')
+  const writesBeforeFailure = fishDirectory.selections.length
+  const originalFishSelect = fishDirectory.select
+  fishDirectory.select = async () => { throw new Error('simulated fish write rejection') }
+  fishSlider.dispatchEvent(fishKey('End'))
+  await pause10(120)
+  assert(fishRoot?.querySelector('[data-effort-value="true"]')?.textContent === '写入失败'
+    && fishRoot?.querySelector('[data-effort-value="true"]')?.hasAttribute('data-error')
+    && fishSlider.getAttribute('aria-valuenow') === '0' && fishSlider.getAttribute('aria-valuetext') === 'OFF'
+    && fishSlider.style.getPropertyValue('--fish-ratio') === '0.0000'
+    && fishDirectory.selections.length === writesBeforeFailure,
+    'a rejected fish write shows the error and snaps the optimistic End preview back to the applied OFF rung')
+  fishDirectory.select = originalFishSelect
+  fishSlider.dispatchEvent(fishKey('ArrowRight'))
+  await pause10(120)
+  assert(fishDirectory.selections.at(-1)?.reasoningEffort === 'low'
+    && fishRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Low'
+    && fishRoot?.querySelector('[data-effort-value="true"]')?.hasAttribute('data-error') === false,
+    'a later fish interaction commits Low and clears the transient write error')
+
+  // Window blur during a hold cancels the pending timer for good.
+  fishSlider.dispatchEvent(fishPointer('pointerdown', knobCenter(1), 45, 45))
+  await pause10(90)
+  window.dispatchEvent(new window.Event('blur'))
+  await pause10(60)
+  const selectionsAfterBlur = fishDirectory.selections.length
+  await pause10(420)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'idle' && fishDirectory.selections.length === selectionsAfterBlur,
+    'window blur cancels a pending hold so the fish never gets stuck grabbed and nothing is written')
+
+  // Pointer that wanders past the slop before the threshold becomes a drag, not a grab.
+  fishSlider.dispatchEvent(fishPointer('pointerdown', knobCenter(1), 45, 46))
+  await pause10(60)
+  fishSlider.dispatchEvent(fishPointer('pointermove', knobCenter(3), 45, 46))
+  await pause10(50)
+  assert(fishRoot?.getAttribute('data-fish-state') === 'dragging'
+    && fishRoot?.hasAttribute('data-grabbed') === false
+    && fishRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'High',
+    'moving beyond the slop before the threshold converts the press into a fish drag instead of a grab')
+  fishSlider.dispatchEvent(fishPointer('pointerup', knobCenter(3), 45, 46))
+  await pause10(120)
+  assert(fishDirectory.selections.at(-1)?.reasoningEffort === 'high'
+    && fishRoot?.getAttribute('data-fish-state') === 'idle',
+    'the converted drag commits High on release')
+}
+const fishStyle = document.querySelector('style[data-plugin-css="' + scopedPlugin + '/fish.module.css"]')
+const builtFishCss = fishStyle?.textContent ?? ''
+const compactFishCss = builtFishCss.replace(/\s+/g, '')
+assert(/@keyframes [\w-]*fish-grab-play\{/.test(builtFishCss)
+  && /@keyframes [\w-]*fish-hold-fill\{/.test(builtFishCss)
+  && /@keyframes [\w-]*fish-dangle\{/.test(builtFishCss)
+  && /@keyframes [\w-]*fish-land\{/.test(builtFishCss)
+  && /@keyframes [\w-]*fish-sheen\{/.test(builtFishCss)
+  && /@keyframes [\w-]*fish-breathe\{/.test(builtFishCss)
+  && /@keyframes [\w-]*fish-sparks-bob\{/.test(builtFishCss)
+  && /@keyframes [\w-]*fish-tail-drift\{/.test(builtFishCss)
+  && /@keyframes [\w-]*fish-bubble-rise\{/.test(builtFishCss)
+  && !/fish-flow|fish-bubbles/.test(builtFishCss)
+  && /@media\s*\(prefers-reduced-motion:reduce\)/.test(builtFishCss)
+  && compactFishCss.includes('animation:none!important'),
+  'the built fish stylesheet ships sprite/hold/dangle/land/sheen/breathe/sparks/tail/bubble keyframes, drops the old scallop-wave keyframes, and keeps reduced-motion fallbacks')
+assert(compactFishCss.includes('--fish-surface:linear-gradient(155deg,#fcfdff')
+  && compactFishCss.includes('--fish-surface:linear-gradient(155deg,#15293b')
+  && compactFishCss.includes('--fish-title-weight:600')
+  && compactFishCss.includes('--fish-title-weight:560')
+  && compactFishCss.includes('--fish-track-ring:#3f78e8')
+  && compactFishCss.includes('--fish-track-ring:#3f7be8')
+  && compactFishCss.includes('--fish-fill-a:#4584fd')
+  && compactFishCss.includes('--fish-fill-a:#2e6ee2')
+  && compactFishCss.includes('width:calc(var(--fish-ratio,0)*(100%-42px))')
+  && compactFishCss.includes('translateX(calc(var(--fish-ratio,0)*(100%-84px)))')
+  && compactFishCss.includes('background-size:1280px80px')
+  && compactFishCss.includes('steps(16,end)'),
+  'the built fish stylesheet carries light/dark track and fill tokens, dark-theme weight compensation, the 84px sticker travel geometry and the 16-frame 80px sprite geometry')
+assert((code.match(/data:image\/webp;base64,/g) ?? []).length >= 4,
+  'all four 大肥鱼 webp assets (sticker, grabbed strip, sparks and whale tail) are inlined in the shipped client bundle')
+fishDispose?.()
+await pause10(50)
+assert(document.querySelector('[data-effort-slider-host]') === null && styleListeners.size === 0,
+  'disposing the fish host releases its panel and synced style listener')
+
+// ---- Little Whale（小鲸鱼）: rail drag, snap commit, cancel, keyboard, reset and inline artwork ----
+const whaleDirectory = createDirectory({
+  current: { provider: 'p14', model: 'm14', reasoningEffort: 'medium' },
+  groups: [{ id: 'p14', models: [{ id: 'm14', name: 'Whale Test', reasoning: {
+    defaultEffort: 'off',
+    efforts: [
+      { id: 'off', name: 'Off' },
+      { id: 'low', name: 'Low' },
+      { id: 'medium', name: 'Medium' },
+      { id: 'high', name: 'High' },
+      { id: 'max', name: 'Ultracode' },
+    ],
+  } }] }],
+  status: 'ready',
+  routable: true,
+})
+let whaleDispose = null
+const whaleContext = {
+  get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => whaleDirectory } : undefined),
+  effect: (fn) => { whaleDispose = fn() },
+}
+styleRef.set('whale')
+exportsObj.apply(whaleContext, { sliderStyle: styleRef })
+const whaleHost = document.querySelector('[data-effort-slider-host]')
+enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+await pause10(140)
+const whalePanel = whaleHost?.querySelector('[data-effort-panel="true"]')
+const whaleRoot = whalePanel?.querySelector('[data-effort-whale="true"]')
+const whaleSlider = whalePanel?.querySelector('[role="slider"]')
+const whaleReset = whalePanel?.querySelector('button[aria-label="重置为默认推理强度"]')
+assert(whalePanel?.dataset.sliderStyle === 'whale' && whalePanel?.hasAttribute('data-whale-panel')
+  && whaleRoot !== null && whaleSlider !== null
+  && whalePanel?.querySelector('input[type="range"]') === null && whalePanel?.querySelector('canvas') === null,
+  'whale style mounts its own Little Whale card without WebGL, native range markup or legacy sliding styles')
+assert(whalePanel?.querySelector('[data-effort-whale-card="true"]') !== null
+  && whaleRoot?.querySelector('[data-effort-whale-head="true"]')?.getAttribute('src')?.startsWith('data:image/webp;base64,')
+  && whaleRoot?.querySelector('[data-effort-whale-tail="true"]')?.getAttribute('style')?.includes('data:image/webp;base64,')
+  && whaleRoot?.querySelector('[data-effort-whale-fill="true"]')?.getAttribute('style')?.includes('data:image/webp;base64,'),
+  'the whale card inlines its head, bow-tied tail and wave-fill artwork as data URLs')
+assert(whaleRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Medium'
+  && whalePanel?.querySelector('[data-effort-whale-hint="true"]')?.textContent?.includes('拖动小鲸鱼，让它向更高档位游动')
+  && whaleRoot?.querySelector('button[aria-label="更改模型: Whale Test"]') !== null
+  && whaleReset instanceof window.HTMLButtonElement && whaleReset.disabled === false,
+  'whale card renders the current level, model switcher, reset control and drag hint')
+assert(whaleSlider?.getAttribute('aria-label') === '思考强度' && whaleSlider?.getAttribute('aria-valuemin') === '0'
+  && whaleSlider?.getAttribute('aria-valuemax') === '4' && whaleSlider?.getAttribute('aria-valuenow') === '2'
+  && whaleSlider?.getAttribute('aria-valuetext') === 'Medium' && whaleSlider?.getAttribute('aria-describedby') !== null,
+  'whale slider exposes accessible value semantics and is described by its hint')
+assert(whaleSlider?.style.getPropertyValue('--whale-ratio') === '0.5000'
+  && whaleRoot?.getAttribute('data-whale-state') === 'idle'
+  && whaleRoot?.querySelectorAll('[data-effort-whale-label="true"]').length === 5
+  && whaleRoot?.querySelectorAll('[data-effort-whale-label="true"]')[4]?.textContent === 'MAX',
+  'the whale rail starts at Medium and renders one label per stop from OFF through MAX')
+
+const whaleKey = (key, options = {}) => new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options })
+if (whaleSlider !== null && whaleSlider !== undefined) {
+  whaleSlider.getBoundingClientRect = () => ({ x: 10, y: 20, left: 10, top: 20, right: 310, bottom: 99.2, width: 300, height: 79.2, toJSON() {} })
+  const whaleX = (ratio) => 10 + 300 * (279 / 1188) + ratio * 300 * ((1049 - 279) / 1188)
+  const whalePointer = (type, x, y = 60, pointerId = 51) => {
+    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 })
+    Object.defineProperties(event, { pointerId: { value: pointerId }, isPrimary: { value: true } })
+    return event
+  }
+
+  whaleSlider.dispatchEvent(whalePointer('pointerdown', whaleX(0.5), 60, 51))
+  await pause10(40)
+  assert(whaleRoot?.getAttribute('data-whale-state') === 'dragging'
+    && whaleSlider.style.getPropertyValue('--whale-ratio') === '0.5000'
+    && whaleRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Medium'
+    && whaleDirectory.selections.length === 0,
+    'pressing the rail starts a continuous drag at the applied Medium ratio without writing')
+  whaleSlider.dispatchEvent(whalePointer('pointermove', whaleX(1) + 12, 60, 51))
+  await pause10(50)
+  assert(whaleRoot?.getAttribute('data-whale-state') === 'dragging'
+    && whaleSlider.style.getPropertyValue('--whale-ratio') === '1.0000'
+    && whaleRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Ultracode'
+    && whaleRoot?.hasAttribute('data-max') === true
+    && whaleDirectory.selections.length === 0,
+    'dragging the whale rail to the far stop previews MAX and its apex state without writing')
+  whaleSlider.dispatchEvent(whalePointer('pointerup', whaleX(1) + 12, 60, 51))
+  await pause10(120)
+  assert(whaleDirectory.selections.length === 1 && whaleDirectory.selections[0].reasoningEffort === 'max'
+    && whaleRoot?.getAttribute('data-whale-state') === 'idle'
+    && whaleSlider.getAttribute('aria-valuetext') === 'Ultracode',
+    'releasing the whale drag commits the previewed maximum exactly once')
+
+  const assignmentsAfterDrag = whaleDirectory.selections.length
+  whaleSlider.dispatchEvent(whalePointer('pointerdown', whaleX(0.5), 60, 52))
+  await pause10(30)
+  whaleSlider.dispatchEvent(whalePointer('pointermove', whaleX(0.75), 60, 52))
+  await pause10(30)
+  whaleSlider.dispatchEvent(whalePointer('pointercancel', whaleX(0.75), 60, 52))
+  await pause10(60)
+  assert(whaleRoot?.getAttribute('data-whale-state') === 'idle'
+    && whaleDirectory.selections.length === assignmentsAfterDrag
+    && whaleRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Ultracode'
+    && whaleSlider.style.getPropertyValue('--whale-ratio') === '1.0000',
+    'pointer cancellation snaps the whale back to the applied maximum without writing')
+
+  whaleSlider.dispatchEvent(whaleKey('ArrowLeft'))
+  await pause10(100)
+  assert(whaleDirectory.selections.length === assignmentsAfterDrag + 1
+    && whaleDirectory.selections.at(-1).reasoningEffort === 'high'
+    && whaleRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'High'
+    && whaleSlider.style.getPropertyValue('--whale-ratio') === '0.7500',
+    'ArrowLeft swims the whale to High and commits it')
+
+  whaleReset?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  await pause10(120)
+  assert(whaleDirectory.selections.at(-1)?.reasoningEffort === 'off'
+    && whaleRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'OFF'
+    && whaleSlider.getAttribute('aria-valuenow') === '0'
+    && whaleSlider.style.getPropertyValue('--whale-ratio') === '0.0000',
+    'the whale reset control writes the declared default OFF and empties the rail')
+
+  const whaleWritesBeforeFailure = whaleDirectory.selections.length
+  const originalWhaleSelect = whaleDirectory.select
+  whaleDirectory.select = async () => { throw new Error('simulated whale write rejection') }
+  whaleSlider.dispatchEvent(whaleKey('End'))
+  await pause10(120)
+  assert(whaleRoot?.querySelector('[data-effort-value="true"]')?.textContent === '写入失败'
+    && whaleRoot?.querySelector('[data-effort-value="true"]')?.hasAttribute('data-error')
+    && whaleSlider.getAttribute('aria-valuenow') === '0' && whaleSlider.getAttribute('aria-valuetext') === 'OFF'
+    && whaleSlider.style.getPropertyValue('--whale-ratio') === '0.0000'
+    && whaleDirectory.selections.length === whaleWritesBeforeFailure,
+    'a rejected whale write shows the error and snaps the optimistic preview back to the applied OFF stop')
+  whaleDirectory.select = originalWhaleSelect
+  whaleSlider.dispatchEvent(whaleKey('ArrowRight'))
+  await pause10(120)
+  assert(whaleDirectory.selections.at(-1)?.reasoningEffort === 'low'
+    && whaleRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Low'
+    && whaleRoot?.querySelector('[data-effort-value="true"]')?.hasAttribute('data-error') === false,
+    'a later whale interaction commits Low and clears the transient write error')
+
+  const whaleWritesBeforeBlur = whaleDirectory.selections.length
+  whaleSlider.dispatchEvent(whalePointer('pointerdown', whaleX(0.25), 60, 53))
+  await pause10(30)
+  whaleSlider.dispatchEvent(whalePointer('pointermove', whaleX(0.75), 60, 53))
+  await pause10(30)
+  window.dispatchEvent(new window.Event('blur'))
+  await pause10(60)
+  assert(whaleRoot?.getAttribute('data-whale-state') === 'idle'
+    && whaleDirectory.selections.length === whaleWritesBeforeBlur
+    && whaleRoot?.querySelector('[data-effort-value="true"]')?.textContent === 'Low'
+    && whaleSlider.style.getPropertyValue('--whale-ratio') === '0.2500',
+    'window blur cancels an active whale drag and returns the rail to the applied Low stop without writing')
+}
+const whaleStyle = document.querySelector('style[data-plugin-css="' + scopedPlugin + '/whale.module.css"]')
+const builtWhaleCss = whaleStyle?.textContent ?? ''
+const compactWhaleCss = builtWhaleCss.replace(/\s+/g, '')
+assert(/@keyframes [\w-]*whale-sheen\{/.test(builtWhaleCss)
+  && /@keyframes [\w-]*whale-float\{/.test(builtWhaleCss)
+  && /@keyframes [\w-]*whale-card-in\{/.test(builtWhaleCss)
+  && /@media\s*\(prefers-reduced-motion:reduce\)/.test(builtWhaleCss)
+  && compactWhaleCss.includes('animation:none!important'),
+  'the built whale stylesheet ships float/sheen/card keyframes and stops every animation under reduced motion')
+assert(compactWhaleCss.includes('--whale-surface:linear-gradient(155deg,#fbfdff')
+  && compactWhaleCss.includes('--whale-surface:linear-gradient(155deg,#162b3e')
+  && compactWhaleCss.includes('--whale-title-weight:600')
+  && compactWhaleCss.includes('--whale-title-weight:560')
+  && compactWhaleCss.includes('aspect-ratio:1188/314')
+  && compactWhaleCss.includes('left:2.023%')
+  && compactWhaleCss.includes('width:calc(var(--whale-ratio,0)*97.218%)'),
+  'the built whale stylesheet carries light/dark surfaces, dark-theme weight compensation and the continuous 97.218% inner-track fill geometry')
+assert((code.match(/data:image\/webp;base64,/g) ?? []).length >= 7,
+  'all whale and fish webp assets (three whale pieces plus four fish pieces) are inlined in the shipped client bundle')
+whaleDispose?.()
+await pause10(50)
+assert(document.querySelector('[data-effort-slider-host]') === null && styleListeners.size === 0,
+  'disposing the whale host releases its panel and synced style listener')
+
 // ---- Claude reset chip clears an explicit effort so the provider default applies ----
 const providerDefaultDirectory = createDirectory({
   current: { provider: 'p11', model: 'm11', reasoningEffort: 'high' },
@@ -1628,17 +2071,18 @@ await pause10(40)
     'open-panel shortcut stays inactive in native style')
   assert(await runStep(styleNextCommand) === 'handled' && await waitScStyle('ripple'),
     'style-next shortcut still works in native style and switches out of it to ripple')
-  // Wrap-around: prev from ripple back to native then to claude... use 15 steps to verify full cycle set.
+  // Wrap-around: prev from ripple back to native then to claude... use 17 steps to verify full cycle set.
+  const styleCycle = ['fire', 'claude', 'native', 'ripple', 'codex', 'aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass', 'vinyl', 'ink', 'tide', 'origami', 'fish', 'whale']
   const visitedStyles = new Set(['ripple'])
-  for (let i = 0; i < 15; i++) {
-    const expectedIndex = (['fire', 'claude', 'native', 'ripple', 'codex', 'aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass', 'vinyl', 'ink', 'tide', 'origami'].indexOf(scStyleCurrent) + 1) % 15
-    const expected = ['fire', 'claude', 'native', 'ripple', 'codex', 'aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass', 'vinyl', 'ink', 'tide', 'origami'][expectedIndex]
+  for (let i = 0; i < 17; i++) {
+    const expectedIndex = (styleCycle.indexOf(scStyleCurrent) + 1) % 17
+    const expected = styleCycle[expectedIndex]
     assert(await runStep(styleNextCommand) === 'handled' && await waitScStyle(expected),
       `style-next cycle step ${i + 1} reaches ${expected}`)
     visitedStyles.add(scStyleCurrent)
   }
-  assert(visitedStyles.size === 15 && scStyleCurrent === 'ripple',
-    '15 consecutive style-next presses visit all fifteen styles once and return to the starting style')
+  assert(visitedStyles.size === 17 && scStyleCurrent === 'ripple',
+    '17 consecutive style-next presses visit all seventeen styles once and return to the starting style')
   // Rapid double trigger without awaiting must serialize into two distinct steps.
   const burstPrev = stylePrevCommand.resolve({ region: 'page', modal: null })
   const burstNext = styleNextCommand.resolve({ region: 'page', modal: null })
@@ -1944,11 +2388,11 @@ settingsRoot.render(React.createElement(slotRegistration.component, slotRegistra
 await pause10(100)
 assert(settingsContainer.querySelector('[data-effort-settings="true"]')?.getAttribute('data-current-style') === 'claude',
   'settings page surfaces the persisted Claude choice')
-assert([...settingsContainer.querySelectorAll('input[type="radio"]')].map((input) => input.value).join(',') === 'fire,claude,native,ripple,codex,aurora,pixel,coral,inset,orbit,glass,vinyl,ink,tide,origami',
-  'settings page offers all fifteen slider styles')
+assert([...settingsContainer.querySelectorAll('input[type="radio"]')].map((input) => input.value).join(',') === 'fire,claude,native,ripple,codex,aurora,pixel,coral,inset,orbit,glass,vinyl,ink,tide,origami,fish,whale',
+  'settings page offers all seventeen slider styles')
 const settingsText = settingsContainer.textContent ?? ''
-assert(['火焰滑块', '矩阵滑块', 'DSH 原生', '涟漪矩阵', 'Codex 流光', '极光流线', '像素刻度', '珊瑚暖光', '嵌入凹槽', '轨道环', '玻璃透镜', '黑胶唱片', '水墨朱印', '潮汐波光', '折纸棱光'].every((name) => settingsText.includes(name)),
-  'settings page names all fifteen slider styles')
+assert(['火焰滑块', '矩阵滑块', 'DSH 原生', '涟漪矩阵', 'Codex 流光', '极光流线', '像素刻度', '珊瑚暖光', '嵌入凹槽', '轨道环', '玻璃透镜', '黑胶唱片', '水墨朱印', '潮汐波光', '折纸棱光', '大肥鱼', '小鲸鱼'].every((name) => settingsText.includes(name)),
+  'settings page names all seventeen slider styles')
 assert(!settingsText.includes('Claude'), 'settings page does not expose the retired vendor display name')
 assert(settingsContainer.querySelector('[data-effort-settings="true"]')?.className.length > 0
   && settingsContainer.querySelector('legend')?.textContent?.length > 0,
@@ -2009,7 +2453,7 @@ assert(savedStyles.at(-1)?.[0] === 'sliderStyle' && savedStyles.at(-1)?.[1] === 
 for (const [value, name] of [
   ['aurora', '极光流线'], ['pixel', '像素刻度'], ['coral', '珊瑚暖光'],
   ['inset', '嵌入凹槽'], ['orbit', '轨道环'], ['glass', '玻璃透镜'],
-  ['vinyl', '黑胶唱片'], ['ink', '水墨朱印'], ['tide', '潮汐波光'], ['origami', '折纸棱光'],
+  ['vinyl', '黑胶唱片'], ['ink', '水墨朱印'], ['tide', '潮汐波光'], ['origami', '折纸棱光'], ['fish', '大肥鱼'], ['whale', '小鲸鱼'],
 ]) {
   const choice = settingsContainer.querySelector(`input[type="radio"][value="${value}"]`)
   assert(choice !== null && settingsText.includes(name), `settings page exposes ${value} with its localized name`)

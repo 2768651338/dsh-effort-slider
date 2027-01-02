@@ -2,7 +2,7 @@
 export const SLIDER_STYLES = [
   'fire', 'native', 'claude', 'ripple', 'codex',
   'aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass',
-  'vinyl', 'ink', 'tide', 'origami',
+  'vinyl', 'ink', 'tide', 'origami', 'fish', 'whale',
 ] as const
 export type SliderStyle = (typeof SLIDER_STYLES)[number]
 export const DEFAULT_SLIDER_STYLE: SliderStyle = 'fire'
@@ -13,6 +13,7 @@ export function isCompactSliderStyle(style: SliderStyle): boolean {
     || style === 'aurora' || style === 'pixel' || style === 'coral'
     || style === 'inset' || style === 'orbit' || style === 'glass'
     || style === 'vinyl' || style === 'ink' || style === 'tide' || style === 'origami'
+    || style === 'fish' || style === 'whale'
 }
 
 export function normalizeSliderStyle(value: unknown): SliderStyle {
@@ -26,7 +27,7 @@ export function normalizeSliderStyle(value: unknown): SliderStyle {
 export const SLIDER_STYLE_CYCLE_ORDER: readonly SliderStyle[] = [
   'fire', 'claude', 'native', 'ripple', 'codex',
   'aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass',
-  'vinyl', 'ink', 'tide', 'origami',
+  'vinyl', 'ink', 'tide', 'origami', 'fish', 'whale',
 ]
 
 /** 与设置页卡片一致的双语样式显示名（供页脚/快捷键 Toast/设置页共用）。 */
@@ -46,9 +47,11 @@ export const SLIDER_STYLE_NAMES: Readonly<Record<SliderStyle, { zh: string; en: 
   ink: { zh: '水墨朱印', en: 'Ink seal' },
   tide: { zh: '潮汐波光', en: 'Ocean tide' },
   origami: { zh: '折纸棱光', en: 'Origami facets' },
+  fish: { zh: '大肥鱼', en: 'Big Fat Fish' },
+  whale: { zh: '小鲸鱼', en: 'Little Whale' },
 }
 
-/** 在 15 种样式中循环前进（+1）或后退（-1），首尾相接。 */
+/** 在 17 种样式中循环前进（+1）或后退（-1），首尾相接。 */
 export function stepSliderStyle(style: SliderStyle, direction: 1 | -1): SliderStyle {
   const list = SLIDER_STYLE_CYCLE_ORDER
   const index = list.indexOf(style)

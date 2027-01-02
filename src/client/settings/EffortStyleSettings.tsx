@@ -8,7 +8,11 @@
  * 控制范围：滑块外观、供给总开关、默认线方言、路由级方言覆盖、供给诊断报告，
  * 以及一份由当前保存配置生成的诊断摘要（可复制进问题反馈）。
  */
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactElement } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactElement } from 'react'
+import fishPreviewIdle from '../../../assets/fish/fish-idle.webp?inline'
+import fishPreviewSparks from '../../../assets/fish/fish-sparks.webp?inline'
+import whalePreviewHead from '../../../assets/whale/whale-head.webp?inline'
+import whalePreviewTail from '../../../assets/whale/whale-tail.webp?inline'
 import { normalizeSliderStyle, SLIDER_STYLE_NAMES, type SliderStyle } from '../../slider-style.ts'
 import { DIALECT_KEYS, type WireDialect } from '../../effort-core.ts'
 import {
@@ -124,8 +128,8 @@ const STRINGS = {
     shortcutDetailOpen: '打开或收起推理强度面板；打开后焦点落到滑块。',
     shortcutDetailUp: '按当前模型档位顺序升一档；到顶、未就绪或写入失败不改变档位。',
     shortcutDetailDown: '按当前模型档位顺序降一档；到底、未就绪或写入失败不改变档位。',
-    shortcutDetailStyleNext: '按上方样式卡片的顺序循环切换到下一种样式（15 种含 DSH 原生），立即生效并保存。',
-    shortcutDetailStylePrev: '按上方样式卡片的顺序循环切换到上一种样式（15 种含 DSH 原生），立即生效并保存。',
+    shortcutDetailStyleNext: '按上方样式卡片的顺序循环切换到下一种样式（17 种含 DSH 原生），立即生效并保存。',
+    shortcutDetailStylePrev: '按上方样式卡片的顺序循环切换到上一种样式（17 种含 DSH 原生），立即生效并保存。',
     supportLabel: '项目支持',
     supportStar: '点个 Star ⭐',
     supportStarAria: '点个 Star ⭐（在新标签页中打开 GitHub 仓库）',
@@ -204,8 +208,8 @@ const STRINGS = {
     shortcutDetailOpen: 'Open or toggle the reasoning effort panel; focus moves to the slider when opened.',
     shortcutDetailUp: 'Step up one level in the current model order; no change at the top, before ready, or when a write is rejected.',
     shortcutDetailDown: 'Step down one level in the current model order; no change at the bottom, before ready, or when a write is rejected.',
-    shortcutDetailStyleNext: 'Cycle to the next slider style in the card order above (all 15, including DSH native); applies and saves immediately.',
-    shortcutDetailStylePrev: 'Cycle to the previous slider style in the card order above (all 15, including DSH native); applies and saves immediately.',
+    shortcutDetailStyleNext: 'Cycle to the next slider style in the card order above (all 17, including DSH native); applies and saves immediately.',
+    shortcutDetailStylePrev: 'Cycle to the previous slider style in the card order above (all 17, including DSH native); applies and saves immediately.',
     supportLabel: 'Project support',
     supportStar: 'Star on GitHub ⭐',
     supportStarAria: 'Star on GitHub (opens the repository in a new tab)',
@@ -378,6 +382,18 @@ const OPTIONS: ReadonlyArray<{
     zhName: SLIDER_STYLE_NAMES.origami.zh, enName: SLIDER_STYLE_NAMES.origami.en,
     zhDetail: '和纸折面 · 彩纸渐变轨道、风筝形切面旋钮与最高档棱光',
     enDetail: 'Layered paper planes · faceted ribbon rail, gem-cut kite knob and an iridescent apex sweep',
+  },
+  {
+    id: 'fish', preview: css.previewFish,
+    zhName: SLIDER_STYLE_NAMES.fish.zh, enName: SLIDER_STYLE_NAMES.fish.en,
+    zhDetail: '蓝描边海槽 · 大头贴纸滑钮、鲸尾气泡与柔光，长按把它拎起来',
+    enDetail: 'Blue-outlined rail · die-cut portrait sticker knob with whale tail, bubbles and sheen; hold to pick it up',
+  },
+  {
+    id: 'whale', preview: css.previewWhale,
+    zhName: SLIDER_STYLE_NAMES.whale.zh, enName: SLIDER_STYLE_NAMES.whale.en,
+    zhDetail: '鲸鱼胶囊轨道 · 浪花星光填充、摆尾水滴与停靠小鲸鱼，拖动即跟手预览',
+    enDetail: 'Whale capsule rail · wave-and-sparkle fill, bow-tied tail and a bobbing whale that tracks the drag',
   },
 ]
 
@@ -726,6 +742,7 @@ export function EffortSettingsPage({ form, shortcuts }: {
     setSaveFailed(false)
     try {
       const accepted = await form.set('sliderStyle', style)
+      if (accepted) console.info(`[effort-slider] slider style selected: ${style}`)
       if (alive.current && !accepted) setSaveFailed(true)
     } catch (error) {
       console.warn('[effort-slider] slider style save failed:', error)
@@ -929,7 +946,17 @@ export function EffortSettingsPage({ form, shortcuts }: {
                     checked={selected}
                     onChange={() => { void choose(option.id) }}
                   />
-                  <span className={`${css.preview} ${option.preview}`} aria-hidden="true" />
+                  <span
+                    className={`${css.preview} ${option.preview}`}
+                    style={option.id === 'fish' ? ({
+                      '--fish-preview-idle': `url("${fishPreviewIdle}")`,
+                      '--fish-preview-sparks': `url("${fishPreviewSparks}")`,
+                    } as CSSProperties) : option.id === 'whale' ? ({
+                      '--whale-preview-head': `url("${whalePreviewHead}")`,
+                      '--whale-preview-tail': `url("${whalePreviewTail}")`,
+                    } as CSSProperties) : undefined}
+                    aria-hidden="true"
+                  />
                   <span className={css.copy}>
                     <span className={css.optionName}>{isZh ? option.zhName : option.enName}</span>
                     <span className={css.optionDetail}>{isZh ? option.zhDetail : option.enDetail}</span>

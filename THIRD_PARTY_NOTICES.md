@@ -36,6 +36,47 @@ notices below. The Claude matrix and compact slider additions, together with the
 separate Ripple matrix effort-level FX and strength helpers, are covered by the MIT
 notices below. The Codex glow slider is covered by its own MIT notice below.
 
+## Big Fat Fish slider artwork / 大肥鱼滑块素材
+
+The `fish` (大肥鱼) slider bundles four raster assets under `assets/fish/` and inlines
+them into `lib/client.js` as data URLs. They are **not** original plugin artwork and
+are **not** covered by this plugin's BSD-3-Clause license; all rights remain with
+their original authors. No license text was published alongside the sources.
+
+| Asset | Provenance | Changes made |
+| --- | --- | --- |
+| `assets/fish/fish-idle.webp` (297×227), `assets/fish/fish-sparks.webp` (55×54), `assets/fish/fish-tail.webp` (180×69) | Extracted from the reference image supplied by the user in this project conversation on 2026-12-31 (a screenshot of a fish-character slider on a blue-outlined rail with whale-tail watermark and two blue speech sparks). Its original illustrator, publication URL and license were not included. | The character portrait was isolated from the white page and blue track, given a redrawn white die-cut outline and soft blue aura, and cropped to 297×227; the two blue speech sparks were isolated from the same screenshot (55×54); the whale-tail and wave watermark was isolated from the fill end (180×69). All exported as WebP. Used as the 84×64px sticker knob, the bouncing accent above it, and the drifting watermark at the left end of the fill. |
+| `assets/fish/fish-grabbed-strip.webp` | Derived from an online 大肥鱼 reaction animation: the 320×320, 33-frame GIF `3c773cef364a7b9f3f0ea39740662a97e160b25ac65714fbccf1cef12cc936c7.gif` hosted at `https://cdn2.mfuns.net/static/3c773cef364a7b9f3f0ea39740662a97e160b25ac65714fbccf1cef12cc936c7.gif`, published with the MFuns article 「蓝色大肥鱼～」 at https://www.mfuns.net/article/123088 (accessed 2026-12-31). That article credits `@薄暮暝HakuboME` (https://www.mfuns.net/member/75461) and `@薄暮絵儚HakuboEMO` (https://www.mfuns.net/member/84176) for providing most of its images, but does not identify the individual illustrator of this GIF. The same meme pack is also indexed on 求表情网 (https://www.qiubiaoqing.com/) under 「大肥鱼」. | Sampled every second frame (indices 0,2,…,30 → 16 frames), flattened onto white, resized to 160×160 each, concatenated horizontally into a 2560×160 WebP strip for CSS `steps(16)` playback. |
+| `assets/fish/char-source.webp` (archival only) | Supplied by the user in this project conversation as the 大肥鱼 character's transparent-background illustration; its author and original publication URL were not included. | Kept in the repository for provenance of the earlier version; no longer imported by the client or inlined into `lib/client.js`. Earlier versions cropped it to the alpha bounds, padded to a square canvas, resized to 256×256 and exported it as WebP. |
+
+These assets (three derived from the user's reference screenshot and one from the
+online reaction GIF) were included at the user's request for this personal slider style.
+If you are a rights holder and want an asset removed or replaced, please open an
+issue on this repository and it will be swapped in a follow-up release.
+
+## Little Whale slider artwork / 小鲸鱼滑块素材
+
+The `whale` (小鲸鱼) slider bundles three raster assets under `assets/whale/` and inlines
+them into `lib/client.js` as data URLs. They are derived from the 1188×314 reference image
+supplied by the user in this project conversation on 2026-12-31 (a blue whale resting on
+the left end of a blue-outlined capsule rail, a bow-tied tail and droplets on the right,
+and a bright blue wave-and-sparkle fill). The original illustrator, publication URL and
+license were not included with that reference. These assets are **not** original plugin
+artwork and are **not** covered by this plugin's BSD-3-Clause license; all rights remain
+with their original authors.
+
+| Asset | Provenance | Changes made |
+| --- | --- | --- |
+| `assets/whale/whale-head.webp` (326×252) | Left end of the user-supplied reference image: whale, bubbles and water spout. | Isolated from the near-white backdrop, completed the white face/body silhouette, added a lightly redrawn white sticker outline around the art, cropped to 326×252 and exported as WebP. Used as the fixed left-end whale ornament. |
+| `assets/whale/whale-tail.webp` (233×240) | Right end of the same reference image: bow-tied tail fin, two droplets and the rail's rounded right end cap. | Isolated from the white backdrop, kept the outer rail ring and cap, made the inner navy channel transparent by colour key so the dynamic fill can reach the cap, cropped to 233×240 and exported as WebP. Used as the fixed right-end ornament over the rail. |
+| `assets/whale/whale-fill.webp` (769×71) | Wave and four-point-sparkle fill segment of the same reference image. | Cropped the un-capped interior (336–700 × 167–238) before the reference's rounded fill end, mirrored/extended the wave pattern to the 769px full inner-rail width, and exported as WebP. Used as the fill artwork revealed by the continuous progress variable. |
+
+All three assets were included at the user's request for this personal slider style and
+were only cropped, isolated, colour-keyed, mirrored/extended and repacked as WebP without
+changing the original rights holders. If you are a rights holder and want an asset removed
+or replaced, please open an issue on this repository and it will be swapped in a follow-up
+release.
+
 ## Apache License 2.0
 
 Copyright 2026 zhu1090093659 (linxin), CAPTAIN1275

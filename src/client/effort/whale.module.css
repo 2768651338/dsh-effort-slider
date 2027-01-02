@@ -1,0 +1,581 @@
+/* Little Whale（小鲸鱼）reasoning slider — a deep-sea card whose capsule rail is
+   bracketed by a bow-wearing whale on the left and a bow-tied tail with droplets
+   on the right. The fills and characters follow the supplied reference; pointer
+   and keyboard input all live on .slider, while every motion layer is decorative. */
+
+.card {
+  --whale-text: #17324e;
+  --whale-muted: #637e99;
+  --whale-accent: #2c72c4;
+  --whale-accent-strong: #1569ae;
+  --whale-accent-bright: #0c7db6;
+  --whale-title-weight: 600;
+  --whale-surface: linear-gradient(155deg, #fbfdff 0%, #f1f8ff 52%, #e4f1fe 100%);
+  --whale-shadow: 0 14px 32px rgba(24, 64, 112, 0.16), 0 2px 6px rgba(24, 64, 112, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  --whale-hover: rgba(44, 114, 196, 0.08);
+  --whale-glow: rgba(76, 146, 255, 0.34);
+  --whale-focus: #1f6fc7;
+  --whale-error: #c93634;
+  --whale-hint-dot: #4d8fe8;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 10px 9px;
+  overflow: visible;
+  border: 0;
+  border-radius: 18px;
+  background: var(--whale-surface);
+  box-shadow: var(--whale-shadow);
+  color: var(--whale-text);
+  font-family: var(--dsw-font-family, inherit);
+  animation: whale-card-in 160ms ease both;
+}
+
+:global(body[data-ds-dark-theme]) .card {
+  --whale-text: #e9f4ff;
+  --whale-muted: #92acc4;
+  --whale-accent: #7ecbff;
+  --whale-accent-strong: #a7dfff;
+  --whale-accent-bright: #6ee6ff;
+  --whale-title-weight: 560;
+  --whale-surface: linear-gradient(155deg, #162b3e 0%, #0f2032 56%, #0a1828 100%);
+  --whale-shadow: 0 18px 38px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --whale-hover: rgba(120, 200, 255, 0.1);
+  --whale-glow: rgba(76, 158, 255, 0.38);
+  --whale-focus: #67bcff;
+  --whale-error: #ff7a75;
+  --whale-hint-dot: #7ecbff;
+}
+
+.whale {
+  position: relative;
+  min-width: 0;
+}
+
+.reset {
+  position: absolute;
+  top: -3px;
+  right: 0;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--whale-muted);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.reset:hover:not(:disabled) {
+  background: var(--whale-hover);
+  color: var(--whale-text);
+}
+
+.reset:disabled,
+.model:disabled {
+  cursor: default;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 0 30px 0 4px;
+  text-align: left;
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kicker {
+  flex: none;
+  color: var(--whale-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.03em;
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--whale-accent);
+  font-size: 14px;
+  font-weight: var(--whale-title-weight);
+  line-height: 18px;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: color 150ms ease;
+}
+
+.title[data-error],
+.whale[data-max] .title[data-error] {
+  color: var(--whale-error);
+}
+
+.whale[data-max] .title {
+  color: var(--whale-accent-bright);
+}
+
+.subRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-left: -2px;
+}
+
+.model {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--whale-muted);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.modelName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.model svg {
+  flex: none;
+}
+
+.model:hover:not(:disabled) {
+  background: var(--whale-hover);
+  color: var(--whale-text);
+}
+
+.memoryChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--whale-accent) 16%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--whale-muted);
+  font: inherit;
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.memoryChip:hover {
+  background: var(--whale-hover);
+  color: var(--whale-text);
+}
+
+.labels {
+  position: relative;
+  height: 13px;
+  margin-top: 3px;
+  pointer-events: none;
+}
+
+.label {
+  position: absolute;
+  top: 0;
+  max-width: 54px;
+  overflow: hidden;
+  color: var(--whale-muted);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 13px;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: color 150ms ease;
+}
+
+.labelOn {
+  color: var(--whale-accent);
+  font-weight: 700;
+}
+
+.whale[data-max] .labelOn {
+  color: var(--whale-accent-bright);
+}
+
+.whale[data-disabled] .labels {
+  opacity: 0.65;
+}
+
+.slider {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1188 / 314;
+  margin: 1px 0 0;
+  border-radius: 16px;
+  cursor: pointer;
+  isolation: isolate;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.slider[data-keyboard-focus="true"]:focus-visible,
+.slider[data-keyboard-focus="true"]:focus {
+  outline: 2px solid var(--whale-focus);
+  outline-offset: 2px;
+}
+
+.whale[data-disabled] .slider {
+  cursor: not-allowed;
+}
+
+/* Capsule shell: navy outer line, twin blue highlights and a recessed channel.
+   Percent geometry matches the tail artwork's cropped right cap at x=955..1055
+   of the 1188px reference so the two layers join without a seam. */
+.track {
+  position: absolute;
+  z-index: 1;
+  top: 47.134%;
+  right: 11.195%;
+  left: 22.222%;
+  height: 34.395%;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    #323b6c 0%,
+    #96b6e7 4%,
+    #5b74b7 9%,
+    #6c85c7 14%,
+    #6c85c7 82%,
+    #9ebce5 88%,
+    #5f78b8 93%,
+    #273561 100%
+  );
+  box-shadow:
+    0 0 0 1px rgba(250, 252, 255, 0.96),
+    0 2px 6px rgba(69, 101, 178, 0.3),
+    0 0 14px rgba(108, 157, 241, 0.24);
+  pointer-events: none;
+}
+
+.track::before {
+  content: "";
+  position: absolute;
+  inset: 14.8% 1.8%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #202a4e 0%, #2c365c 28%, #3a466f 68%, #3d4872 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(11, 19, 42, 0.82),
+    inset 0 -1px 1px rgba(170, 192, 230, 0.24);
+}
+
+/* Width is the single continuous progress variable; OFF is exactly 0 and MAX
+   reaches x=1049 of the reference, just inside the right cap. */
+.fill {
+  position: absolute;
+  z-index: 2;
+  top: 16.667%;
+  left: 2.023%;
+  width: calc(var(--whale-ratio, 0) * 97.218%);
+  height: 66.667%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #a8d9ff 0%, #94cbff 50%, #70acfa 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 0 9px rgba(104, 178, 255, 0.34);
+  transition: width 200ms cubic-bezier(0.22, 1.2, 0.36, 1), opacity 220ms ease;
+  will-change: width;
+}
+
+.fillArt {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-position: left center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.fill::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.06) 40%, rgba(255, 255, 255, 0) 58%, rgba(8, 44, 124, 0.12) 100%);
+  pointer-events: none;
+}
+
+.fill::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 36%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.42) 45%, rgba(255, 255, 255, 0.12) 62%, rgba(255, 255, 255, 0) 100%);
+  filter: blur(1.5px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(0) skewX(-14deg);
+}
+
+.whale[data-active="true"] .fill::after {
+  animation: whale-sheen 4.8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.whale[data-max] .fill {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.66),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.26),
+    0 0 13px var(--whale-glow);
+}
+
+.whale[data-max] .fill::after {
+  animation-duration: 3.3s;
+}
+
+.whale[data-disabled] .fill {
+  opacity: 0.5;
+}
+
+.slider[data-thumb-anim="false"] .fill {
+  transition: none;
+}
+
+.headFloat {
+  position: absolute;
+  z-index: 5;
+  top: 15.287%;
+  left: 1.515%;
+  width: 27.441%;
+  height: 80.255%;
+  pointer-events: none;
+  transform-origin: 54% 72%;
+  transition: transform 190ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  will-change: transform;
+}
+
+.head {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 2px 3px rgba(24, 84, 180, 0.16));
+  transition: filter 160ms ease;
+}
+
+.tail {
+  position: absolute;
+  z-index: 4;
+  top: 19.108%;
+  left: 80.387%;
+  width: 19.613%;
+  height: 76.433%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(24, 84, 180, 0.14));
+  transition: filter 160ms ease;
+}
+
+.whale[data-disabled] .headFloat,
+.whale[data-disabled] .tail {
+  filter: grayscale(0.35);
+  opacity: 0.58;
+}
+
+.whale[data-whale-state="idle"] .headFloat {
+  animation: whale-float 4.2s ease-in-out infinite;
+}
+
+.whale[data-max] .headFloat {
+  animation-duration: 3s;
+}
+
+.whale[data-max]:not([data-disabled]) .tail {
+  filter: drop-shadow(0 2px 4px rgba(24, 84, 180, 0.2)) drop-shadow(0 0 4px var(--whale-glow));
+}
+
+.whale[data-whale-state="dragging"] .headFloat {
+  animation: none;
+  transform: translateY(-2px) rotate(-2deg) scale(1.035);
+  transition-duration: 150ms;
+}
+
+.whale[data-whale-state="dragging"] .head {
+  filter: drop-shadow(0 4px 6px rgba(24, 84, 180, 0.26));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .whale[data-whale-state="idle"]:not([data-disabled]) .slider:hover .headFloat {
+    animation-duration: 2.7s;
+  }
+
+  .whale[data-whale-state="idle"]:not([data-disabled]) .slider:hover .head {
+    filter: drop-shadow(0 3px 5px rgba(24, 84, 180, 0.26));
+  }
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 14px;
+  margin-top: 3px;
+  color: var(--whale-muted);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 14px;
+  letter-spacing: 0.01em;
+  text-wrap: pretty;
+  transition: color 160ms ease;
+}
+
+.whale[data-dragging] .hint {
+  color: var(--whale-accent-strong);
+  font-weight: 600;
+}
+
+.whale[data-max] .hint[data-active] {
+  color: var(--whale-accent-bright);
+}
+
+.hintDot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--whale-hint-dot);
+  opacity: 0.7;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--whale-hint-dot) 22%, transparent);
+}
+
+.hintText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  margin-top: 6px;
+  padding: 2px 4px 0;
+  color: var(--whale-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.emptyHint {
+  margin-top: 3px;
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.retry {
+  margin-top: 4px;
+  padding: 2px 12px;
+  border: 1px solid color-mix(in srgb, var(--whale-accent) 18%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--whale-text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.retry:hover {
+  background: var(--whale-hover);
+}
+
+.model:focus-visible,
+.reset:focus-visible,
+.memoryChip:focus-visible,
+.retry:focus-visible {
+  outline: 2px solid var(--whale-focus);
+  outline-offset: 2px;
+}
+
+@keyframes whale-card-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes whale-float {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  50% { transform: translateY(-1.5px) rotate(-0.8deg) scale(1.012, 1.02); }
+}
+
+@keyframes whale-sheen {
+  0% { transform: translateX(0) skewX(-14deg); opacity: 0; }
+  10% { opacity: 0.95; }
+  55% { opacity: 0.72; }
+  72% { opacity: 0; }
+  100% { transform: translateX(360%) skewX(-14deg); opacity: 0; }
+}
+
+/* Reduced motion stops the float and sheen while keeping the static wave fill,
+   whale and tail fully visible and the drag/hint state readable. */
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card *,
+  .card *::before,
+  .card *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .fill::after {
+    display: none;
+  }
+}

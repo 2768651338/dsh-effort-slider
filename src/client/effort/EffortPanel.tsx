@@ -6,11 +6,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { ClaudeMatrix } from './claude-matrix.tsx'
 import { CodexSlider, type CodexEmptyState } from './codex-slider.tsx'
+import { FishSlider, type FishEmptyState } from './fish-slider.tsx'
+import { WhaleSlider, type WhaleEmptyState } from './whale-slider.tsx'
 import { RippleRange } from './RippleRange.tsx'
 import { rippleTier } from './ripple-fx.ts'
 import { useWebglFire } from './useWebglFire.ts'
 import { effortWriter, snapshotOf, type DirectorySelection, type DirectoryState, type EffortLevel, type ModelDirectoryLike } from './directory.ts'
-import { CODEX_PANEL_W, PANEL_W, THUMB_W } from './metrics.ts'
+import { CODEX_PANEL_W, FISH_PANEL_W, PANEL_W, THUMB_W, WHALE_PANEL_W } from './metrics.ts'
 import {
   DEFAULT_RUNTIME_CONFIG,
   effectiveDialect,
@@ -84,6 +86,11 @@ const STRINGS = {
     switchOff: '已关闭',
     lastUsed: '上次：{level}',
     lastUsedTitle: '沿用上次档位：{level}',
+    fishHoldHint: '长按大肥鱼，把它拎起来',
+    fishHoldActive: '被拎起来啦 · 松手放回原位',
+    fishGrabbed: '大肥鱼被拎起来了',
+    fishReleased: '大肥鱼回到原位',
+    whaleHint: '拖动小鲸鱼，让它向更高档位游动',
   },
   en: {
     claudeLabel: 'Reasoning effort',
@@ -109,6 +116,11 @@ const STRINGS = {
     switchOff: 'off',
     lastUsed: 'Last: {level}',
     lastUsedTitle: 'Use last effort: {level}',
+    fishHoldHint: 'Press and hold the fish to pick it up',
+    fishHoldActive: 'Picked up! Release to put it back',
+    fishGrabbed: 'Big Fat Fish picked up',
+    fishReleased: 'Big Fat Fish put back',
+    whaleHint: 'Drag the little whale toward a higher level',
   },
 } as const
 
@@ -198,6 +210,8 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
     || sliderStyle === 'vinyl' || sliderStyle === 'ink' || sliderStyle === 'tide' || sliderStyle === 'origami'
   const claude = sliderStyle === 'claude' || ripple
   const codex = sliderStyle === 'codex'
+  const fish = sliderStyle === 'fish'
+  const whale = sliderStyle === 'whale'
   const thumbWidth = claude ? 16 : THUMB_W
   const prefersReducedMotion = usePrefersReducedMotion()
   const [keyboardInput, setKeyboardInput] = useState(false)
@@ -546,6 +560,46 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
       }
     : undefined
 
+  // Codex 与大肥鱼共用同一套档位、重置、写入与手势保持逻辑，只是视觉组件不同。
+  const declaredDefault = model?.reasoning?.defaultEffort
+  const defaultIndex = declaredDefault === undefined ? -1 : efforts.findIndex((entry) => entry.id === declaredDefault)
+  const compactOffset = hasDefaultChoice ? 1 : 0
+  const compactAppliedIndex = usable && !isDefaultChoice && rawIndex >= 0 ? rawIndex + compactOffset : 0
+  const compactResetIndex = hasDefaultChoice ? 0 : defaultIndex >= 0 ? defaultIndex : null
+  const compactContext = `${current?.provider ?? ''}\0${current?.model ?? ''}\0${usable ? 'ready' : 'not-ready'}\0${hasDefaultChoice ? 'default' : 'declared'}\0${efforts.map((entry) => entry.id).join('\0')}`
+  const compactModelName = model?.name ?? current?.model ?? ''
+  const compactEmpty: CodexEmptyState | FishEmptyState | WhaleEmptyState | undefined = usable ? undefined : dirErrored ? {
+    kind: 'failed', message: t.loadFailed, retryLabel: t.retry, onRetry: reload,
+  } : dirLoading ? {
+    kind: 'loading', message: t.loading,
+  } : {
+    kind: 'unsupported', message: t.unsupported, hint: t.unsupportedHint,
+  }
+  const compactReset = async (): Promise<boolean> => {
+    if (!usable || current === null) return false
+    if (hasDefaultChoice) return restoreProviderDefault()
+    if (defaultIndex < 0 || defaultIndex >= efforts.length) return false
+    if (current.reasoningEffort === efforts[defaultIndex]?.id) {
+      onEffortMemory?.(current.provider, current.model, null)
+      return true
+    }
+    return writeEffort(defaultIndex * step100, { forget: true })
+  }
+  const compactCommit = async (index: number, chosen: { id: string | null; name: string }): Promise<boolean> => {
+    if (hasDefaultChoice && chosen.id === null) return restoreProviderDefault()
+    const effortIndex = index - compactOffset
+    if (effortIndex < 0 || effortIndex >= efforts.length) return false
+    return writeEffort(effortIndex * step100)
+  }
+  const compactGestureStart = (): void => {
+    draggingRef.current = true
+    gestureModel.current = current === null ? null : { provider: current.provider, model: current.model }
+  }
+  const compactGestureEnd = (): void => {
+    draggingRef.current = false
+    gestureModel.current = null
+  }
+
   if (codex) {
     const codexName = (entry: EffortLevel): string =>
       entry.id === 'off' ? 'OFF' : entry.id === 'max' ? 'Max' : entry.name
@@ -553,61 +607,101 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
       ...(hasDefaultChoice ? [{ id: null, name: t.defaultLabel }] : []),
       ...efforts.map((entry) => ({ id: entry.id, name: codexName(entry) })),
     ]
-    const codexOffset = hasDefaultChoice ? 1 : 0
-    const codexAppliedIndex = usable && !isDefaultChoice && rawIndex >= 0 ? rawIndex + codexOffset : 0
-    const declaredDefault = model?.reasoning?.defaultEffort
-    const defaultIndex = declaredDefault === undefined ? -1 : efforts.findIndex((entry) => entry.id === declaredDefault)
-    const codexResetIndex = hasDefaultChoice ? 0 : defaultIndex >= 0 ? defaultIndex : null
-    const codexContext = `${current?.provider ?? ''}\0${current?.model ?? ''}\0${usable ? 'ready' : 'not-ready'}\0${hasDefaultChoice ? 'default' : 'declared'}\0${efforts.map((entry) => entry.id).join('\0')}`
-    const codexModelName = model?.name ?? current?.model ?? ''
-    const codexEmpty: CodexEmptyState | undefined = usable ? undefined : dirErrored ? {
-      kind: 'failed', message: t.loadFailed, retryLabel: t.retry, onRetry: reload,
-    } : dirLoading ? {
-      kind: 'loading', message: t.loading,
-    } : {
-      kind: 'unsupported', message: t.unsupported, hint: t.unsupportedHint,
-    }
-    const codexReset = async (): Promise<boolean> => {
-      if (!usable || current === null) return false
-      if (hasDefaultChoice) return restoreProviderDefault()
-      if (defaultIndex < 0 || defaultIndex >= efforts.length) return false
-      if (current.reasoningEffort === efforts[defaultIndex]?.id) {
-        onEffortMemory?.(current.provider, current.model, null)
-        return true
-      }
-      return writeEffort(defaultIndex * step100, { forget: true })
-    }
     const codexVars = { '--effort-panel-w': `${CODEX_PANEL_W}px` } as React.CSSProperties
     return (
       <div className={css.panel} style={codexVars} data-effort-panel="true" data-session={sessionId}
         data-slider-style={sliderStyle} data-codex-panel="true">
         <CodexSlider
           levels={codexLevels}
-          appliedIndex={codexAppliedIndex}
-          resetIndex={codexResetIndex}
-          contextKey={codexContext}
-          modelName={codexModelName}
+          appliedIndex={compactAppliedIndex}
+          resetIndex={compactResetIndex}
+          contextKey={compactContext}
+          modelName={compactModelName}
           memorySuggestion={codexMemory}
           disabled={!usable}
           writeError={usable && writeError}
           labels={{ slider: t.slider, reset: t.reset, chooseModel: t.chooseModel, writeFailed: t.writeFailed }}
-          emptyState={codexEmpty}
-          onCommit={async (index, chosen) => {
-            if (hasDefaultChoice && chosen.id === null) return restoreProviderDefault()
-            const effortIndex = index - codexOffset
-            if (effortIndex < 0 || effortIndex >= efforts.length) return false
-            return writeEffort(effortIndex * step100)
-          }}
-          onReset={codexReset}
+          emptyState={compactEmpty}
+          onCommit={compactCommit}
+          onReset={compactReset}
           onSelectModel={onClose}
-          onGestureStart={() => {
-            draggingRef.current = true
-            gestureModel.current = current === null ? null : { provider: current.provider, model: current.model }
+          onGestureStart={compactGestureStart}
+          onGestureEnd={compactGestureEnd}
+        />
+      </div>
+    )
+  }
+
+  if (fish) {
+    const fishLevels = [
+      ...(hasDefaultChoice ? [{ id: null, name: t.defaultLabel }] : []),
+      ...efforts.map((entry) => ({ id: entry.id, name: displayName(entry) })),
+    ]
+    const fishVars = { '--effort-panel-w': `${FISH_PANEL_W}px` } as React.CSSProperties
+    return (
+      <div className={css.panel} style={fishVars} data-effort-panel="true" data-session={sessionId}
+        data-slider-style={sliderStyle} data-fish-panel="true">
+        <FishSlider
+          levels={fishLevels}
+          appliedIndex={compactAppliedIndex}
+          resetIndex={compactResetIndex}
+          contextKey={compactContext}
+          modelName={compactModelName}
+          memorySuggestion={codexMemory}
+          disabled={!usable}
+          writeError={usable && writeError}
+          labels={{
+            slider: t.slider,
+            reset: t.reset,
+            chooseModel: t.chooseModel,
+            writeFailed: t.writeFailed,
+            holdHint: t.fishHoldHint,
+            holdActive: t.fishHoldActive,
+            grabbed: t.fishGrabbed,
+            released: t.fishReleased,
           }}
-          onGestureEnd={() => {
-            draggingRef.current = false
-            gestureModel.current = null
+          emptyState={compactEmpty}
+          onCommit={compactCommit}
+          onReset={compactReset}
+          onSelectModel={onClose}
+          onGestureStart={compactGestureStart}
+          onGestureEnd={compactGestureEnd}
+        />
+      </div>
+    )
+  }
+
+  if (whale) {
+    const whaleLevels = [
+      ...(hasDefaultChoice ? [{ id: null, name: t.defaultLabel }] : []),
+      ...efforts.map((entry) => ({ id: entry.id, name: displayName(entry) })),
+    ]
+    const whaleVars = { '--effort-panel-w': `${WHALE_PANEL_W}px` } as React.CSSProperties
+    return (
+      <div className={css.panel} style={whaleVars} data-effort-panel="true" data-session={sessionId}
+        data-slider-style={sliderStyle} data-whale-panel="true">
+        <WhaleSlider
+          levels={whaleLevels}
+          appliedIndex={compactAppliedIndex}
+          resetIndex={compactResetIndex}
+          contextKey={compactContext}
+          modelName={compactModelName}
+          memorySuggestion={codexMemory}
+          disabled={!usable}
+          writeError={usable && writeError}
+          labels={{
+            slider: t.slider,
+            reset: t.reset,
+            chooseModel: t.chooseModel,
+            writeFailed: t.writeFailed,
+            hint: t.whaleHint,
           }}
+          emptyState={compactEmpty}
+          onCommit={compactCommit}
+          onReset={compactReset}
+          onSelectModel={onClose}
+          onGestureStart={compactGestureStart}
+          onGestureEnd={compactGestureEnd}
         />
       </div>
     )

@@ -10,6 +10,10 @@
 > **동기화 안내(2026-12-20):** 이 번역은 현재 갱신 중입니다. 최신 기준은 [중국어 원본](../../README.md)과 [영어판](README_EN.md)입니다. 현재 스타일은 기존의 `fire`(기본), `claude`, `ripple`, `codex`, `native`와 새로운 `aurora`, `pixel`, `coral`, `inset`, `orbit`, `glass`, `vinyl`, `ink`, `tide`, `origami`까지 열다섯 가지입니다. 새로운 열 스타일의 설명은 아직 이 페이지에 번역되지 않았습니다. `sliderStyle`은 프로필에 저장되고 플러그인을 다시 마운트하지 않아도 적용됩니다. `codex`는 테마 대응 컴팩트 카드에 파란 막대와 흰 원형 손잡이를 갖추고, MAX에서 파랑에서 보라로 가는 그라데이션, 떠다니는 별, 보라색 글로우를 보여 줍니다. 드래그는 미리 보기만 하며 놓거나 키보드로 확정해야 저장됩니다. 동작 줄이기에서는 정적인 MAX 그라데이션을 유지합니다. 나머지 절도 곧 동기화합니다.
 
 > **미번역(2026-12-30):** 설정 페이지의 새 프로비저닝 설정(enabled / defaultDialect / routes / debugReport), 진단 요약, 공식 단축키, 모델별 추론 강도 기억(rememberedEfforts), 그리고 페이지 하단의 GitHub Star / issue 링크와 버전 번호가 있는 지원 푸터는 아직 이 페이지에 번역되지 않았습니다. [중국어 원본](../../README.md)과 [영어판](README_EN.md)을 참조하세요.
+>
+> **미번역(2026-12-31):** 열여섯 번째 스타일 `fish`(大肥鱼 / Big Fat Fish) — 파란 테두리 캡슐 레일 안에 고래 꼬리와 물결 무늬, 솟아오르는 거품, 부드러운 광택이 들어가고, 손잡이는 흰 테두리와 파란 후광, 튀어 오르는 느낌표가 달린 오려낸 大肥鱼 인물 스티커로 바뀐 심해 테마 슬라이더이며, 약 0.42초 길게 누르거나(또는 Space / Enter) 누르고 있으면 실제 大肥鱼가 “붙잡히는” 애니메이션이 재생되고 놓아도 레벨이 바뀌지 않음 — 의 설명은 아직 이 페이지에 없습니다. 열여섯 번째 스타일은 `fish`였고, 현재는 17가지이며 단축키 순환은 `… → origami → fish → whale → fire`로 이어집니다. 내장된 소재(스티커, 붙잡힘 스트립, 느낌표, 고래 꼬리)의 출처와 권리는 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)에 있습니다. [중국어 원본](../../README.md)과 [영어판](README_EN.md)을 참조하세요.
+>
+> **미번역(2026-12-31):** 열일곱 번째 스타일 `whale`(小鲸鱼 / Little Whale) — 왼쪽에 정박한 고래와 거품, 오른쪽에 리본 꼬리지느러미와 물방울, 가운데에는 사용자 참고 이미지에서 가져온 물결과 네 갈래 별이 채워지는 캡슐 레일을 갖춘 장식 테두리 없는 320px 심해 카드. 레일 전체가 슬라이더여서 연속 드래그 중에는 미리보기만 하고 놓을 때 스냅해 한 번만 저장하며 키보드/초기화/기억/쓰기 실패 복구를 지원 — 의 설명은 아직 이 페이지에 없습니다. 자세한 내용은 [중국어 원본](../../README.md)과 [영어판](README_EN.md), 내장된 WebP 3종은 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)를 참고하세요.
 
 <div align="center">
 
@@ -19,7 +23,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.10.1-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.11.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -95,7 +99,7 @@
 
 ## 설치 / 제거
 
-> **v0.10.1 안내:** DSH `>=0.3.0-rc.1 <0.4.1-0`（DSH `0.3.x` 및 `0.4.0-rc.x` / `0.4.0`）과 호환됩니다. npm 패키지와 GitHub 설치는 동일한 `lib/` 빌드 산출물을 포함합니다（`dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.1`，새 기능은 [중국어](../../README.md) / [영어](README_EN.md) 문서 참조）.
+> **v0.11.0 안내:** DSH `>=0.3.0-rc.1 <0.4.1-0`（DSH `0.3.x` 및 `0.4.0-rc.x` / `0.4.0`）과 호환됩니다. npm 패키지와 GitHub 설치는 동일한 `lib/` 빌드 산출물을 포함합니다（`dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.11.0`，새 기능은 [중국어](../../README.md) / [영어](README_EN.md) 문서 참조）.
 
 ```sh
 # 현재 사용 가능: GitHub에서 설치（lib/ 빌드 산출물이 커밋되어 있어 로컬 빌드 불필요）

@@ -10,6 +10,10 @@
 > **同期状況（2026-12-20）:** 本翻訳は現在更新中です。最新の内容は[中国語の主版](../../README.md)および[英語版](README_EN.md)を正としてください。現在のスタイルは、従来の `fire`（既定）、`claude`、`ripple`、`codex`、`native` と、新しい `aurora`、`pixel`、`coral`、`inset`、`orbit`、`glass`、`vinyl`、`ink`、`tide`、`origami` の計15種類です。新しい10種類の説明はまだこのページに翻訳されていません。`sliderStyle` はプロファイルに保存され、再マウントなしで反映されます。`codex` はテーマ対応のコンパクトなカードに青いバーと白い丸いつまみを備え、MAX に達すると青から紫のグラデーション、漂う星、紫のグローが現れます。ドラッグはプレビューのみで、離すかキーボードで確定すると保存されます。視差効果を減らす設定では静的な MAX グラデーションを維持します。他の節も順次同期します。
 
 > **未翻訳（2026-12-30）:** 設定ページの新しいプロビジョニング設定（enabled / defaultDialect / routes / debugReport）、診断サマリー、公式ショートカット、モデルごとの推論強度メモリー（rememberedEfforts）、およびページ下部の GitHub Star / issue リンクとバージョン番号を載せたサポートフッターはまだこのページでは翻訳されていません。[中国語の主版](../../README.md)と[英語版](README_EN.md)を参照してください。
+>
+> **未翻訳（2026-12-31）:** 16 種類目のスタイル `fish`（大肥鱼 / Big Fat Fish）——青い縁取りのカプセル型レールにクジラの尾と波の模様、立ち上る泡、柔らかな光沢を備え、つまみは白い縁取りと青いオーラ、跳ねる感嘆マーク付きの切り抜きポートレートステッカーになった大肥鱼のスライダー。約 0.42 秒の長押し（または Space / Enter 長押し）で、実在する大肥鱼の「つかまれる」アニメーションが再生され、離してもレベルは変わらない——の説明はまだこのページにありません。16 種類目は `fish` で、現在は 17 種類、ショートカットの巡回は `… → origami → fish → whale → fire` の順です。埋め込み素材（ステッカー、捕獲ストリップ、感嘆マーク、クジラの尾）の出典と権利は [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) に記載しています。[中国語の主版](../../README.md)と[英語版](README_EN.md)を参照してください。
+>
+> **未翻訳（2026-12-31）:** 17 種類目のスタイル `whale`（小鲸鱼 / Little Whale）——左に停泊するクジラと泡、右にリボン付きの尾びれと水滴、中央にユーザー参考画像由来の波と四芒星を満たすカプセルレールを備えた、装飾枠なしの 320px 深海カード。レール全体がスライダーで、連続ドラッグ中はプレビューのみ、離すとスナップして 1 回だけ書き込み、キーボード／リセット／記憶／書き込み失敗時の復帰にも対応——の説明はまだこのページにありません。詳細は[中国語の主版](../../README.md)と[英語版](README_EN.md)、内蔵した 3 枚の WebP 素材は [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) を参照してください。
 
 <div align="center">
 
@@ -19,7 +23,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.10.1-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.11.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -96,7 +100,7 @@
 
 ## インストール / アンインストール
 
-> **v0.10.1 について：** DSH `>=0.3.0-rc.1 <0.4.1-0`（DSH `0.3.x` と `0.4.0-rc.x` / `0.4.0`）に対応します。npm パッケージと GitHub インストールは同じ `lib/` ビルド成果物を含みます（`dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.1`、新機能の詳細は[中国語主版](../../README.md)・[英語版](README_EN.md)を参照）。
+> **v0.11.0 について：** DSH `>=0.3.0-rc.1 <0.4.1-0`（DSH `0.3.x` と `0.4.0-rc.x` / `0.4.0`）に対応します。npm パッケージと GitHub インストールは同じ `lib/` ビルド成果物を含みます（`dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.11.0`、新機能の詳細は[中国語主版](../../README.md)・[英語版](README_EN.md)を参照）。
 
 ```sh
 # 現在利用可能：GitHub からインストール（lib/ のビルド成果物はコミット済み、ローカルビルド不要）

@@ -17,5 +17,13 @@ export const CLAUDE_PANEL_W = 264
 export const CODEX_PANEL_W = 255
 /** Codex card height: 30px heading, 34px slider, 22px padding and 2px border (approximate). */
 export const CODEX_PANEL_H = 110
+/** Big Fat Fish card width: a roomy ocean card so the 48px fish knob and its grab animation fit. */
+export const FISH_PANEL_W = 288
+/** Big Fat Fish card height: heading, labels, lifted-knob runway, 50px slider and hint (approximate). */
+export const FISH_PANEL_H = 176
+/** Little Whale card width: roomy enough for the full reference rail with both ornaments. */
+export const WHALE_PANEL_W = 320
+/** Little Whale card height: heading, labels, 3.78:1 art bar and hint (approximate). */
+export const WHALE_PANEL_H = 172
 /** 滑块 thumb 宽度（webkit/moz 两引擎统一为同一尺寸，刻度对齐公式依赖它）。 */
 export const THUMB_W = 28

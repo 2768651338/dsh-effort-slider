@@ -24,7 +24,7 @@ const artifacts = ['index.js', 'client.js', 'client.js.map']
 
 async function buildCheckout(directory) {
   await mkdir(directory, { recursive: true })
-  for (const entry of ['src', 'package.json', 'tsconfig.json', 'tsdown.config.ts']) {
+  for (const entry of ['src', 'assets/fish', 'assets/whale', 'package.json', 'tsconfig.json', 'tsdown.config.ts']) {
     await cp(join(root, entry), join(directory, entry), { recursive: true })
   }
   await symlink(join(root, 'node_modules'), join(directory, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir')

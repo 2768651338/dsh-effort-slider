@@ -298,14 +298,15 @@ try {
   const firstSettings = await openStyleSettings()
   assert.equal(await firstSettings.settingsPage.getAttribute('data-current-style'), 'fire',
     'the real Settings dialog exposes the default fire choice')
-  assert.equal(await firstSettings.settingsPage.locator('input[type="radio"]').count(), 15,
-    'the real Settings dialog renders all fifteen slider styles')
+  assert.equal(await firstSettings.settingsPage.locator('input[type="radio"]').count(), 17,
+    'the real Settings dialog renders all seventeen slider styles')
   for (const [style, name] of [
     ['aurora', /极光流线|Aurora flow/], ['pixel', /像素刻度|Pixel scale/],
     ['coral', /珊瑚暖光|Coral warmth/], ['inset', /嵌入凹槽|Inset groove/],
     ['orbit', /轨道环|Orbit ring/], ['glass', /玻璃透镜|Glass lens/],
     ['vinyl', /黑胶唱片|Vinyl record/], ['ink', /水墨朱印|Ink seal/],
     ['tide', /潮汐波光|Ocean tide/], ['origami', /折纸棱光|Origami facets/],
+    ['fish', /大肥鱼|Big Fat Fish/], ['whale', /小鲸鱼|Little Whale/],
   ]) {
     const radio = firstSettings.settingsPage.getByRole('radio', { name })
     assert.equal(await radio.count(), 1, `the real Settings dialog exposes the ${style} choice`)
@@ -1473,6 +1474,613 @@ try {
   await restoreLightDialog.waitFor({ state: 'detached' })
   await page.waitForFunction(() => !document.body.hasAttribute('data-ds-dark-theme'))
 
+  // ---- Big Fat Fish（大肥鱼）: real long-press grabbed sticker, drag tracking, keyboard hold, themes, reduced motion ----
+  await styleConfig('fish')
+  console.log('ok: the real Settings form saves and activates the Big Fat Fish slider live')
+  const openFishPanel = async () => {
+    if (!(await panel.isVisible().catch(() => false))) {
+      const row = page.getByRole('menuitem', { name: /^(?:推理等级|Effort)/ })
+      if (!(await row.isVisible().catch(() => false))) await modelTrigger.click({ timeout: 60000 })
+      await row.click()
+    }
+    await panel.waitFor({ state: 'visible' })
+    await page.waitForFunction(() => document.querySelector('[data-fish-panel="true"] [role="slider"]')
+      ?.getAttribute('aria-disabled') === 'false', null, { timeout: 30000 })
+  }
+  const fishState = () => page.evaluate(() => {
+    const panelEl = document.querySelector('[data-fish-panel="true"]')
+    const card = panelEl?.querySelector('[data-effort-fish-card="true"]')
+    const root = panelEl?.querySelector('[data-effort-fish="true"]')
+    const slider = root?.querySelector('[role="slider"]')
+    if (!panelEl || !card || !root || !slider) return null
+    const title = root.querySelector('[data-effort-value="true"]')
+    const knob = root.querySelector('[data-effort-knob="true"]')
+    const img = knob?.querySelector('img')
+    const pop = root.querySelector('[data-effort-fish-pop="true"]')
+    const popLayer = pop?.querySelector('[data-effort-fish-strip="true"]')
+    const fill = root.querySelector('[data-effort-fill="true"]')
+    const hint = root.querySelector('[data-effort-fish-hint="true"]')
+    const tilt = root.querySelector('[data-effort-fish-tilt="true"]')
+    const rig = root.querySelector('[data-effort-fish-rig="true"]')
+    const sparks = root.querySelector('[data-effort-fish-sparks="true"]')
+    const tail = root.querySelector('[data-effort-fish-tail="true"]')
+    const bubbles = [...root.querySelectorAll('[data-effort-fish-bubble="true"]')]
+    const track = root.querySelector('[data-effort-fish-track="true"]')
+    const status = root.querySelector('[data-effort-fish-status="true"]')
+    const sliderBox = slider.getBoundingClientRect()
+    const knobBox = knob?.getBoundingClientRect() ?? null
+    const trackBox = track?.getBoundingClientRect() ?? null
+    const labelCenters = [...root.querySelectorAll('[data-effort-fish-label="true"]')].map((label) => {
+      const box = label.getBoundingClientRect()
+      return { text: label.textContent, x: box.x + box.width / 2 }
+    })
+    const cardBox = card.getBoundingClientRect()
+    const cardStyle = getComputedStyle(card)
+    const popLayerStyle = popLayer ? getComputedStyle(popLayer) : null
+    const sheenStyle = fill ? getComputedStyle(fill, '::after') : null
+    return {
+      isDark: document.body.hasAttribute('data-ds-dark-theme'),
+      style: panelEl.getAttribute('data-slider-style'),
+      state: root.getAttribute('data-fish-state'),
+      level: root.getAttribute('data-level'),
+      isMax: root.hasAttribute('data-max'),
+      title: title?.textContent ?? null,
+      valueNow: slider.getAttribute('aria-valuenow'),
+      valueMax: slider.getAttribute('aria-valuemax'),
+      valueText: slider.getAttribute('aria-valuetext'),
+      sliderBox: { x: sliderBox.x, y: sliderBox.y, width: sliderBox.width, height: sliderBox.height },
+      knobCenter: knobBox ? { x: knobBox.x + knobBox.width / 2, y: knobBox.y + knobBox.height / 2 } : null,
+      knobWidth: knobBox?.width ?? null,
+      knobHeight: knobBox?.height ?? null,
+      knobOverflowTop: knobBox && trackBox ? trackBox.top - knobBox.top : null,
+      knobOverflowBottom: knobBox && trackBox ? knobBox.bottom - trackBox.bottom : null,
+      labelCenters,
+      cardWidth: cardBox.width,
+      cardHeight: cardBox.height,
+      cardBackground: cardStyle.backgroundImage,
+      cardColor: cardStyle.color,
+      cardRadius: cardStyle.borderTopLeftRadius,
+      titleColor: title ? getComputedStyle(title).color : null,
+      titleWeight: title ? getComputedStyle(title).fontWeight : null,
+      imgSrcPrefix: img?.getAttribute('src')?.slice(0, 23) ?? null,
+      ratio: slider.style.getPropertyValue('--fish-ratio'),
+      fillWidth: fill ? getComputedStyle(fill).width : null,
+      fillTransition: fill ? getComputedStyle(fill).transitionDuration : null,
+      fillSheen: sheenStyle?.animationName ?? null,
+      trackBorderColor: track ? getComputedStyle(track).borderTopColor : null,
+      thumbAnimation: rig ? getComputedStyle(rig).animationName : null,
+      sparksAnimation: sparks ? getComputedStyle(sparks).animationName : null,
+      tailAnimation: tail ? getComputedStyle(tail).animationName : null,
+      bubbleCount: bubbles.length,
+      bubbleAnimations: bubbles.map((bubble) => getComputedStyle(bubble).animationName),
+      hint: hint?.textContent ?? null,
+      hintActive: hint?.hasAttribute('data-active') ?? false,
+      tiltX: tilt?.style.getPropertyValue('--grab-x') ?? null,
+      tiltRotate: tilt?.style.getPropertyValue('--grab-tilt') ?? null,
+      status: status?.textContent ?? null,
+      popOpacity: pop ? getComputedStyle(pop).opacity : null,
+      popBackgroundSize: popLayerStyle?.backgroundSize ?? null,
+      popAnimation: popLayerStyle?.animationName ?? null,
+      popPosition: popLayerStyle?.backgroundPosition ?? null,
+      sliderOutlineStyle: getComputedStyle(slider).outlineStyle,
+      sliderOutlineWidth: getComputedStyle(slider).outlineWidth,
+      keyboardFocus: slider.hasAttribute('data-keyboard-focus'),
+      canvases: panelEl.querySelectorAll('canvas').length,
+      ranges: panelEl.querySelectorAll('input[type="range"]').length,
+    }
+  })
+
+  await openFishPanel()
+  await page.waitForTimeout(360)
+  const fishInitial = await fishState()
+  assert.ok(fishInitial !== null && fishInitial.style === 'fish',
+    'the live client mounts the persisted Big Fat Fish style')
+  assert.deepEqual([fishInitial.canvases, fishInitial.ranges], [0, 0],
+    'Big Fat Fish uses its own slider component instead of the fire canvas or native range input')
+  assert.equal(fishInitial.level, 'max', 'the persisted MAX effort opens the fish knob at its max stop')
+  assert.equal(fishInitial.title, 'Ultracode', 'the fish card uses the shared effort display name')
+  assert.equal(fishInitial.ratio, '1.0000', 'the fish knob starts at the applied max ratio')
+  assert.ok(/fish-sheen$/.test(fishInitial.fillSheen ?? ''),
+    'the fish rail runs its single soft sheen sweep instead of the removed scallop waves')
+  assert.ok(/fish-breathe$/.test(fishInitial.thumbAnimation ?? '')
+    && /fish-sparks-bob$/.test(fishInitial.sparksAnimation ?? '')
+    && /fish-tail-drift$/.test(fishInitial.tailAnimation ?? '')
+    && fishInitial.bubbleCount === 3
+    && fishInitial.bubbleAnimations.every((name) => /fish-bubble-rise$/.test(name)),
+    'the fish card runs its idle motion: sticker breathing, bouncing blue sparks, a drifting whale-tail watermark and three rising bubbles')
+  assert.ok(Math.abs(fishInitial.knobWidth - 84) < 1.5 && Math.abs(fishInitial.knobHeight - 64) < 1.5
+    && fishInitial.knobOverflowTop > 8 && fishInitial.knobOverflowBottom > 8,
+    `the 84x64 sticker portrait overflows the outlined rail above and below (${fishInitial.knobWidth}x${fishInitial.knobHeight}, overflow ${fishInitial.knobOverflowTop}/${fishInitial.knobOverflowBottom})`)
+  assert.ok(fishInitial.labelCenters.length === 5 && fishInitial.labelCenters[4].text === 'MAX'
+    && Math.abs(fishInitial.labelCenters[4].x - fishInitial.knobCenter.x) < 2,
+    'the MAX label and the 84px sticker share the same right-end inset so the portrait sits under its stop label')
+  assert.equal(fishInitial.trackBorderColor, 'rgb(63, 120, 232)', 'the light fish rail paints its blue outlined capsule')
+  assert.equal(fishInitial.imgSrcPrefix, 'data:image/webp;base64,', 'the fish knob renders the inlined portrait asset')
+  assert.equal(fishInitial.popBackgroundSize, '1280px 80px', 'the grabbed sticker is a 16-frame 80px sprite strip')
+  assert.ok(Math.abs(fishInitial.cardWidth - 288) < 0.6, `the fish card keeps its 288px compact width (${fishInitial.cardWidth})`)
+  assert.ok(fishInitial.cardHeight > 175 && fishInitial.cardHeight < 200,
+    `the fish card grows to leave grazing room for the large sticker and the lifted grabbed card (${fishInitial.cardHeight})`)
+  assert.equal(fishInitial.cardRadius, '18px', 'the fish card uses its rounded ocean surface')
+  assert.match(fishInitial.cardBackground, /linear-gradient/, 'the light fish card paints its ocean gradient')
+  assert.equal(fishInitial.cardColor, 'rgb(22, 50, 77)', 'the light fish card uses the deep blue text ink')
+  assert.equal(fishInitial.titleColor, 'rgb(14, 127, 158)', 'the light fish MAX title uses the teal apex ink')
+  assert.equal(fishInitial.titleWeight, '600', 'the light fish title keeps its 600 weight')
+  assert.match(fishInitial.hint ?? '', /长按大肥鱼，把它拎起来/, 'the fish card teaches the long-press gesture in its hint')
+  await panel.screenshot({ path: join(runRoot, 'fish-light-max.png') })
+  await page.screenshot({ path: join(runRoot, 'fish-light-max-page.png') })
+
+  const fishSlider = panel.locator('[role="slider"]')
+  await fishSlider.press('ArrowLeft')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'high', 'Fish ArrowLeft did not persist high')
+  await fishSlider.press('ArrowLeft')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'medium', 'Fish ArrowLeft did not persist medium')
+  await page.waitForTimeout(320)
+  const fishLightMedium = await fishState()
+  assert.ok(fishLightMedium !== null && fishLightMedium.title === 'Medium' && fishLightMedium.valueText === 'Medium'
+    && fishLightMedium.isMax === false && fishLightMedium.state === 'idle',
+    'fish keyboard navigation commits Medium and clears the apex teal ink')
+  assert.equal(fishLightMedium.titleColor, 'rgb(44, 114, 196)', 'Medium uses the fish blue title ink')
+  assert.notEqual(fishLightMedium.ratio, '1.0000', 'the fish knob moved to the applied Medium stop')
+  // The fill lives inside the 2px-bordered rail, so its percentage basis is slider width - 4px.
+  const expectedFishFill = (fishLightMedium.sliderBox.width - 4 - 42) * (Number(fishLightMedium.valueNow) / Number(fishLightMedium.valueMax))
+  assert.ok(Math.abs(parseFloat(fishLightMedium.fillWidth) - expectedFishFill) < 1.5,
+    `at Medium the blue fill reaches from the left end into the sticker (${fishLightMedium.fillWidth} vs ${expectedFishFill}px)`)
+  assert.ok(Math.abs(fishLightMedium.labelCenters[2].x - fishLightMedium.knobCenter.x) < 2,
+    'at Medium the sticker is centered under the Medium label')
+  await panel.screenshot({ path: join(runRoot, 'fish-light-medium.png') })
+
+  // Long-press the real fish knob: pressing -> grabbed sticker -> pointer swing -> release drop, never writing.
+  const fishLightCenter = fishLightMedium.knobCenter
+  await page.mouse.move(fishLightCenter.x, fishLightCenter.y)
+  await page.mouse.down()
+  await page.waitForFunction(() => document.querySelector('[data-effort-fish="true"]')?.getAttribute('data-fish-state') === 'pressing',
+    null, { timeout: 2000 })
+  const fishPressing = await fishState()
+  assert.ok(fishPressing !== null && fishPressing.state === 'pressing' && fishPressing.hintActive === true
+    && fishPressing.ratio === fishLightMedium.ratio && fishPressing.valueNow === fishLightMedium.valueNow
+    && fishPressing.popOpacity === '0' && defaultOf(await profile()).reasoningEffort === 'medium',
+    'pressing the fish knob shows the hold ring/hint without moving the knob, writing, or showing the sticker yet')
+  await panel.screenshot({ path: join(runRoot, 'fish-light-pressing.png') })
+  await page.waitForFunction(() => document.querySelector('[data-effort-fish="true"]')?.getAttribute('data-fish-state') === 'grabbed',
+    null, { timeout: 2500 })
+  await page.waitForTimeout(240)
+  const fishLightGrabbed = await fishState()
+  assert.ok(fishLightGrabbed !== null && fishLightGrabbed.state === 'grabbed'
+    && fishLightGrabbed.status === '大肥鱼被拎起来了'
+    && /被拎起来啦 · 松手放回原位/.test(fishLightGrabbed.hint ?? '')
+    && fishLightGrabbed.title === 'Medium' && fishLightGrabbed.valueNow === fishLightMedium.valueNow
+    && fishLightGrabbed.ratio === fishLightMedium.ratio
+    && fishLightGrabbed.popOpacity === '1'
+    && /fish-grab-play$/.test(fishLightGrabbed.popAnimation ?? '')
+    && defaultOf(await profile()).reasoningEffort === 'medium',
+    'holding past the threshold swaps the round knob for the real 大肥鱼 grabbed sticker animation while keeping Medium')
+  const fishSpriteA = fishLightGrabbed.popPosition
+  await page.waitForTimeout(190)
+  const fishSpriteB = await fishState()
+  assert.notEqual(fishSpriteA, fishSpriteB?.popPosition, 'the 16-frame grabbed sticker advances in the real host')
+  await panel.screenshot({ path: join(runRoot, 'fish-light-grabbed.png') })
+  await page.screenshot({ path: join(runRoot, 'fish-light-grabbed-page.png') })
+
+  await page.mouse.move(fishLightCenter.x - 20, fishLightCenter.y + 4, { steps: 4 })
+  await page.waitForTimeout(90)
+  const fishLightSwing = await fishState()
+  assert.ok(fishLightSwing !== null && fishLightSwing.state === 'grabbed'
+    && fishLightSwing.tiltX === '-12.0px' && fishLightSwing.tiltRotate === '-16.0deg'
+    && fishLightSwing.valueNow === fishLightMedium.valueNow && fishLightSwing.ratio === fishLightMedium.ratio
+    && defaultOf(await profile()).reasoningEffort === 'medium',
+    'moving the pointer while grabbed swings the sticker with clamped tilt and keeps the level unchanged')
+  await panel.screenshot({ path: join(runRoot, 'fish-light-swing.png') })
+
+  await page.mouse.up()
+  await page.waitForFunction(() => document.querySelector('[data-effort-fish="true"]')?.getAttribute('data-fish-state') === 'dropping',
+    null, { timeout: 2000 })
+  const fishDropping = await fishState()
+  assert.ok(fishDropping !== null && fishDropping.state === 'dropping'
+    && fishDropping.title === 'Medium' && fishDropping.valueNow === fishLightMedium.valueNow
+    && defaultOf(await profile()).reasoningEffort === 'medium',
+    'releasing the grabbed fish starts the drop-back animation without committing anything')
+  await page.waitForFunction(() => document.querySelector('[data-effort-fish="true"]')?.getAttribute('data-fish-state') === 'idle',
+    null, { timeout: 3000 })
+  const fishSettled = await fishState()
+  assert.ok(fishSettled !== null && fishSettled.state === 'idle' && fishSettled.title === 'Medium'
+    && fishSettled.valueNow === fishLightMedium.valueNow && fishSettled.ratio === fishLightMedium.ratio
+    && fishSettled.popOpacity === '0' && fishSettled.tiltX === '0px'
+    && defaultOf(await profile()).reasoningEffort === 'medium',
+    'the fish settles back to idle with the Medium knob and zero accidental effort writes')
+  await panel.screenshot({ path: join(runRoot, 'fish-light-settled.png') })
+  console.log('ok: real host long-press shows the grabbed 大肥鱼 animation, swings with the pointer and never changes Medium')
+
+  // Real pointer drag from the fish knob: live ratio preview, commit only on release.
+  const fishDragFrom = fishSettled.knobCenter
+  await page.mouse.move(fishDragFrom.x, fishDragFrom.y)
+  await page.mouse.down()
+  await page.mouse.move(fishSettled.sliderBox.x + fishSettled.sliderBox.width - 18, fishSettled.sliderBox.y + fishSettled.sliderBox.height / 2,
+    { steps: 14 })
+  await page.waitForFunction(() => document.querySelector('[data-effort-fish="true"]')?.getAttribute('data-fish-state') === 'dragging',
+    null, { timeout: 2000 })
+  await page.waitForTimeout(80)
+  const fishDragging = await fishState()
+  assert.ok(fishDragging !== null && fishDragging.state === 'dragging'
+    && fishDragging.title === 'Ultracode' && fishDragging.ratio === '1.0000'
+    && fishDragging.valueText === 'Ultracode' && fishDragging.isMax === true
+    && defaultOf(await profile()).reasoningEffort === 'medium',
+    'dragging the fish past the hold slop tracks the pointer continuously to the max stop without writing')
+  await panel.screenshot({ path: join(runRoot, 'fish-light-dragging.png') })
+  await page.mouse.up()
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', 'Real fish pointer drag did not persist max')
+  await page.waitForFunction(() => document.querySelector('[data-effort-fish="true"]')?.getAttribute('data-fish-state') === 'idle')
+  const fishDraggedMax = await fishState()
+  assert.ok(fishDraggedMax !== null && fishDraggedMax.title === 'Ultracode'
+    && fishDraggedMax.valueNow === fishInitial.valueNow && fishDraggedMax.ratio === '1.0000',
+    'releasing the fish drag commits max and settles at the far stop')
+  console.log('ok: real fish pointer drag previews the ratio continuously and commits only max on release')
+
+  // Keyboard: focused outline, Space hold picks her up without changing the value.
+  await fishSlider.press('ArrowLeft')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'high', 'Fish ArrowLeft did not persist high after drag')
+  await page.waitForTimeout(260)
+  const fishHigh = await fishState()
+  assert.ok(fishHigh !== null && fishHigh.title === 'High' && fishHigh.valueText === 'High'
+    && fishHigh.keyboardFocus === true && fishHigh.sliderOutlineStyle === 'solid' && fishHigh.sliderOutlineWidth === '2px',
+    'keyboard interaction gives the fish slider a visible 2px focus outline without showing it for pointer input')
+  await panel.screenshot({ path: join(runRoot, 'fish-light-keyboard-focus.png') })
+  const fishHighValue = fishHigh.valueNow
+  await page.keyboard.down('Space')
+  await page.waitForFunction(() => document.querySelector('[data-effort-fish="true"]')?.getAttribute('data-fish-state') === 'grabbed',
+    null, { timeout: 2500 })
+  await page.waitForTimeout(180)
+  const fishKeyboardGrabbed = await fishState()
+  assert.ok(fishKeyboardGrabbed !== null && fishKeyboardGrabbed.state === 'grabbed'
+    && fishKeyboardGrabbed.title === 'High' && fishKeyboardGrabbed.valueNow === fishHighValue
+    && fishKeyboardGrabbed.tiltX === '0px' && /fish-grab-play$/.test(fishKeyboardGrabbed.popAnimation ?? '')
+    && defaultOf(await profile()).reasoningEffort === 'high',
+    'holding Space on the focused fish slider shows the grabbed sticker without changing High')
+  await page.keyboard.up('Space')
+  await page.waitForFunction(() => document.querySelector('[data-effort-fish="true"]')?.getAttribute('data-fish-state') === 'idle',
+    null, { timeout: 3000 })
+  const fishKeyboardAfter = await fishState()
+  assert.ok(fishKeyboardAfter !== null && fishKeyboardAfter.valueNow === fishHighValue
+    && fishKeyboardAfter.title === 'High' && defaultOf(await profile()).reasoningEffort === 'high',
+    'releasing Space drops the fish back without any accidental effort write')
+
+  // Reset returns to OFF through the shared directory.
+  await panel.getByRole('button', { name: '重置为默认推理强度' }).click()
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'off', 'Fish reset did not restore off')
+  await page.waitForFunction(() => document.querySelector('[data-effort-fish="true"]')?.getAttribute('data-level') === 'off')
+  const fishReset = await fishState()
+  assert.ok(fishReset !== null && fishReset.title === 'OFF' && fishReset.valueText === 'OFF'
+    && fishReset.ratio === '0.0000' && fishReset.state === 'idle'
+    && parseFloat(fishReset.fillWidth) < 0.5,
+    'the fish reset control returns the sticker to OFF at the left end with an empty rail and no stray blue cap')
+
+  // Reduced motion: static grabbed frame, no sprite playback, no transitions.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await fishSlider.press('End')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', 'Fish End under reduced motion did not persist max')
+  await page.waitForTimeout(260)
+  const fishReducedReady = await fishState()
+  await page.mouse.move(fishReducedReady.knobCenter.x, fishReducedReady.knobCenter.y)
+  await page.mouse.down()
+  await page.waitForFunction(() => document.querySelector('[data-effort-fish="true"]')?.getAttribute('data-fish-state') === 'grabbed',
+    null, { timeout: 2500 })
+  await page.waitForTimeout(80)
+  const fishReducedGrabbed = await fishState()
+  assert.ok(fishReducedGrabbed !== null && fishReducedGrabbed.state === 'grabbed'
+    && fishReducedGrabbed.popAnimation === 'none' && /^0(%|px) 0(%|px)$/.test(fishReducedGrabbed.popPosition ?? '')
+    && fishReducedGrabbed.fillTransition === '0s' && fishReducedGrabbed.fillSheen === 'none'
+    && fishReducedGrabbed.thumbAnimation === 'none' && fishReducedGrabbed.sparksAnimation === 'none'
+    && fishReducedGrabbed.tailAnimation === 'none'
+    && fishReducedGrabbed.bubbleCount === 3
+    && fishReducedGrabbed.bubbleAnimations.every((name) => name === 'none')
+    && fishReducedGrabbed.popOpacity === '1'
+    && fishReducedGrabbed.title === 'Ultracode' && fishReducedGrabbed.valueNow === fishInitial.valueNow,
+    'prefers-reduced-motion freezes the grabbed sticker on frame 0, stops the sheen, breathing, sparks, tail drift and bubbles and disables transitions while keeping the grabbed feedback')
+  await panel.screenshot({ path: join(runRoot, 'fish-reduced-grabbed.png') })
+  await page.mouse.up()
+  await page.waitForFunction(() => document.querySelector('[data-effort-fish="true"]')?.getAttribute('data-fish-state') === 'idle',
+    null, { timeout: 3000 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await fishSlider.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  console.log('ok: fish reduced-motion keeps the static grabbed frame and clear feedback without sprite playback')
+
+  // Dark theme: palette, dark-theme weight compensation, grabbed sticker, reload persistence & preference cleanup.
+  const fishDarkDialog = await openSettingsDialog()
+  await fishDarkDialog.getByRole('button', { name: /^(深色|Dark)$/ }).click()
+  await page.waitForFunction(() => document.body.hasAttribute('data-ds-dark-theme'))
+  await waitProfile((value) => value.find((entry) => entry.id === 'ui-theme')?.config.preference === 'dark',
+    'Dark theme preference did not persist before the fish appearance check')
+  await page.keyboard.press('Escape')
+  await fishDarkDialog.waitFor({ state: 'detached' })
+  await openFishPanel()
+  await fishSlider.press('ArrowLeft')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'high', 'Fish dark ArrowLeft did not persist high')
+  await fishSlider.press('ArrowLeft')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'medium', 'Fish dark ArrowLeft did not persist medium')
+  await page.waitForTimeout(320)
+  const fishDarkMedium = await fishState()
+  assert.ok(fishDarkMedium !== null && fishDarkMedium.isDark === true && fishDarkMedium.title === 'Medium',
+    'dark theme is active for the fish visual check')
+  assert.match(fishDarkMedium.cardBackground, /rgb\(21, 41, 59\)/, 'the dark fish card paints its deep-sea gradient')
+  assert.equal(fishDarkMedium.cardColor, 'rgb(233, 244, 255)', 'the dark fish card uses its pale sea-foam text ink')
+  assert.equal(fishDarkMedium.titleColor, 'rgb(126, 203, 255)', 'dark Medium uses the bright fish-blue title ink')
+  assert.equal(fishDarkMedium.titleWeight, '560', 'the dark fish title compensates weight 600 to 560')
+  assert.equal(fishDarkMedium.cardRadius, '18px')
+  await panel.screenshot({ path: join(runRoot, 'fish-dark-medium.png') })
+  await page.screenshot({ path: join(runRoot, 'fish-dark-medium-page.png') })
+  const fishDarkCenter = fishDarkMedium.knobCenter
+  await page.mouse.move(fishDarkCenter.x, fishDarkCenter.y)
+  await page.mouse.down()
+  await page.waitForFunction(() => document.querySelector('[data-effort-fish="true"]')?.getAttribute('data-fish-state') === 'grabbed',
+    null, { timeout: 2500 })
+  await page.waitForTimeout(240)
+  const fishDarkGrabbed = await fishState()
+  assert.ok(fishDarkGrabbed !== null && fishDarkGrabbed.state === 'grabbed'
+    && fishDarkGrabbed.title === 'Medium' && fishDarkGrabbed.valueNow === fishDarkMedium.valueNow
+    && fishDarkGrabbed.popOpacity === '1' && /fish-grab-play$/.test(fishDarkGrabbed.popAnimation ?? '')
+    && defaultOf(await profile()).reasoningEffort === 'medium',
+    'the dark fish card shows the grabbed sticker while keeping Medium')
+  await panel.screenshot({ path: join(runRoot, 'fish-dark-grabbed.png') })
+  await page.mouse.up()
+  await page.waitForFunction(() => document.querySelector('[data-effort-fish="true"]')?.getAttribute('data-fish-state') === 'idle',
+    null, { timeout: 3000 })
+  await fishSlider.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await openFishPanel()
+  await page.waitForTimeout(300)
+  const fishReloaded = await fishState()
+  assert.ok(fishReloaded !== null && fishReloaded.style === 'fish' && fishReloaded.isDark === true
+    && fishReloaded.title === 'Medium' && fishReloaded.valueNow === fishDarkMedium.valueNow
+    && fishReloaded.ratio === fishDarkMedium.ratio && fishReloaded.state === 'idle',
+    'the persisted fish style, dark theme and Medium selection survive a full real DSH reload')
+  console.log('ok: fish light/dark tokens, dark-weight compensation, grabbed sticker and reload persistence hold in the real host')
+  await fishSlider.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  const fishRestoreLight = await openSettingsDialog()
+  await fishRestoreLight.getByRole('button', { name: /^(浅色|Light)$/ }).click()
+  await page.waitForFunction(() => !document.body.hasAttribute('data-ds-dark-theme'))
+  await waitProfile((value) => value.find((entry) => entry.id === 'ui-theme')?.config.preference === 'light',
+    'Light theme preference did not persist after the fish appearance check')
+  await page.keyboard.press('Escape')
+  await fishRestoreLight.waitFor({ state: 'detached' })
+
+  // ---- Little Whale（小鲸鱼）: reference rail, pointer drag, keyboard, reset, themes and reduced motion ----
+  await styleConfig('whale')
+  console.log('ok: the real Settings form saves and activates the Little Whale slider live')
+  const openWhalePanel = async () => {
+    if (!(await panel.isVisible().catch(() => false))) {
+      const row = page.getByRole('menuitem', { name: /^(?:推理等级|Effort)/ })
+      if (!(await row.isVisible().catch(() => false))) await modelTrigger.click({ timeout: 60000 })
+      await row.click()
+    }
+    await panel.waitFor({ state: 'visible' })
+    await page.waitForFunction(() => document.querySelector('[data-whale-panel="true"] [role="slider"]')
+      ?.getAttribute('aria-disabled') === 'false', null, { timeout: 30000 })
+  }
+  const whaleState = () => page.evaluate(() => {
+    const panelEl = document.querySelector('[data-whale-panel="true"]')
+    const card = panelEl?.querySelector('[data-effort-whale-card="true"]')
+    const root = panelEl?.querySelector('[data-effort-whale="true"]')
+    const slider = root?.querySelector('[role="slider"]')
+    if (!panelEl || !card || !root || !slider) return null
+    const title = root.querySelector('[data-effort-value="true"]')
+    const head = root.querySelector('[data-effort-whale-head="true"]')
+    const headFloat = head?.parentElement ?? null
+    const tail = root.querySelector('[data-effort-whale-tail="true"]')
+    const fill = root.querySelector('[data-effort-fill="true"]')
+    const fillArt = root.querySelector('[data-effort-whale-fill="true"]')
+    const track = root.querySelector('[data-effort-whale-track="true"]')
+    const hint = root.querySelector('[data-effort-whale-hint="true"]')
+    const sliderBox = slider.getBoundingClientRect()
+    const cardBox = card.getBoundingClientRect()
+    const cardStyle = getComputedStyle(card)
+    const labelCenters = [...root.querySelectorAll('[data-effort-whale-label="true"]')].map((label) => {
+      const box = label.getBoundingClientRect()
+      return { text: label.textContent, x: box.x + box.width / 2 }
+    })
+    return {
+      isDark: document.body.hasAttribute('data-ds-dark-theme'),
+      style: panelEl.getAttribute('data-slider-style'),
+      state: root.getAttribute('data-whale-state'),
+      level: root.getAttribute('data-level'),
+      isMax: root.hasAttribute('data-max'),
+      active: root.getAttribute('data-active'),
+      title: title?.textContent ?? null,
+      valueNow: slider.getAttribute('aria-valuenow'),
+      valueMax: slider.getAttribute('aria-valuemax'),
+      valueText: slider.getAttribute('aria-valuetext'),
+      ratio: slider.style.getPropertyValue('--whale-ratio'),
+      sliderBox: { x: sliderBox.x, y: sliderBox.y, width: sliderBox.width, height: sliderBox.height },
+      cardWidth: cardBox.width,
+      cardHeight: cardBox.height,
+      cardBackground: cardStyle.backgroundImage,
+      cardBorderWidth: cardStyle.borderTopWidth,
+      cardColor: cardStyle.color,
+      cardRadius: cardStyle.borderTopLeftRadius,
+      titleColor: title ? getComputedStyle(title).color : null,
+      titleWeight: title ? getComputedStyle(title).fontWeight : null,
+      headInlined: head?.getAttribute('src')?.startsWith('data:image/webp;base64,') ?? false,
+      tailInlined: tail?.getAttribute('style')?.includes('data:image/webp;base64,') ?? false,
+      fillInlined: fillArt?.getAttribute('style')?.includes('data:image/webp;base64,') ?? false,
+      fillWidth: fill ? getComputedStyle(fill).width : null,
+      fillTransition: fill ? getComputedStyle(fill).transitionDuration : null,
+      fillSheen: fill ? getComputedStyle(fill, '::after').animationName : null,
+      headAnimation: headFloat ? getComputedStyle(headFloat).animationName : null,
+      trackBackground: track ? getComputedStyle(track).backgroundImage : null,
+      trackGlow: track ? getComputedStyle(track).boxShadow : null,
+      labelCenters,
+      hint: hint?.textContent ?? null,
+      hintActive: hint?.hasAttribute('data-active') ?? false,
+      sliderOutlineStyle: getComputedStyle(slider).outlineStyle,
+      sliderOutlineWidth: getComputedStyle(slider).outlineWidth,
+      keyboardFocus: slider.hasAttribute('data-keyboard-focus'),
+      canvases: panelEl.querySelectorAll('canvas').length,
+      ranges: panelEl.querySelectorAll('input[type="range"]').length,
+    }
+  })
+
+  await openWhalePanel()
+  await page.waitForTimeout(360)
+  const whaleInitial = await whaleState()
+  assert.ok(whaleInitial !== null && whaleInitial.style === 'whale',
+    'the live client mounts the persisted Little Whale style')
+  assert.deepEqual([whaleInitial.canvases, whaleInitial.ranges], [0, 0],
+    'Little Whale uses its own slider component instead of the fire canvas or native range input')
+  assert.equal(whaleInitial.title, 'Medium', 'the whale card opens on the persisted Medium effort')
+  assert.equal(whaleInitial.ratio, '0.5000', 'the whale fill starts at the Medium ratio')
+  assert.ok(whaleInitial.headInlined && whaleInitial.tailInlined && whaleInitial.fillInlined,
+    'the real host renders the inlined whale head, bow-tied tail and wave fill')
+  assert.ok(/whale-sheen$/.test(whaleInitial.fillSheen ?? '') && /whale-float$/.test(whaleInitial.headAnimation ?? ''),
+    'the whale card runs its idle float and rail sheen in the real host')
+  assert.equal(whaleInitial.labelCenters.length, 5, 'the whale rail renders OFF through MAX labels')
+  assert.equal(whaleInitial.labelCenters[4].text, 'MAX')
+  assert.match(whaleInitial.hint ?? '', /拖动小鲸鱼/, 'the whale card teaches the rail drag in its hint')
+  assert.equal(whaleInitial.cardRadius, '18px', 'the whale card uses its rounded ocean surface')
+  assert.equal(whaleInitial.cardBorderWidth, '0px', 'the whale card separates itself by surface and shadow without a decorative border')
+  assert.match(whaleInitial.cardBackground, /linear-gradient/, 'the whale card paints its light ocean gradient')
+  assert.equal(whaleInitial.cardColor, 'rgb(23, 50, 78)', 'the light whale card uses deep blue ink')
+  assert.equal(whaleInitial.titleColor, 'rgb(44, 114, 196)', 'the light Medium title uses the whale blue accent')
+  assert.equal(whaleInitial.titleWeight, '600', 'the light whale title keeps weight 600')
+  assert.ok(Math.abs(whaleInitial.cardWidth - 320) < 0.6, `the whale card keeps its 320px compact width (${whaleInitial.cardWidth})`)
+  assert.ok(whaleInitial.cardHeight > 155 && whaleInitial.cardHeight < 195,
+    `the whale card fits its 3.78:1 rail artwork and hint (${whaleInitial.cardHeight})`)
+  await panel.screenshot({ path: join(runRoot, 'whale-light-medium.png') })
+
+  const whaleSlider = panel.locator('[role="slider"]')
+  const whaleInitialX = (ratio) => whaleInitial.sliderBox.x + whaleInitial.sliderBox.width
+    * (279 / 1188 + ratio * (1049 - 279) / 1188)
+  const whaleClickY = whaleInitial.sliderBox.y + whaleInitial.sliderBox.height * 0.64
+  // A real click near the right cap commits MAX without a keyboard focus ring,
+  // giving the README capture the same clean treatment as the other styles.
+  await page.mouse.click(whaleInitialX(1), whaleClickY)
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', 'Whale pointer click did not persist max')
+  await page.waitForTimeout(320)
+  const whaleMax = await whaleState()
+  assert.ok(whaleMax !== null && whaleMax.title === 'Ultracode' && whaleMax.valueText === 'Ultracode'
+    && whaleMax.isMax === true && whaleMax.ratio === '1.0000' && whaleMax.state === 'idle'
+    && whaleMax.active === 'true' && whaleMax.keyboardFocus === false && whaleMax.sliderOutlineStyle === 'none',
+    'a real rail click reaches MAX, shows the apex state and leaves no keyboard-only focus ring')
+  assert.equal(whaleMax.titleColor, 'rgb(12, 125, 182)', 'the light whale MAX title uses the bright blue-teal apex ink')
+  await panel.screenshot({ path: join(runRoot, 'whale-light-max.png') })
+  await whaleSlider.press('End')
+  await page.waitForTimeout(100)
+  const whaleMaxFocused = await whaleState()
+  assert.ok(whaleMaxFocused !== null && whaleMaxFocused.keyboardFocus === true
+    && whaleMaxFocused.sliderOutlineStyle === 'solid' && whaleMaxFocused.sliderOutlineWidth === '2px'
+    && whaleMaxFocused.valueNow === whaleMax.valueNow,
+    'keyboard focus on the whale rail shows a visible 2px outline without changing MAX')
+  await panel.screenshot({ path: join(runRoot, 'whale-light-keyboard-focus.png') })
+
+  // Pointer drag: continuous preview, no writes while moving, one commit on release.
+  const whaleDragY = whaleMax.sliderBox.y + whaleMax.sliderBox.height * 0.64
+  const whaleX = (ratio) => whaleMax.sliderBox.x + whaleMax.sliderBox.width
+    * (279 / 1188 + ratio * (1049 - 279) / 1188)
+  await page.mouse.move(whaleX(1), whaleDragY)
+  await page.mouse.down()
+  await page.mouse.move(whaleX(0.75), whaleDragY, { steps: 10 })
+  await page.waitForTimeout(80)
+  const whaleDragging = await whaleState()
+  assert.ok(whaleDragging !== null && whaleDragging.state === 'dragging'
+    && whaleDragging.title === 'High' && whaleDragging.ratio === '0.7500' && whaleDragging.hintActive === true
+    && defaultOf(await profile()).reasoningEffort === 'max',
+    'dragging the whale rail previews High continuously without writing before release')
+  await panel.screenshot({ path: join(runRoot, 'whale-light-dragging.png') })
+  await page.mouse.up()
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'high', 'Whale pointer drag did not persist high')
+  await page.waitForTimeout(260)
+  const whaleDragged = await whaleState()
+  assert.ok(whaleDragged !== null && whaleDragged.state === 'idle' && whaleDragged.title === 'High'
+    && whaleDragged.ratio === '0.7500',
+    'releasing the whale drag snaps to High and commits it once')
+
+  await whaleSlider.press('ArrowLeft')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'medium', 'Whale ArrowLeft did not persist medium')
+  await whaleSlider.press('ArrowLeft')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'low', 'Whale ArrowLeft did not persist low')
+  await whaleSlider.press('Home')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'off', 'Whale Home did not persist off')
+  await page.waitForTimeout(260)
+  const whaleOff = await whaleState()
+  assert.ok(whaleOff !== null && whaleOff.title === 'OFF' && whaleOff.ratio === '0.0000'
+    && whaleOff.active === null && parseFloat(whaleOff.fillWidth) < 0.5,
+    'the whale rail collapses to a zero-width fill at OFF with no stray blue cap')
+
+  await whaleSlider.press('End')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', 'Whale End before reset did not persist max')
+  await panel.getByRole('button', { name: '重置为默认推理强度' }).click()
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'off', 'Whale reset did not restore off')
+  await page.waitForTimeout(260)
+  const whaleReset = await whaleState()
+  assert.ok(whaleReset !== null && whaleReset.title === 'OFF' && whaleReset.ratio === '0.0000'
+    && parseFloat(whaleReset.fillWidth) < 0.5,
+    'the whale reset button restores OFF and retracts the fill')
+
+  // Reduced motion: static fill, no float/sheen, no fill transition.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await whaleSlider.press('End')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'max', 'Whale End under reduced motion did not persist max')
+  await page.waitForTimeout(260)
+  const whaleReduced = await whaleState()
+  assert.ok(whaleReduced !== null && whaleReduced.fillSheen === 'none' && whaleReduced.headAnimation === 'none'
+    && whaleReduced.fillTransition === '0s' && whaleReduced.title === 'Ultracode'
+    && whaleReduced.fillInlined && whaleReduced.active === 'true',
+    'prefers-reduced-motion stops the whale float and sheen and disables fill transitions while keeping the static artwork')
+  await panel.screenshot({ path: join(runRoot, 'whale-reduced-max.png') })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await whaleSlider.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  console.log('ok: whale drag, keyboard, reset and reduced motion work in the real host')
+
+  // Dark theme, weight compensation and reload persistence.
+  const whaleDarkDialog = await openSettingsDialog()
+  await whaleDarkDialog.getByRole('button', { name: /^(深色|Dark)$/ }).click()
+  await page.waitForFunction(() => document.body.hasAttribute('data-ds-dark-theme'))
+  await waitProfile((value) => value.find((entry) => entry.id === 'ui-theme')?.config.preference === 'dark',
+    'Dark theme preference did not persist before the whale appearance check')
+  await page.keyboard.press('Escape')
+  await whaleDarkDialog.waitFor({ state: 'detached' })
+  await openWhalePanel()
+  await whaleSlider.press('ArrowLeft')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'high', 'Whale dark ArrowLeft did not persist high')
+  await whaleSlider.press('ArrowLeft')
+  await waitProfile((value) => defaultOf(value).reasoningEffort === 'medium', 'Whale dark ArrowLeft did not persist medium')
+  await page.waitForTimeout(320)
+  await page.mouse.click(whaleInitialX(0.5), whaleClickY)
+  await page.waitForTimeout(160)
+  const whaleDarkMedium = await whaleState()
+  assert.ok(whaleDarkMedium !== null && whaleDarkMedium.isDark === true && whaleDarkMedium.title === 'Medium'
+    && whaleDarkMedium.keyboardFocus === false,
+    'dark theme is active for the whale visual check without a keyboard-only focus ring')
+  assert.match(whaleDarkMedium.cardBackground, /rgb\(22, 43, 62\)/, 'the dark whale card paints its deep-sea gradient')
+  assert.equal(whaleDarkMedium.cardColor, 'rgb(233, 244, 255)', 'the dark whale card uses pale sea-foam ink')
+  assert.equal(whaleDarkMedium.titleColor, 'rgb(126, 203, 255)', 'dark Medium uses the bright whale-blue title ink')
+  assert.equal(whaleDarkMedium.titleWeight, '560', 'the dark whale title compensates weight 600 to 560')
+  assert.equal(whaleDarkMedium.cardRadius, '18px')
+  await panel.screenshot({ path: join(runRoot, 'whale-dark-medium.png') })
+  await whaleSlider.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await openWhalePanel()
+  await page.waitForTimeout(300)
+  const whaleReloaded = await whaleState()
+  assert.ok(whaleReloaded !== null && whaleReloaded.style === 'whale' && whaleReloaded.isDark === true
+    && whaleReloaded.title === 'Medium' && whaleReloaded.valueNow === whaleDarkMedium.valueNow
+    && whaleReloaded.ratio === '0.5000' && whaleReloaded.state === 'idle',
+    'the persisted whale style, dark theme and Medium selection survive a full real DSH reload')
+  await whaleSlider.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  const whaleRestoreLight = await openSettingsDialog()
+  await whaleRestoreLight.getByRole('button', { name: /^(浅色|Light)$/ }).click()
+  await page.waitForFunction(() => !document.body.hasAttribute('data-ds-dark-theme'))
+  await waitProfile((value) => value.find((entry) => entry.id === 'ui-theme')?.config.preference === 'light',
+    'Light theme preference did not persist after the whale appearance check')
+  await page.keyboard.press('Escape')
+  await whaleRestoreLight.waitFor({ state: 'detached' })
+  console.log('ok: whale light/dark tokens, dark-weight compensation and reload persistence hold in the real host')
+
   // ---- Ten added appearances: real settings round-trip, keyboard commit, theme surfaces, motion and reduced motion ----
   const openCompactPanel = async (style) => {
     if (!(await panel.isVisible().catch(() => false))) {
@@ -1885,11 +2493,23 @@ try {
     codexStyleReload: true, codexPointerPreview: true, codexKeyboardReset: true, codexReducedMotion: true,
     codexPalette: { lightMax: codexLightPalette, lightMedium: codexLightMedium, darkMax: codexDarkPalette },
     codexReduced: codexReducedMotion,
+    fishStyleReload: true, fishLongPressGrabbed: true, fishKeyboardHold: true, fishReducedMotion: true,
+    fishPalette: {
+      lightMax: fishInitial, lightMedium: fishLightMedium, lightPressing: fishPressing,
+      lightGrabbed: fishLightGrabbed, lightSwing: fishLightSwing, lightDragging: fishDragging,
+      darkMedium: fishDarkMedium, darkGrabbed: fishDarkGrabbed, reducedGrabbed: fishReducedGrabbed,
+    },
+    whaleStyleReload: true, whalePointerDrag: true, whaleReducedMotion: true,
+    whalePalette: {
+      lightMedium: whaleInitial, lightMax: whaleMax, lightDragging: whaleDragging,
+      lightDragged: whaleDragged, lightOff: whaleOff, lightReset: whaleReset,
+      darkMedium: whaleDarkMedium, reducedMax: whaleReduced, reloaded: whaleReloaded,
+    },
     newStyleVisuals,
     fireThemes: { light: fireReloadedLight, dark: fireDarkVisual },
     modelPreserved: true, narrowViewport: true, liveDialectUpdate: true, mouseSelection: true,
     outsideClick: true, coinstalled: process.env.DSH_TEST_COINSTALL === '1', browserErrors: pageErrors,
-    scope: 'Plugin configuration, DSH native Effort selection, Fire/Matrix/Ripple/Codex/Aurora/Pixel/Coral/Inset/Orbit/Glass/Vinyl/Ink/Tide/Origami appearance in light and dark themes, theme tokens, model directory and Session selection; no model generation request was sent.',
+    scope: 'Plugin configuration, DSH native Effort selection, Fire/Matrix/Ripple/Codex/Big Fat Fish/Little Whale/Aurora/Pixel/Coral/Inset/Orbit/Glass/Vinyl/Ink/Tide/Origami appearance in light and dark themes, theme tokens, model directory and Session selection; no model generation request was sent.',
   }, null, 2), 'utf8')
   console.log(`ALL LIVE DSH ${dshVersion} PROFILE CHECKS PASSED`)
 } catch (error) {

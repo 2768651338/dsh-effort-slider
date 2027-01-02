@@ -15,7 +15,7 @@ import { createElement } from 'react'
 import { EffortPanel } from './effort/EffortPanel.tsx'
 import { effortColorFor, effortColorFromLabel, effortIdFromLabel, canonicalEffortId } from './effort/effortColors.ts'
 import { currentSessionId, selectEffort, type ModelDirectoriesLike, type SessionsLike } from './effort/directory.ts'
-import { CLAUDE_PANEL_H, CLAUDE_PANEL_W, CODEX_PANEL_H, CODEX_PANEL_W, PANEL_W, PANEL_H } from './effort/metrics.ts'
+import { CLAUDE_PANEL_H, CLAUDE_PANEL_W, CODEX_PANEL_H, CODEX_PANEL_W, FISH_PANEL_H, FISH_PANEL_W, PANEL_W, PANEL_H, WHALE_PANEL_H, WHALE_PANEL_W } from './effort/metrics.ts'
 import { DEFAULT_SLIDER_STYLE, isCompactSliderStyle, normalizeSliderStyle, SLIDER_STYLE_NAMES, stepSliderStyle, type SliderStyle } from '../slider-style.ts'
 import { EffortSettingsPage, type SliderStyleSettingsForm } from './settings/EffortStyleSettings.tsx'
 import { ShortcutToast } from './effort/ShortcutToast.tsx'
@@ -445,7 +445,10 @@ export function apply(ctx: ClientContext, config?: ClientConfig): void {
     const style = uiState.sliderStyle
     const compact = isCompactSliderStyle(style)
     const preferredWidth = Math.min(
-      style === 'codex' ? CODEX_PANEL_W : compact ? CLAUDE_PANEL_W : PANEL_W,
+      style === 'codex' ? CODEX_PANEL_W
+        : style === 'fish' ? FISH_PANEL_W
+          : style === 'whale' ? WHALE_PANEL_W
+            : compact ? CLAUDE_PANEL_W : PANEL_W,
       Math.max(0, window.innerWidth - 16),
     )
     const renderedPanel = host.firstElementChild
@@ -457,7 +460,10 @@ export function apply(ctx: ClientContext, config?: ClientConfig): void {
       ? 0
       : Math.max(8, Math.min(rect.right - panelWidth, window.innerWidth - panelWidth - 8))
     const spaceBelow = window.innerHeight - rect.bottom
-    const panelHeight = style === 'codex' ? CODEX_PANEL_H : compact ? CLAUDE_PANEL_H : PANEL_H
+    const panelHeight = style === 'codex' ? CODEX_PANEL_H
+      : style === 'fish' ? FISH_PANEL_H
+        : style === 'whale' ? WHALE_PANEL_H
+          : compact ? CLAUDE_PANEL_H : PANEL_H
     const top = spaceBelow >= panelHeight + 16
       ? rect.bottom + 8
       : Math.max(8, rect.top - panelHeight - 8)
@@ -685,9 +691,12 @@ export function apply(ctx: ClientContext, config?: ClientConfig): void {
     if (panelSession !== null && currentSessionId(sessions) !== panelSession) hidePanel()
   })
 
-  // Esc 关闭面板（不阻断传播：官方菜单的 Esc 关闭行为照常）。
+  // Esc 关闭面板（不阻断传播：官方菜单的 Esc 关闭行为照常）。大肥鱼被拎起时，
+  // 第一次 Esc 只由 FishSlider 把它放回原位并阻止传播，再次 Esc 才收起面板。
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && root !== null) hidePanel(true)
+    if (event.key !== 'Escape' || root === null) return
+    if (host.querySelector('[data-fish-state="grabbed"]') !== null) return
+    hidePanel(true)
   }
   document.addEventListener('keydown', onKeyDown, true)
   // 面板打开期间跟随滚动/窗口变化（capture：scroll 不冒泡，只有捕获能拿到）。

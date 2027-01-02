@@ -1,0 +1,877 @@
+/* Big Fat Fish（大肥鱼）reasoning slider — a deep-sea themed compact card whose
+   knob is a sticker-style fish portrait (white die-cut border, blue aura and two
+   speech sparks) laid over an outlined capsule rail, whale-tail watermark and
+   rising bubbles. Light/dark tokens follow DSH's body theme, and every motion layer
+   is decorative: pointer/keyboard input all lives on .slider. */
+
+.card {
+  --fish-text: #16324d;
+  --fish-muted: #5f7b96;
+  --fish-accent: #2c72c4;
+  --fish-accent-strong: #0f6aa8;
+  --fish-accent-bright: #0e7f9e;
+  --fish-title-weight: 600;
+  --fish-surface: linear-gradient(155deg, #fcfdff 0%, #f2f9ff 52%, #e7f4fd 100%);
+  --fish-border: rgba(56, 122, 186, 0.12);
+  --fish-shadow: 0 14px 32px rgba(24, 64, 112, 0.16), 0 2px 6px rgba(24, 64, 112, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --fish-hover: rgba(44, 114, 196, 0.08);
+  --fish-track-top: #eef4ff;
+  --fish-track-bottom: #e2e9f8;
+  --fish-track-ring: #3f78e8;
+  --fish-track-edge: rgba(255, 255, 255, 0.95);
+  --fish-track-shadow:
+    0 0 0 2px var(--fish-track-edge),
+    0 5px 14px rgba(45, 104, 235, 0.16),
+    0 0 20px rgba(93, 152, 255, 0.2),
+    inset 0 2px 5px rgba(50, 86, 165, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.8);
+  --fish-fill-a: #4584fd;
+  --fish-fill-b: #4489fd;
+  --fish-fill-c: #55a7ff;
+  --fish-fill-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.09) 36%, rgba(255, 255, 255, 0) 58%, rgba(8, 44, 124, 0.14) 100%);
+  --fish-fill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 0 0 1.5px rgba(255, 255, 255, 0.24), 0 0 10px rgba(68, 136, 253, 0.32);
+  --fish-tail-shadow: drop-shadow(0 0 2px rgba(255, 255, 255, 0.32));
+  --fish-spark-shadow: drop-shadow(0 1px 2px rgba(34, 84, 190, 0.24));
+  --fish-glow: rgba(76, 146, 255, 0.34);
+  --fish-ring-track: rgba(63, 120, 232, 0.2);
+  --fish-ring: #3f78e8;
+  --fish-focus: #1f6fc7;
+  --fish-error: #c93634;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 14px 9px;
+  overflow: visible;
+  border: 1px solid var(--fish-border);
+  border-radius: 18px;
+  background: var(--fish-surface);
+  box-shadow: var(--fish-shadow);
+  color: var(--fish-text);
+  font-family: var(--dsw-font-family, inherit);
+  animation: fish-card-in 160ms ease both;
+}
+
+:global(body[data-ds-dark-theme]) .card {
+  --fish-text: #e9f4ff;
+  --fish-muted: #92acc4;
+  --fish-accent: #7ecbff;
+  --fish-accent-strong: #a7dfff;
+  --fish-accent-bright: #6ee6ff;
+  --fish-title-weight: 560;
+  --fish-surface: linear-gradient(155deg, #15293b 0%, #0e1f30 56%, #0a1726 100%);
+  --fish-border: rgba(130, 198, 255, 0.14);
+  --fish-shadow: 0 18px 38px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --fish-hover: rgba(120, 200, 255, 0.1);
+  --fish-track-top: #0e2138;
+  --fish-track-bottom: #153451;
+  --fish-track-ring: #3f7be8;
+  --fish-track-edge: rgba(12, 28, 50, 0.9);
+  --fish-track-shadow:
+    0 0 0 2px var(--fish-track-edge),
+    0 6px 16px rgba(0, 0, 0, 0.5),
+    0 0 18px rgba(70, 140, 255, 0.28),
+    inset 0 2px 5px rgba(0, 0, 0, 0.45),
+    inset 0 -1px 0 rgba(140, 200, 255, 0.12);
+  --fish-fill-a: #2e6ee2;
+  --fish-fill-b: #2e79ea;
+  --fish-fill-c: #3a91f5;
+  --fish-fill-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.05) 36%, rgba(255, 255, 255, 0) 58%, rgba(0, 10, 30, 0.28) 100%);
+  --fish-fill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1.5px rgba(255, 255, 255, 0.16), 0 0 10px rgba(52, 130, 255, 0.3);
+  --fish-tail-shadow: drop-shadow(0 0 2px rgba(180, 230, 255, 0.28));
+  --fish-spark-shadow: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.32));
+  --fish-glow: rgba(76, 158, 255, 0.34);
+  --fish-ring-track: rgba(120, 180, 250, 0.24);
+  --fish-ring: #63b4ff;
+  --fish-focus: #67bcff;
+  --fish-error: #ff7a75;
+}
+
+.fish {
+  position: relative;
+  min-width: 0;
+}
+
+.reset {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fish-muted);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.reset:hover:not(:disabled) {
+  background: var(--fish-hover);
+  color: var(--fish-text);
+}
+
+.reset:disabled,
+.model:disabled {
+  cursor: default;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding-right: 26px;
+  text-align: left;
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kicker {
+  flex: none;
+  color: var(--fish-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.03em;
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fish-accent);
+  font-size: 14px;
+  font-weight: var(--fish-title-weight);
+  line-height: 18px;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: color 150ms ease;
+}
+
+.title[data-error] {
+  color: var(--fish-error);
+}
+
+.fish[data-max] .title {
+  color: var(--fish-accent-bright);
+}
+
+.fish[data-max] .title[data-error] {
+  color: var(--fish-error);
+}
+
+.subRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-left: -6px;
+}
+
+.model {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fish-muted);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.modelName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.model svg {
+  flex: none;
+}
+
+.model:hover:not(:disabled) {
+  background: var(--fish-hover);
+  color: var(--fish-text);
+}
+
+.memoryChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 1px 7px;
+  border: 1px solid var(--fish-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fish-muted);
+  font: inherit;
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.memoryChip:hover {
+  background: var(--fish-hover);
+  color: var(--fish-text);
+}
+
+.labels {
+  position: relative;
+  height: 13px;
+  margin-top: 3px;
+  pointer-events: none;
+}
+
+.label {
+  position: absolute;
+  top: 0;
+  max-width: 54px;
+  overflow: hidden;
+  color: var(--fish-muted);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 13px;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: color 150ms ease;
+}
+
+.labelOn {
+  color: var(--fish-accent);
+  font-weight: 700;
+}
+
+.fish[data-max] .labelOn {
+  color: var(--fish-accent-bright);
+}
+
+.fish[data-disabled] .labels {
+  opacity: 0.65;
+}
+
+.slider {
+  position: relative;
+  height: 68px;
+  margin: 20px 0 0;
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.slider[data-keyboard-focus="true"]:focus-visible,
+.slider[data-keyboard-focus="true"]:focus {
+  outline: 2px solid var(--fish-focus);
+  outline-offset: 2px;
+}
+
+.fish[data-disabled] .slider {
+  cursor: not-allowed;
+}
+
+.track {
+  position: absolute;
+  top: 18px;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  height: 32px;
+  overflow: hidden;
+  border: 2px solid var(--fish-track-ring);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--fish-track-top), var(--fish-track-bottom));
+  background-clip: padding-box;
+  box-shadow: var(--fish-track-shadow);
+}
+
+.fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  /* 0 at OFF (no stray blue cap beside the sticker), growing to the knob center at MAX. */
+  width: calc(var(--fish-ratio, 0) * (100% - 42px));
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--fish-fill-a) 0%, var(--fish-fill-b) 52%, var(--fish-fill-c) 100%);
+  box-shadow: var(--fish-fill-shadow);
+  transition: width 200ms cubic-bezier(0.22, 1.2, 0.36, 1), opacity 220ms ease;
+  will-change: width;
+}
+
+.fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--fish-fill-gloss);
+  pointer-events: none;
+}
+
+.fill::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -14px;
+  bottom: -14px;
+  left: 0;
+  width: 46%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.28) 44%, rgba(255, 255, 255, 0.1) 60%, rgba(255, 255, 255, 0) 100%);
+  filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(0) skewX(-14deg);
+}
+
+.fish[data-active="true"] .fill::after {
+  animation: fish-sheen 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.fish[data-max] .fill {
+  box-shadow: var(--fish-fill-shadow), 0 0 10px var(--fish-glow);
+}
+
+.fish[data-max] .fill::after {
+  animation-duration: 3.4s;
+}
+
+/* Whale-tail and wave motif lifted from the reference's fill end; it sits above
+   the gloss and gets clipped naturally when the fill is short. */
+.watermark {
+  position: absolute;
+  left: 7px;
+  bottom: -1px;
+  z-index: 1;
+  width: 46px;
+  height: 18px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 15% 70%;
+  transition: opacity 200ms ease;
+  will-change: transform;
+  filter: var(--fish-tail-shadow);
+}
+
+.fish[data-active="true"] .watermark {
+  opacity: 0.96;
+  animation: fish-tail-drift 3.6s ease-in-out infinite;
+}
+
+.fish[data-max] .watermark {
+  animation-duration: 2.4s;
+}
+
+.bubbles {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bubbles i {
+  position: absolute;
+  bottom: 6px;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, rgba(255, 255, 255, 0.82) 46%, rgba(186, 230, 255, 0.34) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 4px rgba(210, 240, 255, 0.55);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.bubbles i:nth-child(1) {
+  left: 15px;
+  width: 5px;
+  height: 5px;
+}
+
+.bubbles i:nth-child(2) {
+  left: 26px;
+  width: 3px;
+  height: 3px;
+}
+
+.bubbles i:nth-child(3) {
+  left: 35px;
+  width: 4px;
+  height: 4px;
+}
+
+.fish[data-active="true"] .bubbles i:nth-child(1) {
+  animation: fish-bubble-rise 2.8s ease-in infinite;
+}
+
+.fish[data-active="true"] .bubbles i:nth-child(2) {
+  animation: fish-bubble-rise 3.1s ease-in 0.9s infinite;
+}
+
+.fish[data-active="true"] .bubbles i:nth-child(3) {
+  animation: fish-bubble-rise 2.6s ease-in 1.7s infinite;
+}
+
+.fish[data-disabled] .fill {
+  opacity: 0.5;
+}
+
+.thumbPosition {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translateX(calc(var(--fish-ratio, 0) * (100% - 84px)));
+  transition: transform 200ms cubic-bezier(0.22, 1.2, 0.36, 1);
+  will-change: transform;
+}
+
+.slider[data-thumb-anim="false"] .thumbPosition,
+.slider[data-thumb-anim="false"] .fill {
+  transition: none;
+}
+
+.knob {
+  position: absolute;
+  top: 50%;
+  left: 42px;
+  z-index: 2;
+  width: 84px;
+  height: 64px;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.holdRing {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  width: 96px;
+  height: 76px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: opacity 110ms ease;
+}
+
+.holdTrack,
+.holdArc {
+  fill: none;
+}
+
+.holdTrack {
+  stroke: var(--fish-ring-track);
+  stroke-width: 2;
+}
+
+.holdArc {
+  stroke: var(--fish-ring);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.fish[data-fish-state="pressing"] .holdRing {
+  opacity: 1;
+}
+
+.fish[data-fish-state="pressing"] .holdArc {
+  animation: fish-hold-fill var(--fish-hold-ms, 420ms) linear forwards;
+}
+
+.fish[data-fish-state="grabbed"] .holdRing {
+  opacity: 0;
+}
+
+.tilt,
+.rig,
+.swing {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-origin: 50% 8%;
+}
+
+.tilt {
+  z-index: 2;
+  transform: translateX(var(--grab-x, 0px)) rotate(var(--grab-tilt, 0deg));
+  will-change: transform;
+}
+
+.rig {
+  transform: none;
+  transition: transform 260ms cubic-bezier(0.3, 1.35, 0.5, 1);
+  will-change: transform;
+}
+
+.swing {
+  display: block;
+}
+
+.fishImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 3px 4px rgba(24, 84, 180, 0.18));
+  transition: filter 160ms ease;
+}
+
+/* Two blue speech sparks (lifted from the reference) bounce above the fish's
+   right ear; they ride with .rig so pressing/dragging/leaving hides them
+   together with the sticker. */
+.sparks {
+  position: absolute;
+  top: -6px;
+  right: 5px;
+  z-index: 3;
+  width: 21px;
+  height: 21px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+  transform-origin: 50% 75%;
+  will-change: transform, opacity;
+  filter: var(--fish-spark-shadow);
+}
+
+.fish[data-disabled] .tilt {
+  filter: grayscale(0.4);
+  opacity: 0.62;
+}
+
+.fish[data-fish-state="idle"] .rig {
+  animation: fish-breathe 3.6s ease-in-out infinite;
+}
+
+.fish[data-fish-state="idle"] .sparks {
+  animation: fish-sparks-bob 2.5s ease-in-out infinite;
+}
+
+.fish[data-fish-state="dragging"] .rig {
+  transform: translateY(-1px) rotate(1.5deg) scale(1.05);
+}
+
+.fish[data-fish-state="dragging"] .sparks {
+  animation: fish-sparks-bob 1.7s ease-in-out infinite;
+}
+
+.fish[data-fish-state="pressing"] .rig {
+  transform: translateY(2px) scale(1.04, 0.93);
+  transition: transform 150ms cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+
+.fish[data-fish-state="grabbed"] .rig {
+  opacity: 0;
+  transform: translateY(-2px) scale(0.55);
+  transition: opacity 110ms ease, transform 200ms cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+
+.fish[data-fish-state="grabbed"] .swing {
+  animation: none;
+}
+
+.fish[data-fish-state="dropping"] .rig {
+  opacity: 1;
+  transform: none;
+  transition: opacity 140ms ease 100ms, transform 240ms cubic-bezier(0.34, 1.35, 0.5, 1);
+}
+
+.fish[data-fish-state="dropping"] .swing {
+  transform-origin: 50% 92%;
+  animation: fish-land var(--fish-drop-ms, 520ms) cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+/* Grabbed sticker: real 大肥鱼 artwork (a hand holding her and poking her belly while
+   she squirms). The 16-frame horizontal strip is played by background-position steps
+   so re-grabbing restarts it deterministically and reduced motion can freeze frame 0. */
+.popWrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  width: 80px;
+  height: 80px;
+  margin: -40px 0 0 -40px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px) scale(0.42);
+  transform-origin: 50% 80%;
+  transition: opacity 110ms ease, transform 190ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.popSwing {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-origin: 50% 18%;
+  will-change: transform;
+}
+
+.grabPop {
+  display: block;
+  width: 80px;
+  height: 80px;
+  overflow: hidden;
+  border-radius: 15px;
+  background-color: #ffffff;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 1280px 80px;
+  box-shadow: 0 10px 24px rgba(12, 44, 84, 0.3), 0 2px 6px rgba(12, 44, 84, 0.2), 0 0 0 1px rgba(39, 48, 77, 0.12);
+}
+
+.fish[data-fish-state="grabbed"] .popWrap {
+  opacity: 1;
+  transform: translateY(-9px) scale(1);
+}
+
+.fish[data-fish-state="grabbed"] .popSwing {
+  animation: fish-dangle 1.9s ease-in-out infinite;
+}
+
+.fish[data-fish-state="grabbed"] .grabPop {
+  animation: fish-grab-play 1.6s steps(16) infinite;
+}
+
+.fish[data-fish-state="dropping"] .popWrap {
+  opacity: 0;
+  transform: translateY(6px) scale(0.4);
+  transition: opacity 130ms ease, transform 200ms cubic-bezier(0.4, 0, 0.7, 0.2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fish[data-fish-state="idle"]:not([data-disabled]) .slider:hover .sparks {
+    animation-duration: 1.3s;
+  }
+
+  .fish[data-fish-state="idle"]:not([data-disabled]) .slider:hover .fishImg {
+    filter: drop-shadow(0 3px 6px rgba(24, 84, 180, 0.28));
+  }
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 14px;
+  margin-top: 6px;
+  color: var(--fish-muted);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 14px;
+  letter-spacing: 0.01em;
+  transition: color 160ms ease;
+}
+
+.hint[data-active] {
+  color: var(--fish-accent-strong);
+  font-weight: 600;
+}
+
+.fish[data-max] .hint[data-active] {
+  color: var(--fish-accent-bright);
+}
+
+.hintDot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.62;
+  box-shadow: 0 0 0 2px var(--fish-glow);
+}
+
+.hintText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  margin-top: 8px;
+  padding: 2px 4px 0;
+  color: var(--fish-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.emptyHint {
+  margin-top: 3px;
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.retry {
+  margin-top: 4px;
+  padding: 2px 12px;
+  border: 1px solid var(--fish-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fish-text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.retry:hover {
+  background: var(--fish-hover);
+}
+
+.model:focus-visible,
+.reset:focus-visible,
+.memoryChip:focus-visible,
+.retry:focus-visible {
+  outline: 2px solid var(--fish-focus);
+  outline-offset: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@keyframes fish-card-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fish-hold-fill {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes fish-sheen {
+  0% { transform: translateX(0) skewX(-14deg); opacity: 0; }
+  10% { opacity: 0.95; }
+  55% { opacity: 0.75; }
+  72% { opacity: 0; }
+  100% { transform: translateX(340%) skewX(-14deg); opacity: 0; }
+}
+
+@keyframes fish-breathe {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  50% { transform: translateY(-1.4px) rotate(-0.8deg) scale(1.02, 1.035); }
+}
+
+@keyframes fish-sparks-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); opacity: 0.94; }
+  35% { transform: translateY(-2px) rotate(4deg) scale(1.06); opacity: 1; }
+  65% { transform: translateY(0.6px) rotate(-2deg) scale(0.97); opacity: 0.9; }
+}
+
+@keyframes fish-tail-drift {
+  0%, 100% { transform: translateX(0) rotate(0deg) scale(1); }
+  50% { transform: translateX(2px) rotate(-2.5deg) scale(1.035); }
+}
+
+@keyframes fish-bubble-rise {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.55); }
+  16% { opacity: 0.9; }
+  75% { opacity: 0.65; }
+  100% { opacity: 0; transform: translate(3px, -18px) scale(1.05); }
+}
+
+@keyframes fish-dangle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(5deg); }
+  55% { transform: rotate(-4.5deg); }
+  80% { transform: rotate(2.5deg); }
+}
+
+@keyframes fish-land {
+  0% { transform: translateY(-6px) scale(0.98, 1.04); }
+  38% { transform: translateY(2px) scale(1.08, 0.88); }
+  62% { transform: translateY(-2px) scale(0.96, 1.06); }
+  82% { transform: translateY(1px) scale(1.03, 0.97); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes fish-grab-play {
+  from { background-position: 0 0; }
+  to { background-position: -1280px 0; }
+}
+
+/* Reduced motion keeps the state feedback (holding ring, grabbed sticker frame 0,
+   hint text) while dropping decorative bobbing, swinging, sticker playback and flow. */
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card *,
+  .card *::before,
+  .card *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .fill::after {
+    display: none;
+  }
+
+  .fish[data-fish-state="idle"] .rig,
+  .fish[data-fish-state="grabbed"] .popSwing {
+    animation: none;
+  }
+
+  .fish[data-fish-state="grabbed"] .grabPop {
+    animation: none;
+    background-position: 0 0;
+  }
+
+  .fish[data-fish-state="pressing"] .holdArc {
+    stroke-dashoffset: 35;
+  }
+}

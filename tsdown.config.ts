@@ -29,6 +29,13 @@ const CLIENT_EXTERNALS: readonly string[] = [
 /** CSS 虚拟模块前后缀：避开 tsdown 自身的 css 管线。 */
 const CSS_VIRTUAL_PREFIX = '\0dsh-effort-css:'
 const CSS_VIRTUAL_SUFFIX = '.mjs'
+/** 图片虚拟模块前后缀：`?inline` 导入在构建时内联为 data URL，发布包无需另带资源目录。 */
+const IMAGE_VIRTUAL_PREFIX = '\0dsh-effort-image:'
+const IMAGE_VIRTUAL_SUFFIX = '.mjs'
+const INLINE_IMAGE_TYPES: Readonly<Record<string, string>> = {
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+}
 
 /** 解析虚拟 CSS id 对应的物理文件。 */
 function sourceAssetPath(source: string, importer: string | undefined): string {
@@ -84,11 +91,28 @@ const clientConfig: UserConfig = {
   plugins: [{
     name: 'dsh-effort-slider-css-inline',
     resolveId(source: string, importer: string | undefined) {
+      if (source.endsWith('?inline')) {
+        const clean = source.slice(0, -'?inline'.length)
+        const ext = clean.slice(clean.lastIndexOf('.')).toLowerCase()
+        if (!(ext in INLINE_IMAGE_TYPES)) return null
+        const abs = importer !== undefined ? sourceAssetPath(clean, importer) : clean
+        return IMAGE_VIRTUAL_PREFIX + stableAssetId(abs) + IMAGE_VIRTUAL_SUFFIX
+      }
       if (!source.endsWith('.module.css')) return null
       const abs = importer !== undefined ? sourceAssetPath(source, importer) : source
       return CSS_VIRTUAL_PREFIX + stableAssetId(abs) + CSS_VIRTUAL_SUFFIX
     },
     async load(virtualId: string) {
+      if (virtualId.startsWith(IMAGE_VIRTUAL_PREFIX)) {
+        const fileId = virtualId.slice(IMAGE_VIRTUAL_PREFIX.length, -IMAGE_VIRTUAL_SUFFIX.length)
+        const filePath = resolvePath(fileId)
+        this.addWatchFile(filePath)
+        const ext = fileId.slice(fileId.lastIndexOf('.')).toLowerCase()
+        const mime = INLINE_IMAGE_TYPES[ext]
+        if (mime === undefined) throw new Error(`Unsupported inline image type: ${fileId}`)
+        const bytes = await readFile(filePath)
+        return 'export default ' + JSON.stringify(`data:${mime};base64,${bytes.toString('base64')}`) + ';'
+      }
       if (!virtualId.startsWith(CSS_VIRTUAL_PREFIX)) return null
       const fileId = virtualId.slice(CSS_VIRTUAL_PREFIX.length, -CSS_VIRTUAL_SUFFIX.length)
       const filePath = resolvePath(fileId)

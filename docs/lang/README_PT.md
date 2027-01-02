@@ -10,6 +10,10 @@
 > **Nota de sincronização (2026-12-20):** Esta tradução está em atualização; as versões vigentes são a [principal em chinês](../../README.md) e a [em inglês](README_EN.md). Agora há quinze estilos: os anteriores `fire` (padrão), `claude`, `ripple`, `codex` e `native`, além dos dez novos `aurora`, `pixel`, `coral`, `inset`, `orbit`, `glass`, `vinyl`, `ink`, `tide` e `origami`. As descrições dos dez novos estilos ainda não foram traduzidas nesta página. `sliderStyle` é salvo no perfil e entra em vigor sem remontar o plugin. `codex` é um cartão compacto adaptado ao tema com trilho azul e botão branco; ao chegar a MAX surgem o gradiente azul-violeta, estrelas à deriva e um brilho violeta. Arrastar apenas pré-visualiza; soltar ou usar o teclado confirma o valor, e com movimento reduzido o gradiente estático de MAX é mantido. As demais seções serão sincronizadas em breve.
 
 > **Ainda não traduzido (2026-12-30):** Os novos controles de provisionamento (enabled, defaultDialect, routes, debugReport), o resumo de diagnóstico, os atalhos oficiais, a memória de esforço por modelo (rememberedEfforts) e o novo rodapé de suporte com links de Star/issue do GitHub e número da versão ainda não foram traduzidos aqui; consulte a [versão principal em chinês](../../README.md) e a [em inglês](README_EN.md).
+>
+> **Ainda não traduzido (2026-12-31):** O décimo sexto estilo `fish` (大肥鱼 / Big Fat Fish) — um deslizador de tema marinho com cápsula contornada de azul, marca de cauda de baleia/onda, bolhas subindo e brilho suave; o botão é agora uma figura recortada do retrato de 大肥鱼 com contorno branco, halo azul e sinais de exclamação saltitantes, e ao segurar por cerca de 0,42 s (ou Espaço/Enter) reproduz uma animação real de 大肥鱼 «agarrada» sem alterar o nível ao soltar — ainda não está descrito nesta página. O décimo sexto estilo foi `fish`; agora são 17 estilos e o ciclo de atalhos termina em `… → origami → fish → whale → fire`. A origem e os direitos dos materiais embutidos (figura, tira de captura, exclamações e cauda de baleia) estão em [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Consulte a [versão principal em chinês](../../README.md) e a [em inglês](README_EN.md).
+>
+> **Ainda não traduzido (2026-12-31):** O décimo sétimo estilo `whale` (小鲸鱼 / Little Whale) — um cartão marinho sem borda de 320px com a baleia e bolhas ancoradas à esquerda, a cauda com laço e gotas à direita e uma cápsula cujo preenchimento de ondas e estrelas de quatro pontas vem da referência do usuário; toda a pista é arrastada continuamente, ajusta e grava uma única vez ao soltar, mantendo teclado, redefinição, memória e reversão de erros — ainda não está descrito aqui. Os detalhes estão na [versão principal em chinês](../../README.md) e na [em inglês](README_EN.md); os três WebPs embutidos estão documentados em [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 <div align="center">
 
@@ -19,7 +23,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.10.1-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.11.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -97,7 +101,7 @@ pi-ai, então o dialeto não tem efeito no protocolo ali:
 
 ## Instalação / Desinstalação
 
-> **Versão v0.10.1:** compatível com DSH `>=0.3.0-rc.1 <0.4.1-0` (DSH `0.3.x` e `0.4.0-rc.x` / `0.4.0`). O pacote npm e a instalação via GitHub contêm os mesmos artefatos `lib/` compilados (`dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.1`; novidades em [chinês](../../README.md) / [inglês](README_EN.md)).
+> **Versão v0.11.0:** compatível com DSH `>=0.3.0-rc.1 <0.4.1-0` (DSH `0.3.x` e `0.4.0-rc.x` / `0.4.0`). O pacote npm e a instalação via GitHub contêm os mesmos artefatos `lib/` compilados (`dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.11.0`; novidades em [chinês](../../README.md) / [inglês](README_EN.md)).
 
 ```sh
 # Disponível agora: instalar do GitHub (os artefatos de lib/ estão commitados, sem build local necessário)

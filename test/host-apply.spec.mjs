@@ -98,7 +98,7 @@ assert(mod.Config !== undefined && (typeof mod.Config === 'object' || typeof mod
 const styleSchema = mod.Config.dict.sliderStyle
 assert(styleSchema?.meta.default === 'fire', 'persisted sliderStyle defaults to the existing fire appearance')
 assert(styleSchema?.meta.volatile === true, 'sliderStyle is a Host-synced volatile field')
-assert(JSON.stringify(styleSchema?.list?.map((entry) => entry.value)) === JSON.stringify(['fire', 'native', 'claude', 'ripple', 'codex', 'aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass', 'vinyl', 'ink', 'tide', 'origami']),
+assert(JSON.stringify(styleSchema?.list?.map((entry) => entry.value)) === JSON.stringify(['fire', 'native', 'claude', 'ripple', 'codex', 'aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass', 'vinyl', 'ink', 'tide', 'origami', 'fish', 'whale']),
   'sliderStyle schema exposes exactly the supported variants')
 assert(styleSchema?.list?.find((entry) => entry.value === 'claude')?.meta?.description === '矩阵滑块 / Matrix slider',
   'sliderStyle schema labels the compact slider as the matrix slider')
@@ -117,6 +117,8 @@ for (const [value, description] of [
   ['ink', '水墨朱印 / Ink seal'],
   ['tide', '潮汐波光 / Ocean tide'],
   ['origami', '折纸棱光 / Origami facets'],
+  ['fish', '大肥鱼 / Big Fat Fish'],
+  ['whale', '小鲸鱼 / Little Whale'],
 ]) {
   assert(styleSchema?.list?.find((entry) => entry.value === value)?.meta?.description === description,
     `sliderStyle schema labels the ${value} appearance`)

@@ -77,6 +77,8 @@ export const Config = z.object({
     z.const('ink').description('水墨朱印 / Ink seal'),
     z.const('tide').description('潮汐波光 / Ocean tide'),
     z.const('origami').description('折纸棱光 / Origami facets'),
+    z.const('fish').description('大肥鱼 / Big Fat Fish'),
+    z.const('whale').description('小鲸鱼 / Little Whale'),
   ]).default(DEFAULT_SLIDER_STYLE).description('滑块样式 / Slider style')),
   defaultDialect: liveField(z.union(DIALECT_KEYS).default('effort')),
   routes: liveField(z.dict(z.union(DIALECT_KEYS)).default({})),

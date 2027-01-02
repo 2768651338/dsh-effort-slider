@@ -10,6 +10,10 @@
 > **Hinweis zum Synchronisierungsstand (2026-12-20):** Diese Übersetzung wird derzeit nachgezogen; verbindlich sind die aktuelle [chinesische Hauptversion](../../README.md) und die [englische Fassung](README_EN.md). Es gibt inzwischen fünfzehn Stile: die bisherigen `fire` (Standard), `claude`, `ripple`, `codex` und `native` sowie die zehn neueren `aurora`, `pixel`, `coral`, `inset`, `orbit`, `glass`, `vinyl`, `ink`, `tide` und `origami`. Die Beschreibungen der zehn neueren Stile sind auf dieser Seite noch nicht übersetzt. `sliderStyle` wird im Profil gespeichert und wirkt ohne Remount. `codex` ist eine kompakte, themefähige Karte mit blauer Schiene und weißem Knopf; erst bei MAX erscheinen der blau-violette Verlauf, driftende Sterne und violettes Glühen. Ziehen zeigt nur eine Vorschau; geschrieben wird beim Loslassen oder per Tastatur. Reduzierte Bewegung behält den statischen MAX-Verlauf. Weitere Abschnitte werden noch angeglichen.
 
 > **Noch nicht übersetzt (2026-12-30):** Die neuen Bereitstellungs-Einstellungen (enabled, defaultDialect, routes, debugReport), die Diagnoseübersicht, die offiziellen Tastenkürzel, das Modell-Aufwandsgedächtnis (rememberedEfforts) und die neue Support-Fußzeile mit GitHub-Star-/Issue-Links und Versionsnummer sind hier noch nicht übersetzt; maßgeblich sind die [chinesische Hauptversion](../../README.md) und die [englische Fassung](README_EN.md).
+>
+> **Noch nicht übersetzt (2026-12-31):** Der sechzehnte Stil `fish` (大肥鱼 / Big Fat Fish) – ein Tiefsee-Schieber mit blau umrandeter Kapselschiene, eingebetteter Walflossen-/Wellenmarke, aufsteigenden Blasen und weichem Glanz; der Schieber selbst ist ein gestanzter 大肥鱼-Portrait-Sticker mit weißer Kontur, blauem Schein und hüpfenden Ausrufezeichen. Per Langdruck (ca. 0,42 s bzw. Leertaste/Eingabe) wird ein echtes, im Netz verbreitetes 大肥鱼-Reaktionssticker als „gegriffen“-Animation abgespielt, ohne den Aufwand zu ändern – ist auf dieser Seite noch nicht beschrieben. Der sechzehnte Stil war `fish`; inzwischen sind es 17 Stile, die Tastenkürzel-Schleife lautet `… → origami → fish → whale → fire`. Herkunft und Rechte der eingebetteten Materialien (Sticker, Greif-Streifen, Ausrufezeichen, Walflosse) stehen in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Maßgeblich sind die [chinesische Hauptversion](../../README.md) und die [englische Fassung](README_EN.md).
+>
+> **Noch nicht übersetzt (2026-12-31):** Der siebzehnte Stil `whale` (小鲸鱼 / Little Whale) – eine 320px breite, randlose Tiefsee-Karte mit links angedocktem Wal samt Blasen, rechts Schleifen-Heckflosse und Tropfen sowie einer Kapselschiene, deren Wellen- und Sternenfüllung aus der Nutzer-Referenz stammt. Die ganze Schiene ist der Schieber: kontinuierlich ziehen, erst beim Loslassen schnappen und einmal schreiben, Tastatur/Reset/Erinnerung/Fehler-Rückfall inklusive. Die Einzelheiten stehen in der [chinesischen Hauptversion](../../README.md) und der [englischen Fassung](README_EN.md); die drei eingebetteten WebP-Materialien sind in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) dokumentiert.
 
 <div align="center">
 
@@ -19,7 +23,7 @@
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-yellow.svg)](../../LICENSE)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-4C9AFF.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![version](https://img.shields.io/badge/version-v0.10.1-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
+[![version](https://img.shields.io/badge/version-v0.11.0-success.svg)](https://github.com/2768651338/dsh-effort-slider/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7B68EE.svg)](https://github.com/topics/dsh-plugin)
@@ -97,7 +101,7 @@ Dialekt hat dort also keine Draht-Wirkung:
 
 ## Installation / Deinstallation
 
-> **Version v0.10.1:** Kompatibel mit DSH `>=0.3.0-rc.1 <0.4.1-0` (DSH `0.3.x` und `0.4.0-rc.x` / `0.4.0`). Das npm-Paket und die GitHub-Installation enthalten dieselben `lib/`-Build-Artefakte (`dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.10.1`; neue Funktionen siehe [Chinesisch](../../README.md) / [Englisch](README_EN.md)).
+> **Version v0.11.0:** Kompatibel mit DSH `>=0.3.0-rc.1 <0.4.1-0` (DSH `0.3.x` und `0.4.0-rc.x` / `0.4.0`). Das npm-Paket und die GitHub-Installation enthalten dieselben `lib/`-Build-Artefakte (`dsh plugin --profile web add @txc2768651338/dsh-effort-slider@0.11.0`; neue Funktionen siehe [Chinesisch](../../README.md) / [Englisch](README_EN.md)).
 
 ```sh
 # Derzeit verfügbar: von GitHub installieren (die committeten lib/-Artefakte brauchen keinen lokalen Build)
