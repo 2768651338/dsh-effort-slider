@@ -134,7 +134,7 @@ has no wire effect there:
 
 ## Install / Uninstall
 
-> **v0.11.0 release notes:** Adds two dedicated slider styles, `fish` (Big Fat Fish) and `whale` (Little Whale), for 17 styles in total (see the feature descriptions above). Supports DSH `0.3.x` and `0.4.0-rc.x` (`engines.dsh` = `>=0.3.0-rc.1 <0.4.1-0`). The npm package, GitHub install and local builds share the same version and `lib/` build artifacts. Restart DSH and refresh the page once after installing. Verification scope and known limitations are recorded in `docs/testing/release-v0.11.0-20270102.md` in the repository.
+> **v0.11.0 publication status:** Source is pushed to GitHub `main` (tag `v0.11.0`, release commit `2303e0a`), and both the GitHub Release `v0.11.0` (Latest) and npm `@txc2768651338/dsh-effort-slider@0.11.0` (`latest`) are published. This release adds two dedicated slider styles, `fish` (Big Fat Fish) and `whale` (Little Whale), for 17 styles in total; the default remains `fire`. It supports DSH `0.3.x` and `0.4.0-rc.x` (`engines.dsh` = `>=0.3.0-rc.1 <0.4.1-0`). All three GitHub Actions CI matrix jobs (`0.3.0-rc.1`, `0.3.0-rc.3`, `0.4.0-rc.2`) passed real-host validation, and local typecheck / build / test plus the Windows isolated-host `0.4.0-rc.2` E2E passed as well; the Electron desktop app, native Windows host windows and final `0.4.0` were not individually tested. The npm package, GitHub install and local builds share the same version and `lib/` build artifacts. Restart DSH and refresh the page once after installing. Verification scope, evidence and known limitations are in the [v0.11.0 release verification record](docs/testing/release-v0.11.0-20270102.md).
 
 ```sh
 # npm (recommended, pinned version)

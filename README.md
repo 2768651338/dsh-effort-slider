@@ -136,7 +136,7 @@
 
 ## 安装 / 卸载
 
-> **v0.11.0 发布说明：** 新增 `fish`（大肥鱼）与 `whale`（小鲸鱼）两种专属滑块样式（共 17 种，详见上方功能说明）。兼容 DSH `0.3.x` 与 `0.4.0-rc.x`（`engines.dsh` = `>=0.3.0-rc.1 <0.4.1-0`）。npm 包、GitHub 安装与本地构建产物共用同一版本号与 `lib/` 构建产物；安装后需重启 DSH 并刷新一次页面。验证范围与已知限制见仓库 `docs/testing/release-v0.11.0-20270102.md`。
+> **v0.11.0 发布状态：** 源码已推送到 GitHub `main`（tag `v0.11.0`，发布提交 `2303e0a`），GitHub Release `v0.11.0`（Latest）与 npm `@txc2768651338/dsh-effort-slider@0.11.0`（`latest`）均已发布。本版本新增 `fish`（大肥鱼）与 `whale`（小鲸鱼）两种专属滑块样式（共 17 种，默认仍为 `fire`）。兼容 DSH `0.3.x` 与 `0.4.0-rc.x`（`engines.dsh` = `>=0.3.0-rc.1 <0.4.1-0`）；GitHub Actions CI 三矩阵（`0.3.0-rc.1`、`0.3.0-rc.3`、`0.4.0-rc.2`）真实宿主验证与本地 typecheck / build / test、Windows 隔离宿主 `0.4.0-rc.2` E2E 全部通过；Electron 桌面端、Windows 原生宿主窗口与正式 `0.4.0` 未单独实测。npm 包、GitHub 安装与本地构建产物共用同一版本号与 `lib/` 构建产物；安装后需重启 DSH 并刷新一次页面。验证范围、证据与已知限制见 [v0.11.0 发布验证记录](docs/testing/release-v0.11.0-20270102.md)。
 
 ```sh
 # npm（推荐，固定版本）
